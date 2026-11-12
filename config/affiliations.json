@@ -30,7 +30,9 @@
     "suse llc": "SUSE",
     "red hat, inc.": "Red Hat"
   },
-  "login_overrides": {},
+  "login_overrides": {
+    "ShwetaBarge": "NVIDIA"
+  },
   "bots": [
     "dependabot",
     "renovate",
