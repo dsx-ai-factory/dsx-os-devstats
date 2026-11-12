@@ -189,3 +189,12 @@ class RepoListTest(unittest.TestCase):
             f.write_text("repos:\n  # - a/off\n")
             with self.assertRaises(SystemExit):
                 collect.load_repos(f)
+
+
+class MissingDataTest(unittest.TestCase):
+    def test_aggregate_without_collected_data_explains_what_to_do(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            with self.assertRaises(SystemExit) as cm:
+                aggregate.aggregate(d, aggregate.load_cfg(ROOT / "config" / "affiliations.yml"))
+            self.assertIn("devstats.py", str(cm.exception))

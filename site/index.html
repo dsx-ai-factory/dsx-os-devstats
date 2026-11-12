@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
 <title>DSX OS DevStats</title>
 <style>
   :root { --bg:#f6f7f9; --card:#fff; --fg:#1b1f24; --muted:#667085; --line:#e4e7ec; --nv:#76b900; --ext:#2563eb; --una:#d97706; --t-pr:#7c3aed; --t-issue:#0d9488; --t-comment:#94a3b8; --t-prc:#0ea5e9; --t-ic:#e11d48; --hover:#f2f4f7; }
@@ -253,7 +254,7 @@ fetch("data.json").then(r => r.json()).then(d => {
     const ppl = R.people, nv = ppl.filter(c => kind(c.company) === "nv").length, named = ppl.filter(c => kind(c.company) === "ext").length, una = ppl.filter(c => kind(c.company) === "una").length;
     const extCos = R.companies.filter(c => !c.internal && c.company !== UNKNOWN).length, pct = n => ppl.length ? Math.round(100 * n / ppl.length) + "%" : "0%";
     document.getElementById("kpis").innerHTML = [
-      [repoSel ? 1 : d.repos.length, repoSel ? "repository" : "repositories", repoSel || ""],
+      [repoSel ? 1 : d.repos.length, repoSel || d.repos.length === 1 ? "repository" : "repositories", repoSel || ""],
       [ppl.reduce((a, p) => a + p.contributions, 0).toLocaleString(), "contributions", "as defined below"],
       [ppl.length, "contributors", nv + " NVIDIA"],
       [named + una, "external contributors", named + " with a company · " + una + " no company identified"],

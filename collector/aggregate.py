@@ -78,6 +78,8 @@ def resolve_company(login, p, profile, cfg):
 
 def aggregate(raw_dir, cfg, counted=DEFAULT_COUNTED, exclude_self_comments=True):
     raw = Path(raw_dir)
+    if not (raw / "repos.json").exists():
+        raise SystemExit(f"no collected data in {raw}: run `python3 devstats.py` (or `--collect-only`) first")
     repos = json.loads((raw / "repos.json").read_text())
     users = json.loads((raw / "users.json").read_text()) if (raw / "users.json").exists() else {}
 
