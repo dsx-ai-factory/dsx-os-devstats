@@ -64,8 +64,9 @@
 
   <div class="card"><h2>Repositories</h2><p class="lede">Every public repo in the org: how many people contribute, how many of them are not NVIDIA, and how many different outside companies they come from.</p><table id="repos"></table></div>
 
-  <div class="card"><h2>External companies</h2>
-    <p class="lede">Companies other than NVIDIA, ranked by <a href="#definition">contributions</a>. Click a company to see its contributors.</p>
+  <div class="card"><h2 id="coTitle">External companies</h2>
+    <div class="controls"><label><input type="checkbox" id="conv"> Include NVIDIA</label></div>
+    <p class="lede" id="coLede"></p>
     <table id="companies"></table></div>
 
   <div class="card"><h2>Who contributes most, by month</h2>
@@ -159,8 +160,8 @@ fetch("data.json").then(r => r.json()).then(d => {
       (r.map(x => "<tr>" + cols.map(c => `<td class="${c.n ? "n" : ""}">${c.f ? c.f(x) : esc(x[c.k])}</td>`).join("") + "</tr>").join("") || `<tr><td colspan="${cols.length}" class="sub">No activity in this window.</td></tr>`) + "</tbody>";
     el.querySelectorAll("th").forEach(th => th.onclick = () => { const k = th.dataset.k; st.desc = st.key === k ? !st.desc : true; st.key = k; render(); });
   };
-  const q = document.getElementById("q"), ex = document.getElementById("extonly"), heatnv = document.getElementById("heatnv");
-  q.oninput = ex.onchange = heatnv.onchange = () => render();
+  const q = document.getElementById("q"), ex = document.getElementById("extonly"), heatnv = document.getElementById("heatnv"), conv = document.getElementById("conv");
+  q.oninput = ex.onchange = heatnv.onchange = conv.onchange = () => render();
 
   const render = () => {
     const R = compute(), days = daysBetween(win.from, win.to);
@@ -188,7 +189,10 @@ fetch("data.json").then(r => r.json()).then(d => {
     ], () => R.repos, "contributors");
 
     // external companies with drilldown
-    const ext = R.companies.filter(c => !c.internal).sort((a, b) => (a.company === UNKNOWN) - (b.company === UNKNOWN) || b.contributions - a.contributions);
+    const incNv = conv.checked;
+    document.getElementById("coTitle").textContent = incNv ? "Companies" : "External companies";
+    document.getElementById("coLede").innerHTML = (incNv ? "All companies, including NVIDIA, ranked by " : "Companies other than NVIDIA, ranked by ") + '<a href="#definition">contributions</a>. Click a company to see its contributors.';
+    const ext = R.companies.filter(c => incNv || !c.internal).sort((a, b) => (a.company === UNKNOWN) - (b.company === UNKNOWN) || b.contributions - a.contributions);
     const maxExt = Math.max(1, ...ext.map(c => c.contributions)), cm = p => p.pr_comments + p.issue_comments;
     const rows = ext.map(c => {
       const kids = open.has(c.company) ? ppl.filter(p => p.company === c.company).sort((a, b) => b.contributions - a.contributions).map(p => `<tr class="sub-row"><td colspan="2">
@@ -198,7 +202,7 @@ fetch("data.json").then(r => r.json()).then(d => {
         <td class="n">${c.people}</td><td class="barcell"><div class="bar" style="width:${100 * c.contributions / maxExt}%;background:${color(kind(c.company))}"></div></td>
         <td class="n">${c.prs}</td><td class="n">${c.issues}</td><td class="n">${cm(c)}</td><td class="n">${c.commits}</td></tr>${kids}`;
     }).join("");
-    document.getElementById("companies").innerHTML = `<thead><tr><th>Company</th><th class="n">Contributors</th><th>Contributions</th><th class="n">PRs</th><th class="n">Issues</th><th class="n">Comments</th><th class="n" title="Shown for reference; not part of contributions">Commits</th></tr></thead><tbody>${rows || '<tr><td colspan="7" class="sub">No external contributors in this window.</td></tr>'}</tbody>`;
+    document.getElementById("companies").innerHTML = `<thead><tr><th>Company</th><th class="n">Contributors</th><th>Contributions</th><th class="n">PRs</th><th class="n">Issues</th><th class="n">Comments</th><th class="n" title="Shown for reference; not part of contributions">Commits</th></tr></thead><tbody>${rows || '<tr><td colspan="7" class="sub">No contributors in this window.</td></tr>'}</tbody>`;
     document.querySelectorAll("#companies tr.co").forEach(tr => tr.onclick = () => { const c = tr.dataset.co; open.has(c) ? open.delete(c) : open.add(c); render(); });
 
     // heatmap
