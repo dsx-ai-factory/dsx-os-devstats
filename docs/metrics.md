@@ -62,7 +62,7 @@ from the cached data. The dashboard's definition panel reads the list from the d
 
 - **NVIDIA:** company is listed in `internal_companies`.
 - **External company:** any other company that could be identified.
-- **External contributors (no company identified):** no company signal was found for the person. They are shown as
+- **Unaffiliated:** no company signal was found for the person. They are shown as
   external but kept separate from confirmed companies, because some may be NVIDIA employees using private emails.
   Each person's "Basis" shows how their company was determined; see [affiliation](affiliation.md).
 

@@ -76,7 +76,7 @@
   <div class="card"><h2>Contributing companies</h2>
     <div class="controls"><label><input type="checkbox" id="conv"> Include NVIDIA</label></div>
     <p class="lede" id="coLede"></p>
-    <div class="legend"><span><i style="background:var(--t-pr)"></i>PRs</span><span><i style="background:var(--t-issue)"></i>Issues</span><span><i style="background:var(--t-comment)"></i>Comments</span><span style="margin-left:16px"><i class="nv"></i>NVIDIA</span><span><i class="ext"></i>External company</span><span><i class="una"></i>External contributors (no company identified)</span></div>
+    <div class="legend"><span><i style="background:var(--t-pr)"></i>PRs</span><span><i style="background:var(--t-issue)"></i>Issues</span><span><i style="background:var(--t-comment)"></i>Comments</span><span style="margin-left:16px"><i class="nv"></i>NVIDIA</span><span><i class="ext"></i>External company</span><span><i class="una"></i>Unaffiliated (no company identified)</span></div>
     <table id="companies"></table></div>
 
   <div class="card"><h2>Who contributes most, by month</h2>
@@ -94,10 +94,10 @@
   <div class="card" id="definition"><details open><summary>What counts as a contribution</summary>
     <p id="defn"></p>
     <p>Bots are excluded, and comment text is never stored. Commits are shown for reference but are <b>not</b> added to contributions unless listed above: a squash-merged PR produces both a commit and a PR, so counting both would double count it. Review approvals without a comment are not counted.</p>
-    <p><b>External</b> means anyone whose company is not NVIDIA. <b>External contributors (no company identified)</b> are people we found no company for; some may be NVIDIA employees using private emails. Each person's "Basis" column shows how their company was determined.</p></details></div>
+    <p><b>External</b> means anyone whose company is not NVIDIA. <b>Unaffiliated</b> people are those we found no company for; some may be NVIDIA employees using private emails. Each person's "Basis" column shows how their company was determined.</p></details></div>
 </main>
 <script>
-const UNKNOWN = "Unaffiliated / Unknown", UNA_LABEL = "External contributors (no company identified)";
+const UNKNOWN = "Unaffiliated / Unknown", UNA_LABEL = "Unaffiliated";
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const label = c => c === UNKNOWN ? UNA_LABEL : c;
 const BASIS = {manual:"manual mapping", email:"author email", signoff:"Signed-off-by email", event_email:"email in other public commits", org:"public org membership", profile:"GitHub profile (self-declared)", unknown:"no signal"};
@@ -188,7 +188,7 @@ fetch("data.json").then(r => r.json()).then(d => {
   const gbox = document.getElementById("gtypes");
   gbox.innerHTML = '<b class="ctl">Count</b>' + GTYPES.map(([k, n]) => `<label><input type="checkbox" data-k="${k}"${gOn.has(k) ? " checked" : ""}> ${n}</label>`).join("");
   gbox.querySelectorAll("input").forEach(i => i.onchange = () => { i.checked ? gOn.add(i.dataset.k) : gOn.delete(i.dataset.k); render(); });
-  const GSER = [["nv", "NVIDIA"], ["ext", "External companies"], ["una", "External (no company identified)"]], gS = new Set(GSER.map(x => x[0]));
+  const GSER = [["nv", "NVIDIA"], ["ext", "External companies"], ["una", "Unaffiliated"]], gS = new Set(GSER.map(x => x[0]));
   const gsBox = document.getElementById("gsers");
   gsBox.innerHTML = '<b class="ctl">From</b>' + GSER.map(([c, n]) => `<label><input type="checkbox" data-c="${c}" checked> ${n}</label>`).join("");
   gsBox.querySelectorAll("input").forEach(i => i.onchange = () => { i.checked ? gS.add(i.dataset.c) : gS.delete(i.dataset.c); render(); });
@@ -228,7 +228,7 @@ fetch("data.json").then(r => r.json()).then(d => {
       svg += `<path d="${line}" fill="none" stroke="${lineColor(c)}" stroke-width="${c === "all" ? 2.5 : 2}" ${c === "all" ? 'stroke-dasharray="6 3"' : ""}><title>${n}: ${pts[pts.length - 1][c]}</title></path>`;
     }
     for (const p of pts.slice(1, -1)) svg += `<circle cx="${X(p.day).toFixed(1)}" cy="${Y(p.all).toFixed(1)}" r="3" fill="var(--fg)" opacity="0"><title>${p.day}: ${p.all} (${SER.filter(x => x[0] !== "all").map(([c, n]) => n + " " + p[c]).join(", ")})</title></circle>`;
-    const last = pts[pts.length - 1], ends = SER.map(([c, n]) => ({ c, n: { nv: "from NVIDIA", ext: "from external companies", una: "from no company identified", all: "total", ...TEND }[c], v: last[c], y: Y(last[c]) })).sort((a, b) => a.y - b.y);
+    const last = pts[pts.length - 1], ends = SER.map(([c, n]) => ({ c, n: { nv: "from NVIDIA", ext: "from external companies", una: "from unaffiliated people", all: "total", ...TEND }[c], v: last[c], y: Y(last[c]) })).sort((a, b) => a.y - b.y);
     for (let i = 1; i < ends.length; i++) ends[i].y = Math.max(ends[i].y, ends[i - 1].y + 15);  // keep end labels from overlapping
     for (const e of ends) svg += `<text x="${W - R + 8}" y="${e.y + 4}" fill="${lineColor(e.c)}" style="font-weight:600">${e.v} ${TEND[e.c] ? esc(e.n) : "contribution" + (e.v === 1 ? "" : "s") + " " + (e.c === "all" ? "in total" : esc(e.n))}</text>`;
     el.innerHTML = svg + "</svg>";

@@ -37,4 +37,4 @@ filterable contributor table with the basis for each affiliation. Definitions ar
 companies are assigned is in [affiliation](affiliation.md).
 
 "External" means a company not listed in `internal_companies`. People with no identified company are shown as
-"External contributors (no company identified)", separate from named companies.
+"Unaffiliated", separate from named companies.
