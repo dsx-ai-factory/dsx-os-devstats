@@ -62,6 +62,12 @@
   <div class="card" id="repobar" hidden></div>
   <div class="kpis" id="kpis"></div>
 
+  <div class="card"><h2>Growth in contributions</h2>
+    <p class="lede">Running total of contributions over the selected dates. Tick the types to include.</p>
+    <div class="controls" id="gtypes"></div>
+    <div class="legend" id="glegend"></div>
+    <div id="growth"></div></div>
+
   <div class="card"><h2>Repositories</h2><p class="lede">Every DSX OS repo: how many people contribute, split into NVIDIA, other companies and no company identified, and how many companies other than NVIDIA they come from. Click a repository to see only its numbers.</p><table id="repos"></table></div>
 
   <div class="card"><h2>Contributing companies</h2>
@@ -69,12 +75,6 @@
     <p class="lede" id="coLede"></p>
     <div class="legend"><span><i style="background:var(--t-pr)"></i>PRs</span><span><i style="background:var(--t-issue)"></i>Issues</span><span><i style="background:var(--t-comment)"></i>Comments</span><span style="margin-left:16px"><i class="nv"></i>NVIDIA</span><span><i class="ext"></i>External company</span><span><i class="una"></i>External contributors (no company identified)</span></div>
     <table id="companies"></table></div>
-
-  <div class="card"><h2>Growth in contributions</h2>
-    <p class="lede">Running total of contributions over the selected dates. Tick the types to include.</p>
-    <div class="controls" id="gtypes"></div>
-    <div class="legend" id="glegend"></div>
-    <div id="growth"></div></div>
 
   <div class="card"><h2>Who contributes most, by month</h2>
     <p class="lede">Contributions per company per month. Darker means more.</p>
