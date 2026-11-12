@@ -4,10 +4,11 @@ Status: proposal for discussion. Order within a phase is a suggestion, not a com
 
 ## Where we are
 
-Collects commits, PRs, issues and comments for every public repo in `github.com/dsx-ai-factory`; attributes people to
-companies with a recorded basis; shows repos, external companies (with drilldown), a company-by-month heatmap and a
-contributor table; defines contributions in [metrics](metrics.md). Runs locally; CI and Pages are set up but have not
-had a successful full run yet.
+Collects commits, PRs, issues and comments for the DSX OS repos listed in `config/repos.yml` (whichever GitHub org they
+live in); attributes people to companies with a recorded basis; shows repos, contributing companies (with drilldown), a
+company-by-month heatmap, a growth chart and a contributor table; defines contributions in [metrics](metrics.md). Runs
+locally and publishes to GitHub Pages every night. Three repos are enabled so far (`community`, `nvkr`, `NVIDIA/aicr`);
+the rest of the DSX OS list in `config/repos.yml` is commented out until a full run has been timed.
 
 ## What we learned from ai-dynamo.org
 
@@ -30,10 +31,10 @@ page's "Dashboards" section was empty in what we fetched, so there may be more b
 
 ## Phase 1: Live and trustworthy
 
-- First full 27-repo run, CI `GITHUB_TOKEN` variable, Pages published, daily schedule
-- Decide `run.ai` and other unmapped domains; normalise profile company names (`company_aliases`)
+- Enable the remaining DSX OS repos in `config/repos.yml` and time a full run (done so far: Pages published, nightly schedule)
+- Map the remaining unmapped email domains and unidentified contributors; normalise profile company names (`company_aliases`)
 - Self-declared `developers_affiliations`-style file and a first-PR bot (the agreed step 2)
-- Incremental collection and a timed full run, so refreshes stay fast and inside rate limits
+- Incremental collection (fetch only what is new) so refreshes stay fast and inside rate limits. Done so far: reuse of data under 24 hours old, and a cached profile list in CI
 - Publish a stable `pulse.json` summary next to `data.json` for slides and websites to consume
 
 ## Phase 2: Trends and growth signals (Dynamo parity)

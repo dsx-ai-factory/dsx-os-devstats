@@ -26,8 +26,8 @@ counts per type), which is what lets the page recompute for any date window.
 ## Which repos are tracked
 
 `config/repos.yml` is the only source: one `owner/name` per line, and `#` comments a repo out. Nothing is discovered
-from the GitHub org, so a new repo is not counted until it is added. It can include repos outside the org, such as
-`NVIDIA/aicr`. The dashboard header links to it.
+from a GitHub org, so a new repo is not counted until it is added. The file lists the DSX OS repos whichever org they live
+in, for example `NVIDIA/aicr`. The dashboard header links to it.
 
 ## What the dashboard shows
 

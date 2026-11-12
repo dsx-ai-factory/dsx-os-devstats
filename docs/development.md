@@ -6,7 +6,7 @@ Anonymous GitHub access is limited to 60 requests/hour, which is not enough for 
 
 1. Create a **classic** personal access token at <https://github.com/settings/tokens> with **no scopes** ticked. Only
    public data is read, so no scope is needed, and `repo` must not be granted.
-2. If the org enforces SAML SSO, click **Configure SSO** next to the token and authorize `dsx-ai-factory`.
+2. If the org enforces SAML SSO, click **Configure SSO** next to the token and authorize each org that owns a repo listed in `config/repos.yml` (for example `dsx-ai-factory` and `NVIDIA`).
 3. Copy the template and add the token:
    ```bash
    cp .env.example .env     # .env is git-ignored; never commit it
@@ -19,9 +19,10 @@ uses a repository secret instead (see [publishing](publishing.md)).
 ## Running
 
 ```bash
-python3 devstats.py              # collect + aggregate + serve on :8000
+python3 devstats.py              # collect (skipped if data/raw is under 24h old) + aggregate + serve on :8000
 python3 devstats.py --no-collect # reuse cached data/raw: fast loop when tuning config/affiliations.yml
 python3 devstats.py --collect-only # fetch into data/raw and stop (the slow, rate-limited step)
+python3 devstats.py --force        # refetch even if data/raw is under 24 hours old for the same repos
 python3 devstats.py --no-serve   # collect + aggregate without serving
 python3 devstats.py --repos nvkr community --max-pages 1   # quick smoke test; extra options go to the collector
 python3 -m unittest discover -s tests

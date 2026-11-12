@@ -2,7 +2,7 @@
 """Fetch commits, pull requests and user profiles for every public repo in a GitHub org.
 
 Raw API data is written to data/raw/ so aggregation can be re-run offline.
-Set GITHUB_TOKEN (SSO-authorized for the org) to avoid the 60 req/hour anonymous limit.
+Set GITHUB_TOKEN (SSO-authorized for the orgs that own the listed repos) to avoid the 60 req/hour anonymous limit.
 """
 import argparse
 import json
@@ -197,7 +197,6 @@ def slim_comment(c):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--org", default="dsx-ai-factory")
     ap.add_argument("--out", default="data/raw")
     ap.add_argument("--since", default="2025-01-01", help="ISO date; ignore older activity")
     ap.add_argument("--repos", nargs="*", help="limit to these repo names")
@@ -227,7 +226,7 @@ def main(argv=None):
         (out / "repos.json").write_text(json.dumps(
             [{k: r[k] for k in ("name", "full_name", "description", "stargazers_count", "forks_count", "archived", "pushed_at", "html_url")}
              for r in repos], indent=1))
-        meta = {"org": args.org, "since": since, "collected_at": time.strftime(ISO, time.gmtime()), "repos": names,
+        meta = {"since": since, "collected_at": time.strftime(ISO, time.gmtime()), "repos": names,
                 "max_pages": args.max_pages, "skip_users": args.skip_users, "complete": False}
         (out / "meta.json").write_text(json.dumps(meta))  # marked complete only after everything below succeeded
         logins = set()
