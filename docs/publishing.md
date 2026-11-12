@@ -3,7 +3,7 @@
 Two GitHub Actions workflows in `.github/workflows/`:
 
 - `test.yml` runs the unit tests on every push and pull request.
-- `pages.yml` refreshes the data and publishes the site with GitHub Pages every day at 06:17 UTC, and on demand from the
+- `pages.yml` refreshes the data and publishes the site with GitHub Pages every night at midnight Pacific time, and on demand from the
   Actions tab ("Run workflow").
 
 Setup:
@@ -19,3 +19,10 @@ Setup:
 
 When starting the workflow by hand, put options for `devstats.py` in the **args** box, for example
 `--repos nvkr community` to collect only two repos. Leave it empty for a full run.
+
+## Schedule
+
+GitHub schedules run in UTC only, so the workflow lists both 07:07 and 08:07 UTC and a `gate` job lets through whichever
+one falls in the midnight hour in `America/Los_Angeles`; the other run exits immediately. GitHub may start scheduled runs
+a few minutes late, which the one-hour window absorbs. Scheduled workflows are paused after 60 days without repository
+activity; push a commit or run the workflow by hand to wake it.

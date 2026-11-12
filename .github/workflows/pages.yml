@@ -4,7 +4,10 @@
 name: Publish dashboard
 on:
   schedule:
-    - cron: "17 6 * * *"
+    # Midnight Pacific is 08:00 UTC in winter and 07:00 UTC in summer. Both are scheduled; the gate job below lets
+    # through only the one that falls in the midnight hour in America/Los_Angeles.
+    - cron: "7 7 * * *"
+    - cron: "7 8 * * *"
   workflow_dispatch:
     inputs:
       args:
@@ -19,7 +22,19 @@ concurrency:
   group: pages
   cancel-in-progress: true
 jobs:
+  gate:
+    runs-on: ubuntu-latest
+    outputs:
+      run: ${{ steps.check.outputs.run }}
+    steps:
+      - id: check
+        run: |
+          hour=$(TZ=America/Los_Angeles date +%H)
+          if [ "${{ github.event_name }}" != "schedule" ] || [ "$hour" = "00" ]; then echo "run=true" >> "$GITHUB_OUTPUT"
+          else echo "run=false" >> "$GITHUB_OUTPUT"; echo "Pacific hour is $hour, not midnight: skipping this schedule"; fi
   publish:
+    needs: gate
+    if: needs.gate.outputs.run == 'true'
     runs-on: ubuntu-latest
     environment:
       name: github-pages
