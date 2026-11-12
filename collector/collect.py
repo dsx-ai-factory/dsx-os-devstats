@@ -14,6 +14,8 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
+import yaml
+
 API = "https://api.github.com"
 
 
@@ -39,11 +41,11 @@ class RateLimited(Exception):
 
 
 def load_repos(path=ENV_FILE.parent / "config" / "repos.yml"):
-    """The `- owner/name` items under `repos:` in config/repos.yml. Stdlib only, so this reads just that simple YAML shape."""
-    found = re.findall(r"^\s*-\s+([\w.-]+/[\w.-]+)\s*(?:#.*)?$", path.read_text(), re.M)
-    if not found:
+    """The `repos:` list (`owner/name`) in config/repos.yml; it alone decides what is collected."""
+    repos = (yaml.safe_load(path.read_text()) or {}).get("repos") or []
+    if not repos:
         raise SystemExit(f"{path} lists no repos")
-    return found
+    return repos
 
 
 def get(url, token, retries=4):

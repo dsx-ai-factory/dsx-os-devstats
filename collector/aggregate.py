@@ -6,6 +6,8 @@ from collections import defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
 
+import yaml
+
 UNKNOWN = "Unaffiliated / Unknown"
 KINDS = ("commit", "pr", "issue", "pr_comment", "issue_comment")
 FIELD = {"commit": "commits", "pr": "prs", "issue": "issues", "pr_comment": "pr_comments", "issue_comment": "issue_comments"}
@@ -13,8 +15,8 @@ DEFAULT_COUNTED = ("pr", "issue", "pr_comment", "issue_comment")  # commits excl
 
 
 def load_metrics(path):
-    """Return (counted types, exclude_self_comments) from config/metrics.json."""
-    raw = json.loads(Path(path).read_text())
+    """Return (counted types, exclude_self_comments) from config/metrics.yml."""
+    raw = yaml.safe_load(Path(path).read_text())
     counted = tuple(raw["counted"])
     unknown = set(counted) - set(KINDS)
     if unknown:
@@ -25,7 +27,7 @@ def load_metrics(path):
 
 
 def load_cfg(path):
-    cfg = json.loads(Path(path).read_text())
+    cfg = yaml.safe_load(Path(path).read_text())
     cfg["company_aliases"] = {k.lower(): v for k, v in cfg["company_aliases"].items()}
     cfg["org_companies"] = {k.lower(): v for k, v in cfg.get("org_companies", {}).items()}
     cfg.setdefault("free_email_domains", [])
@@ -182,7 +184,7 @@ def aggregate(raw_dir, cfg, counted=DEFAULT_COUNTED, exclude_self_comments=True)
     for c in contributors:
         attribution[c["source"]] += 1
     skip = set(cfg["free_email_domains"]) | set(cfg["email_domains"])
-    unmapped = defaultdict(int)  # candidate corporate domains to add to config/affiliations.json
+    unmapped = defaultdict(int)  # candidate corporate domains to add to config/affiliations.yml
     for key, p in people.items():
         if p["company"] != UNKNOWN:
             continue
@@ -207,8 +209,8 @@ def aggregate(raw_dir, cfg, counted=DEFAULT_COUNTED, exclude_self_comments=True)
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--raw", default="data/raw")
-    ap.add_argument("--config", default="config/affiliations.json")
-    ap.add_argument("--metrics", default="config/metrics.json")
+    ap.add_argument("--config", default="config/affiliations.yml")
+    ap.add_argument("--metrics", default="config/metrics.yml")
     ap.add_argument("--out", default="site/data.json")
     a = ap.parse_args(argv)
     counted, no_self = load_metrics(a.metrics)
@@ -217,7 +219,7 @@ def main(argv=None):
     t = out["totals"]
     print(f"affiliation sources: {t['attribution']} (coverage {t['coverage']:.0%})")
     if out["unmapped_domains"]:
-        print("unmapped email domains (add to config/affiliations.json?):", out["unmapped_domains"])
+        print("unmapped email domains (add to config/affiliations.yml?):", out["unmapped_domains"])
     print(f"{t['contributors']} contributors ({t['external_contributors']} external) from {t['companies']} companies across {t['repos']} repos")
 
 

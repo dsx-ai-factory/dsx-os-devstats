@@ -7,11 +7,12 @@ external companies so growth in external contribution is easy to see.
 ## Quick start
 
 ```bash
+pip install -r requirements.txt
 cp .env.example .env      # then put a no-scope GitHub token in .env (see docs/development.md)
 python3 devstats.py       # collects, aggregates and serves http://localhost:8000
 ```
 
-Requires Python 3.11+ and nothing else.
+Requires Python 3.11+ and PyYAML (`requirements.txt`).
 
 ## Documentation
 

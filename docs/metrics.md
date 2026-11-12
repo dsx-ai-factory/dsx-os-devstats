@@ -47,13 +47,14 @@ Also shown, but not part of the total: **Merged**, the subset of a person's PRs 
 
 ## Changing the definition
 
-`config/metrics.json` lists which types are counted:
+`config/metrics.yml` lists which types are counted:
 
-```json
-{ "counted": ["pr", "issue", "pr_comment", "issue_comment"], "exclude_self_comments": true }
+```yaml
+counted: [pr, issue, pr_comment, issue_comment]
+exclude_self_comments: true
 ```
 
-Add `"commit"` to include commits, or remove a type to exclude it. Valid types are `commit`, `pr`, `issue`,
+Add `commit` to include commits, or remove a type to exclude it. Valid types are `commit`, `pr`, `issue`,
 `pr_comment`, `issue_comment`; anything else is rejected. Re-run `python3 devstats.py --no-collect` to re-aggregate
 from the cached data. The dashboard's definition panel reads the list from the data, so it always matches.
 

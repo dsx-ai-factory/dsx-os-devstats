@@ -9,7 +9,9 @@ default:
 
 test:
   stage: test
-  script: python -m unittest discover -s tests -v
+  script:
+    - pip install -q -r requirements.txt
+    - python -m unittest discover -s tests -v
 
 pages:
   stage: deploy
@@ -18,6 +20,7 @@ pages:
     - if: $CI_PIPELINE_SOURCE == "web"
     - if: $CI_PIPELINE_SOURCE == "api"
   script:
+    - pip install -q -r requirements.txt
     - python devstats.py --no-serve $DEVSTATS_ARGS
     - mkdir -p public && cp site/index.html site/data.json public/
   artifacts:

@@ -20,7 +20,7 @@ uses a masked CI/CD variable instead (see [publishing](publishing.md)).
 
 ```bash
 python3 devstats.py              # collect + aggregate + serve on :8000
-python3 devstats.py --no-collect # reuse cached data/raw: fast loop when tuning config/affiliations.json
+python3 devstats.py --no-collect # reuse cached data/raw: fast loop when tuning config/affiliations.yml
 python3 devstats.py --no-serve   # build site/data.json only (what CI runs)
 python3 devstats.py --repos nvkr community --max-pages 1   # quick smoke test; extra options go to the collector
 python3 -m unittest discover -s tests

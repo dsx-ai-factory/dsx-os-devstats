@@ -1,7 +1,7 @@
 # Company affiliation
 
 Each contributor gets a company **and the signal that decided it** (shown as "Basis" in the dashboard, with an overall
-"affiliation known" coverage figure). Signals, strongest first (configured in `config/affiliations.json`):
+"affiliation known" coverage figure). Signals, strongest first (configured in `config/affiliations.yml`):
 
 1. `manual`: `login_overrides`, a hand-curated fix for a specific GitHub login
 2. `email`: author email domain (`email_domains`, e.g. `suse.com` -> SUSE); the most recent mapped email wins, so job changes are handled

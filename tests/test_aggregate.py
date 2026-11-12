@@ -10,7 +10,7 @@ import collect  # noqa: E402
 
 class AggregateTest(unittest.TestCase):
     def setUp(self):
-        cfg = aggregate.load_cfg(ROOT / "config" / "affiliations.json")
+        cfg = aggregate.load_cfg(ROOT / "config" / "affiliations.yml")
         self.out = aggregate.aggregate(ROOT / "tests" / "fixtures" / "raw", cfg)
         self.by_login = {c["login"]: c for c in self.out["contributors"]}
 
@@ -58,7 +58,7 @@ class AggregateTest(unittest.TestCase):
         self.assertEqual(self.out["counted"], list(aggregate.DEFAULT_COUNTED))
 
     def test_counted_types_are_configurable(self):
-        cfg = aggregate.load_cfg(ROOT / "config" / "affiliations.json")
+        cfg = aggregate.load_cfg(ROOT / "config" / "affiliations.yml")
         out = aggregate.aggregate(ROOT / "tests" / "fixtures" / "raw", cfg, counted=("commit",))
         by = {c["login"]: c for c in out["contributors"]}
         self.assertEqual(by["nvdev"]["contributions"], 1)
@@ -72,7 +72,7 @@ class AggregateTest(unittest.TestCase):
         self.assertEqual(m["issue_comments"], 0)
 
     def test_self_comments_excluded_unless_configured(self):
-        cfg = aggregate.load_cfg(ROOT / "config" / "affiliations.json")
+        cfg = aggregate.load_cfg(ROOT / "config" / "affiliations.yml")
         out = aggregate.aggregate(ROOT / "tests" / "fixtures" / "raw", cfg, exclude_self_comments=False)
         by = {c["login"]: c for c in out["contributors"]}
         self.assertEqual(by["suse-dev"]["issue_comments"], 2)
@@ -102,7 +102,7 @@ class AggregateTest(unittest.TestCase):
         self.assertEqual(row["external_companies"], 3)     # SUSE, Red Hat, AMD; NVIDIA and unknown excluded
 
     def test_profile_company_matches_known_names_case_insensitively(self):
-        cfg = aggregate.load_cfg(ROOT / "config" / "affiliations.json")
+        cfg = aggregate.load_cfg(ROOT / "config" / "affiliations.yml")
         p = {"emails": {}, "signoffs": {}}
         self.assertEqual(aggregate.resolve_company("x", p, {"company": "Nvidia"}, cfg), ("NVIDIA", "profile"))
         self.assertEqual(aggregate.resolve_company("x", p, {"company": " @NVIDIA "}, cfg), ("NVIDIA", "profile"))
@@ -115,7 +115,7 @@ class AggregateTest(unittest.TestCase):
             f.write_text('{"counted": ["pr", "likes"]}')
             with self.assertRaises(SystemExit):
                 aggregate.load_metrics(f)
-        self.assertEqual(aggregate.load_metrics(ROOT / "config" / "metrics.json"), (aggregate.DEFAULT_COUNTED, True))
+        self.assertEqual(aggregate.load_metrics(ROOT / "config" / "metrics.yml"), (aggregate.DEFAULT_COUNTED, True))
 
     def test_external_flag_and_counts(self):
         self.assertTrue(self.by_login["suse-dev"]["external"])
@@ -126,7 +126,7 @@ class AggregateTest(unittest.TestCase):
         self.assertEqual(self.out["totals"]["external_companies"], 3)  # SUSE, Red Hat, AMD
 
     def test_login_override_wins(self):
-        cfg = aggregate.load_cfg(ROOT / "config" / "affiliations.json")
+        cfg = aggregate.load_cfg(ROOT / "config" / "affiliations.yml")
         cfg["login_overrides"] = {"nobody": "Acme"}
         out = aggregate.aggregate(ROOT / "tests" / "fixtures" / "raw", cfg)
         self.assertEqual({c["login"]: c for c in out["contributors"]}["nobody"]["company"], "Acme")

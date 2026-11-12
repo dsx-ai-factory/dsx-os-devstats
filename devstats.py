@@ -29,8 +29,8 @@ def main():
         rc = collect.main(["--out", str(ROOT / "data/raw"), *collect_args])
         if rc:
             return rc
-    aggregate.main(["--raw", str(ROOT / "data/raw"), "--config", str(ROOT / "config/affiliations.json"),
-                    "--metrics", str(ROOT / "config/metrics.json"),
+    aggregate.main(["--raw", str(ROOT / "data/raw"), "--config", str(ROOT / "config/affiliations.yml"),
+                    "--metrics", str(ROOT / "config/metrics.yml"),
                     "--out", str(ROOT / "site/data.json")])
     if args.no_serve:
         return 0
