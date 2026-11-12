@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>DSX AI Factory DevStats</title>
 <style>
-  :root { --bg:#f6f7f9; --card:#fff; --fg:#1b1f24; --muted:#667085; --line:#e4e7ec; --nv:#76b900; --ext:#2563eb; --una:#d97706; --t-pr:#7c3aed; --t-issue:#0d9488; --t-comment:#94a3b8; --hover:#f2f4f7; }
+  :root { --bg:#f6f7f9; --card:#fff; --fg:#1b1f24; --muted:#667085; --line:#e4e7ec; --nv:#76b900; --ext:#2563eb; --una:#d97706; --t-pr:#7c3aed; --t-issue:#0d9488; --t-comment:#94a3b8; --t-prc:#0ea5e9; --t-ic:#e11d48; --hover:#f2f4f7; }
   @media (prefers-color-scheme: dark) {
-    :root { --bg:#0e1116; --card:#161b22; --fg:#e6edf3; --muted:#8b949e; --line:#30363d; --ext:#58a6ff; --una:#f0a030; --t-pr:#a78bfa; --t-issue:#2dd4bf; --t-comment:#64748b; --hover:#1f2630; }
+    :root { --bg:#0e1116; --card:#161b22; --fg:#e6edf3; --muted:#8b949e; --line:#30363d; --ext:#58a6ff; --una:#f0a030; --t-pr:#a78bfa; --t-issue:#2dd4bf; --t-comment:#64748b; --t-prc:#38bdf8; --t-ic:#fb7185; --hover:#1f2630; }
   }
   * { box-sizing: border-box; }
   body { margin:0; font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--fg); }
@@ -67,6 +67,7 @@
     <p class="lede">Running total of contributions (not people or companies) over the selected dates. Choose which kinds of contribution to count, and whose.</p>
     <div class="controls" id="gtypes"></div>
     <div class="controls" id="gsers"></div>
+    <div class="controls" id="gmode"></div>
     <div class="legend" id="glegend"></div>
     <div id="growth"></div></div>
 
@@ -187,6 +188,12 @@ fetch("data.json").then(r => r.json()).then(d => {
   const gsBox = document.getElementById("gsers");
   gsBox.innerHTML = '<b class="ctl">From</b>' + GSER.map(([c, n]) => `<label><input type="checkbox" data-c="${c}" checked> ${n}</label>`).join("");
   gsBox.querySelectorAll("input").forEach(i => i.onchange = () => { i.checked ? gS.add(i.dataset.c) : gS.delete(i.dataset.c); render(); });
+  let gMode = "who";  // what the lines are: groups of people, or kinds of contribution
+  const gmBox = document.getElementById("gmode");
+  gmBox.innerHTML = '<b class="ctl">Lines</b>' + [["who", "By who (NVIDIA, external)"], ["type", "By type (PRs, issues, comments)"]].map(([m, n]) => `<label><input type="radio" name="gmode" value="${m}"${m === gMode ? " checked" : ""}> ${n}</label>`).join("");
+  gmBox.querySelectorAll("input").forEach(i => i.onchange = () => { gMode = i.value; render(); });
+  const TCOL = { pr: "pr", issue: "issue", pr_comment: "prc", issue_comment: "ic" }, TEND = { pr: "PRs", issue: "issues", pr_comment: "PR comments", issue_comment: "issue comments" };
+  const lineColor = c => c === "all" ? "var(--fg)" : TCOL[c] ? `var(--t-${TCOL[c]})` : color(c);
   const growth = () => {
     const sel = GTYPES.filter(t => gOn.has(t[0])).map(t => t[2]), sIdx = repoSel ? selIdx() : -1, span = daysBetween(win.from, win.to);
     const bucket = day => span > 90 ? addDays(day, -((new Date(day + "T00:00:00Z").getUTCDay() + 6) % 7)) : day;  // weeks starting Monday
@@ -194,12 +201,15 @@ fetch("data.json").then(r => r.json()).then(d => {
     for (const [pi, ri, day, ...n] of A.rows) {
       if (day < win.from || day > win.to || (sIdx >= 0 && ri !== sIdx)) continue;
       const v = sel.reduce((a, i) => a + n[i], 0); if (!v) continue;
-      const b = by.get(bucket(day)) ?? by.set(bucket(day), { nv: 0, ext: 0, una: 0 }).get(bucket(day));
-      b[kind(d.contributors[pi].company)] += v;
+      const b = by.get(bucket(day)) ?? by.set(bucket(day), { nv: 0, ext: 0, una: 0, pr: 0, issue: 0, pr_comment: 0, issue_comment: 0 }).get(bucket(day));
+      const grp = kind(d.contributors[pi].company);
+      b[grp] += v;
+      if (gS.has(grp)) for (const [k, , i] of GTYPES) if (gOn.has(k)) b[k] += n[i];
     }
-    const keys = [...by.keys()].sort(), SER = [...GSER.filter(x => gS.has(x[0])), ...(gS.size > 1 ? [["all", "Total of selected"]] : [])];
-    const cum = { nv: 0, ext: 0, una: 0 }, pts = [{ day: win.from, nv: 0, ext: 0, una: 0, all: 0 }];
-    for (const k of keys) { const b = by.get(k); for (const c in cum) cum[c] += b[c]; pts.push({ day: k < win.from ? win.from : k, ...cum, all: GSER.reduce((a, [c]) => a + (gS.has(c) ? cum[c] : 0), 0) }); }
+    const keys = [...by.keys()].sort(), SER = gMode === "who" ? [...GSER.filter(x => gS.has(x[0])), ...(gS.size > 1 ? [["all", "Total of selected"]] : [])]
+      : [...GTYPES.filter(t => gOn.has(t[0])).map(t => [t[0], t[1]]), ...(gOn.size > 1 ? [["all", "Total of selected"]] : [])];
+    const cum = { nv: 0, ext: 0, una: 0, pr: 0, issue: 0, pr_comment: 0, issue_comment: 0 }, pts = [{ day: win.from, ...cum, all: 0 }];
+    for (const k of keys) { const b = by.get(k); for (const c in cum) cum[c] += b[c]; pts.push({ day: k < win.from ? win.from : k, ...cum, all: gMode === "who" ? GSER.reduce((a, [c]) => a + (gS.has(c) ? cum[c] : 0), 0) : GTYPES.reduce((a, [k]) => a + (gOn.has(k) ? cum[k] : 0), 0) }); }
     pts.push({ ...pts[pts.length - 1], day: win.to });
     document.getElementById("glegend").innerHTML = "";
     const el = document.getElementById("growth");
@@ -211,12 +221,12 @@ fetch("data.json").then(r => r.json()).then(d => {
     [[addDays(start, 0) < win.from ? win.from : start, "start"], [new Date((t0 + t1) / 2).toISOString().slice(0, 10), "middle"], [win.to, "end"]].forEach(([day, a]) => svg += `<text x="${X(day)}" y="${H - 5}" text-anchor="${a}">${day}</text>`);
     for (const [c, n] of SER) {
       const line = pts.map((p, i) => `${i ? "L" : "M"}${X(p.day).toFixed(1)},${Y(p[c]).toFixed(1)}`).join(" ");
-      svg += `<path d="${line}" fill="none" stroke="${c === "all" ? "var(--fg)" : color(c)}" stroke-width="${c === "all" ? 2.5 : 2}" ${c === "all" ? 'stroke-dasharray="6 3"' : ""}><title>${n}: ${pts[pts.length - 1][c]}</title></path>`;
+      svg += `<path d="${line}" fill="none" stroke="${lineColor(c)}" stroke-width="${c === "all" ? 2.5 : 2}" ${c === "all" ? 'stroke-dasharray="6 3"' : ""}><title>${n}: ${pts[pts.length - 1][c]}</title></path>`;
     }
     for (const p of pts.slice(1, -1)) svg += `<circle cx="${X(p.day).toFixed(1)}" cy="${Y(p.all).toFixed(1)}" r="3" fill="var(--fg)" opacity="0"><title>${p.day}: ${p.all} (${SER.filter(x => x[0] !== "all").map(([c, n]) => n + " " + p[c]).join(", ")})</title></circle>`;
-    const last = pts[pts.length - 1], ends = SER.map(([c, n]) => ({ c, n: { nv: "from NVIDIA", ext: "from external companies", una: "from no company identified", all: "total" }[c], v: last[c], y: Y(last[c]) })).sort((a, b) => a.y - b.y);
+    const last = pts[pts.length - 1], ends = SER.map(([c, n]) => ({ c, n: { nv: "from NVIDIA", ext: "from external companies", una: "from no company identified", all: "total", ...TEND }[c], v: last[c], y: Y(last[c]) })).sort((a, b) => a.y - b.y);
     for (let i = 1; i < ends.length; i++) ends[i].y = Math.max(ends[i].y, ends[i - 1].y + 15);  // keep end labels from overlapping
-    for (const e of ends) svg += `<text x="${W - R + 8}" y="${e.y + 4}" fill="${e.c === "all" ? "var(--fg)" : color(e.c)}" style="font-weight:600">${e.v} contribution${e.v === 1 ? "" : "s"} ${e.c === "all" ? "in total" : esc(e.n)}</text>`;
+    for (const e of ends) svg += `<text x="${W - R + 8}" y="${e.y + 4}" fill="${lineColor(e.c)}" style="font-weight:600">${e.v} ${TEND[e.c] ? esc(e.n) : "contribution" + (e.v === 1 ? "" : "s") + " " + (e.c === "all" ? "in total" : esc(e.n))}</text>`;
     el.innerHTML = svg + "</svg>";
   };
   const q = document.getElementById("q"), ex = document.getElementById("extonly"), heatnv = document.getElementById("heatnv"), conv = document.getElementById("conv");
