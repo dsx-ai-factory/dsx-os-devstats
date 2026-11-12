@@ -38,6 +38,7 @@ login_overrides:
   tridev-tej: Lumian
   firmus-gmariyala: Firmus  # Gopi Kishan Mariyala
   njtran: NVIDIA  # Nick Tran
+  sylvesterkaczmarek: Imperial College London  # Sylvester Kaczmarek
 bots:
 - dependabot
 - renovate
