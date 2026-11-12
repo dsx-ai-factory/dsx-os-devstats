@@ -32,7 +32,8 @@
   },
   "login_overrides": {
     "ShwetaBarge": "NVIDIA",
-    "SherinDaher-Runai": "NVIDIA"
+    "SherinDaher-Runai": "NVIDIA",
+    "EkinKarabulut": "NVIDIA"
   },
   "bots": [
     "dependabot",
