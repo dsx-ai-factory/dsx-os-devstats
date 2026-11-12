@@ -31,7 +31,8 @@
     "red hat, inc.": "Red Hat"
   },
   "login_overrides": {
-    "ShwetaBarge": "NVIDIA"
+    "ShwetaBarge": "NVIDIA",
+    "SherinDaher-Runai": "NVIDIA"
   },
   "bots": [
     "dependabot",
