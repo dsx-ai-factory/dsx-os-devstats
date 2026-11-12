@@ -5,6 +5,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "collector"))
 import aggregate  # noqa: E402
+import collect  # noqa: E402
 
 
 class AggregateTest(unittest.TestCase):
@@ -19,6 +20,27 @@ class AggregateTest(unittest.TestCase):
         self.assertEqual(self.by_login["profile-dev"]["company"], "NVIDIA")    # profile "@NVIDIA" alias
         self.assertEqual(self.by_login["nobody"]["company"], aggregate.UNKNOWN)
 
+    def test_signal_sources_and_precedence(self):
+        src = {k: v["source"] for k, v in self.by_login.items()}
+        self.assertEqual(src["nvdev"], "email")
+        self.assertEqual(src["signoff-dev"], "signoff")      # noreply author, corporate Signed-off-by
+        self.assertEqual(self.by_login["signoff-dev"]["company"], "Red Hat")
+        self.assertEqual(src["event-dev"], "event_email")
+        self.assertEqual(self.by_login["event-dev"]["company"], "AMD")
+        self.assertEqual(src["org-dev"], "org")              # org beats the free-text profile company
+        self.assertEqual(self.by_login["org-dev"]["company"], "SUSE")
+        self.assertEqual(src["profile-dev"], "profile")
+        self.assertEqual(src["nobody"], "unknown")
+
+    def test_most_recent_email_wins(self):
+        self.assertEqual(self.by_login["mover"]["company"], "Red Hat")
+
+    def test_coverage_and_unmapped_domains(self):
+        t = self.out["totals"]
+        self.assertEqual(t["attribution"]["unknown"], 1)
+        self.assertAlmostEqual(t["coverage"], 1 - 1 / t["contributors"], places=3)
+        self.assertIn("example.org", self.out["unmapped_domains"])
+
     def test_bots_excluded(self):
         self.assertNotIn("dependabot[bot]", self.by_login)
         self.assertNotIn("renovate[bot]", self.by_login)
@@ -29,13 +51,20 @@ class AggregateTest(unittest.TestCase):
         self.assertFalse(self.by_login["nobody"]["external"])  # unknown is not counted as external
         s = self.by_login["suse-dev"]
         self.assertEqual((s["commits"], s["prs"], s["merged_prs"]), (1, 1, 1))
-        self.assertEqual(self.out["totals"]["external_companies"], 1)
+        self.assertEqual(self.out["totals"]["external_companies"], 3)  # SUSE, Red Hat, AMD
 
     def test_login_override_wins(self):
         cfg = aggregate.load_cfg(ROOT / "config" / "affiliations.json")
         cfg["login_overrides"] = {"nobody": "Acme"}
         out = aggregate.aggregate(ROOT / "tests" / "fixtures" / "raw", cfg)
         self.assertEqual({c["login"]: c for c in out["contributors"]}["nobody"]["company"], "Acme")
+
+
+class TrailerTest(unittest.TestCase):
+    def test_signoff_parsing(self):
+        msg = "fix: x\n\nSigned-off-by: A Dev <A@NVIDIA.com>\nCo-authored-by: B <b@other.com>\nsigned-off-by: C <c@suse.com>"
+        self.assertEqual(collect.signoff_emails(msg), ["a@nvidia.com", "c@suse.com"])
+        self.assertEqual(collect.signoff_emails(None), [])
 
 
 if __name__ == "__main__":

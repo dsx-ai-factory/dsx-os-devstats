@@ -7,6 +7,7 @@ Set GITHUB_TOKEN (SSO-authorized for the org) to avoid the 60 req/hour anonymous
 import argparse
 import json
 import os
+import re
 import sys
 import time
 import urllib.error
@@ -55,6 +56,17 @@ def paginate(path, token, params="", max_pages=None, stop=None):
         url = next((p.split(";")[0].strip(" <>") for p in link.split(",") if 'rel="next"' in p), None)
 
 
+SIGNOFF_RE = re.compile(r"^Signed-off-by:\s*.*?<([^<>\s]+@[^<>\s]+)>\s*$", re.IGNORECASE | re.MULTILINE)
+
+
+def signoff_emails(message):
+    """Emails from `Signed-off-by:` trailers (DCO). Often a corporate address even when the author email is private.
+
+    `Co-authored-by:` is deliberately ignored: it names other people, so it cannot be tied to this commit's login.
+    """
+    return sorted({m.lower() for m in SIGNOFF_RE.findall(message or "")})
+
+
 def slim_commit(c):
     commit = c["commit"]
     return {
@@ -63,7 +75,26 @@ def slim_commit(c):
         "name": commit["author"].get("name"),
         "email": commit["author"].get("email"),
         "date": commit["author"].get("date"),
+        "signoffs": signoff_emails(commit.get("message")),
     }
+
+
+def fetch_user(login, token):
+    """Profile company, public org memberships and emails the user commits with in other public repos."""
+    u, _ = get(f"{API}/users/{login}", token)
+    orgs, _ = get(f"{API}/users/{login}/orgs", token)
+    events, _ = get(f"{API}/users/{login}/events/public?per_page=100", token)
+    names = {n.lower() for n in (login, u.get("name")) if n}
+    emails = set()
+    for ev in events:
+        if ev.get("type") != "PushEvent":
+            continue
+        for c in ev["payload"].get("commits", []):
+            a = c.get("author") or {}
+            if (a.get("name") or "").lower() in names and a.get("email"):
+                emails.add(a["email"].lower())  # only commits this user authored, not ones they merely pushed
+    return {"name": u.get("name"), "company": u.get("company"), "avatar_url": u.get("avatar_url"),
+            "orgs": sorted(o["login"] for o in orgs), "event_emails": sorted(emails)}
 
 
 def slim_pr(p):
@@ -114,11 +145,10 @@ def main():
         if not args.skip_users:
             users_file = out / "users.json"
             users = json.loads(users_file.read_text()) if users_file.exists() else {}
-            for login in sorted(logins - users.keys()):
-                if login.endswith("[bot]"):
-                    continue
-                u, _ = get(f"{API}/users/{login}", token)
-                users[login] = {"name": u.get("name"), "company": u.get("company"), "avatar_url": u.get("avatar_url")}
+            for login in sorted(logins):
+                if login.endswith("[bot]") or "orgs" in users.get(login, {}):
+                    continue  # cached profiles from older runs lack orgs/event_emails and are refetched
+                users[login] = fetch_user(login, token)
                 users_file.write_text(json.dumps(users, indent=1))
     except RateLimited as e:
         print(f"error: {e}. Re-run later (cached users are kept) or set GITHUB_TOKEN.", file=sys.stderr)

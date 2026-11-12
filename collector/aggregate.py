@@ -12,6 +12,8 @@ UNKNOWN = "Unaffiliated / Unknown"
 def load_cfg(path):
     cfg = json.loads(Path(path).read_text())
     cfg["company_aliases"] = {k.lower(): v for k, v in cfg["company_aliases"].items()}
+    cfg["org_companies"] = {k.lower(): v for k, v in cfg.get("org_companies", {}).items()}
+    cfg.setdefault("free_email_domains", [])
     return cfg
 
 
@@ -20,17 +22,38 @@ def is_bot(login, name, cfg):
     return s.endswith("[bot]") or s.removesuffix("[bot]") in cfg["bots"]
 
 
-def resolve_company(login, emails, profile_company, cfg):
+def _domain_company(emails, cfg):
+    """Company for the most recently used email whose domain is mapped (people change employers)."""
+    for e, _ in sorted(emails.items(), key=lambda kv: kv[1], reverse=True):
+        company = cfg["email_domains"].get(e.split("@")[-1].lower())
+        if company:
+            return company
+    return None
+
+
+def resolve_company(login, p, profile, cfg):
+    """Return (company, source). Sources, strongest first: manual, email, signoff, event_email, org, profile."""
     if login in cfg["login_overrides"]:
-        return cfg["login_overrides"][login]
-    for e in sorted(emails):
-        domain = e.split("@")[-1].lower()
-        if domain in cfg["email_domains"]:
-            return cfg["email_domains"][domain]
-    c = (profile_company or "").strip()
+        return cfg["login_overrides"][login], "manual"
+    company = _domain_company(p["emails"], cfg)
+    if company:
+        return company, "email"
+    company = _domain_company(p["signoffs"], cfg)
+    if company:
+        return company, "signoff"
+    company = _domain_company({e: "" for e in profile.get("event_emails", [])}, cfg)
+    if company:
+        return company, "event_email"
+    for org in profile.get("orgs", []):
+        company = cfg["org_companies"].get(org.lower())
+        if company:
+            return company, "org"
+    c = (profile.get("company") or "").strip()
     if c:
-        return cfg["company_aliases"].get(c.lower(), c.lstrip("@").strip() or UNKNOWN)
-    return UNKNOWN
+        name = cfg["company_aliases"].get(c.lower(), c.lstrip("@").strip())
+        if name:
+            return name, "profile"
+    return UNKNOWN, "unknown"
 
 
 def aggregate(raw_dir, cfg):
@@ -39,7 +62,7 @@ def aggregate(raw_dir, cfg):
     users = json.loads((raw / "users.json").read_text()) if (raw / "users.json").exists() else {}
 
     people = defaultdict(lambda: {"commits": 0, "prs": 0, "merged_prs": 0, "repos": set(),
-                                  "emails": set(), "first": None, "last": None, "name": None, "login": None})
+                                  "emails": {}, "signoffs": {}, "first": None, "last": None, "name": None, "login": None})
     events = []  # (person key, kind, repo, timestamp, merged)
     for r in repos:
         f = raw / f"{r['name']}.json"
@@ -53,8 +76,9 @@ def aggregate(raw_dir, cfg):
             p = people[key]
             p["login"] = c["login"]
             p["name"] = p["name"] or c["name"]
-            if c["email"]:
-                p["emails"].add(c["email"])
+            for bucket, em in (("emails", [c["email"]]), ("signoffs", c.get("signoffs", []))):
+                for e in filter(None, em):
+                    p[bucket][e.lower()] = max(p[bucket].get(e.lower(), ""), c["date"])
             events.append((key, "commit", r["name"], c["date"], False))
         for pr in d["prs"]:
             if not pr["login"] or is_bot(pr["login"], None, cfg):
@@ -79,10 +103,10 @@ def aggregate(raw_dir, cfg):
     for key, p in people.items():
         login = p["login"]
         profile = users.get(login or "", {})
-        p["company"] = resolve_company(login, p["emails"], profile.get("company"), cfg)
+        p["company"], p["source"] = resolve_company(login, p, profile, cfg)
         contributors.append({
             "id": key, "login": login, "name": profile.get("name") or p["name"],
-            "company": p["company"], "external": p["company"] not in internal and p["company"] != UNKNOWN,
+            "company": p["company"], "source": p["source"], "external": p["company"] not in internal and p["company"] != UNKNOWN,
             "commits": p["commits"], "prs": p["prs"], "merged_prs": p["merged_prs"],
             "repos": sorted(p["repos"]), "first": p["first"], "last": p["last"],
         })
@@ -109,12 +133,26 @@ def aggregate(raw_dir, cfg):
                           "companies": len({c["company"] for c in who if c["company"] != UNKNOWN})})
 
     known = [c for c in company_rows if c["company"] != UNKNOWN]
+    attribution = defaultdict(int)
+    for c in contributors:
+        attribution[c["source"]] += 1
+    skip = set(cfg["free_email_domains"]) | set(cfg["email_domains"])
+    unmapped = defaultdict(int)  # candidate corporate domains to add to config/affiliations.json
+    for key, p in people.items():
+        if p["company"] != UNKNOWN:
+            continue
+        for e in set(p["emails"]) | set(p["signoffs"]):
+            dom = e.split("@")[-1]
+            if dom not in skip and not dom.endswith("noreply.github.com"):
+                unmapped[dom] += 1
     return {"generated": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
             "totals": {"repos": len(repos), "contributors": len(contributors),
                        "external_contributors": sum(c["external"] for c in contributors),
-                       "companies": len(known),
+                       "companies": len(known), "attribution": dict(attribution),
+                       "coverage": round(1 - attribution.get("unknown", 0) / max(len(contributors), 1), 3),
                        "external_companies": len([c for c in known if not c["internal"]])},
             "companies": company_rows, "contributors": contributors, "repos": repo_rows,
+            "unmapped_domains": dict(sorted(unmapped.items(), key=lambda kv: -kv[1])[:25]),
             "monthly": {k: dict(sorted(v.items())) for k, v in monthly.items()}}
 
 
@@ -127,6 +165,9 @@ def main():
     out = aggregate(a.raw, load_cfg(a.config))
     Path(a.out).write_text(json.dumps(out))
     t = out["totals"]
+    print(f"affiliation sources: {t['attribution']} (coverage {t['coverage']:.0%})")
+    if out["unmapped_domains"]:
+        print("unmapped email domains (add to config/affiliations.json?):", out["unmapped_domains"])
     print(f"{t['contributors']} contributors ({t['external_contributors']} external) from {t['companies']} companies across {t['repos']} repos")
 
 

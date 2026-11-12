@@ -56,6 +56,7 @@
 const UNKNOWN = "Unaffiliated / Unknown";
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const cls = o => o.company === UNKNOWN ? "unk" : (o.internal ?? !o.external) ? "nv" : "ext";
+const BASIS = {manual:"manual mapping", email:"author email", signoff:"Signed-off-by email", event_email:"email in other public commits", org:"public org membership", profile:"GitHub profile (self-declared)", unknown:"no signal"};
 const score = o => o.commits + o.prs;
 
 fetch("data.json").then(r => r.json()).then(d => {
@@ -64,7 +65,7 @@ fetch("data.json").then(r => r.json()).then(d => {
   const extShare = t.contributors ? Math.round(100 * t.external_contributors / t.contributors) : 0;
   document.getElementById("kpis").innerHTML = [
     [t.repos, "repositories"], [t.contributors, "contributors"], [t.external_contributors, "external contributors"],
-    [extShare + "%", "external share"], [t.external_companies, "external companies"],
+    [extShare + "%", "external share"], [t.external_companies, "external companies"], [Math.round(100 * (t.coverage ?? 0)) + "%", "affiliation known"],
   ].map(([v, l]) => `<div class="card kpi"><b>${v}</b><span>${l}</span></div>`).join("");
 
   const cos = d.companies.slice(0, 15), max = Math.max(1, ...cos.map(score));
@@ -107,6 +108,7 @@ fetch("data.json").then(r => r.json()).then(d => {
   const redraw = table("people", [
     {k:"login", h:"Contributor", f:c => c.login ? `<a href="https://github.com/${esc(c.login)}">${esc(c.name || c.login)}</a> <span class="sub">@${esc(c.login)}</span>` : esc(c.name)},
     {k:"company", h:"Company", f:c => `<span class="tag ${cls(c)}">${esc(c.company)}</span>`},
+    {k:"source", h:"Basis", f:c => `<span class="sub">${esc(BASIS[c.source] || c.source)}</span>`},
     {k:"commits", h:"Commits", n:1}, {k:"prs", h:"PRs", n:1}, {k:"merged_prs", h:"Merged", n:1}, {k:"nrepos", h:"Repos", n:1},
     {k:"last", h:"Last active", f:c => esc((c.last || "").slice(0, 10))},
   ], () => people.filter(c => (!ex.checked || c.external) && (c.company + c.login + c.name).toLowerCase().includes(q.value.toLowerCase())).slice(0, 200));

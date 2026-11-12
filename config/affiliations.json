@@ -1,6 +1,8 @@
 {
-  "_comment": "Resolution order: login override > email domain > GitHub profile company. Edit via MR.",
-  "internal_companies": ["NVIDIA"],
+  "_comment": "Resolution order: login override > author email domain (most recent) > Signed-off-by domain > emails in the user's other public commits > public org membership (org_companies) > GitHub profile company. Edit via MR.",
+  "internal_companies": [
+    "NVIDIA"
+  ],
   "email_domains": {
     "nvidia.com": "NVIDIA",
     "suse.com": "SUSE",
@@ -28,5 +30,42 @@
     "red hat, inc.": "Red Hat"
   },
   "login_overrides": {},
-  "bots": ["dependabot", "renovate", "github-actions", "copilot"]
+  "bots": [
+    "dependabot",
+    "renovate",
+    "github-actions",
+    "copilot"
+  ],
+  "org_companies": {
+    "nvidia": "NVIDIA",
+    "suse": "SUSE",
+    "rancher": "SUSE",
+    "redhat": "Red Hat",
+    "openshift": "Red Hat",
+    "google": "Google",
+    "googlecloudplatform": "Google",
+    "microsoft": "Microsoft",
+    "azure": "Microsoft",
+    "canonical": "Canonical",
+    "intel": "Intel",
+    "amd": "AMD",
+    "ibm": "IBM",
+    "vmware": "Broadcom",
+    "loft-sh": "Loft Labs"
+  },
+  "free_email_domains": [
+    "gmail.com",
+    "googlemail.com",
+    "outlook.com",
+    "hotmail.com",
+    "live.com",
+    "yahoo.com",
+    "icloud.com",
+    "me.com",
+    "proton.me",
+    "protonmail.com",
+    "qq.com",
+    "163.com",
+    "126.com"
+  ]
 }

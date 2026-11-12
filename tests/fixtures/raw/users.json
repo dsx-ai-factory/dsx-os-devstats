@@ -1,1 +1,28 @@
-{"profile-dev":{"name":"Profile Dev","company":"@NVIDIA","avatar_url":""},"nobody":{"name":null,"company":null,"avatar_url":""}}
+{
+ "profile-dev": {
+  "name": "Profile Dev",
+  "company": "@NVIDIA",
+  "avatar_url": ""
+ },
+ "nobody": {
+  "name": null,
+  "company": null,
+  "avatar_url": ""
+ },
+ "org-dev": {
+  "name": null,
+  "company": "Somewhere",
+  "orgs": [
+   "Rancher"
+  ],
+  "event_emails": []
+ },
+ "event-dev": {
+  "name": null,
+  "company": null,
+  "orgs": [],
+  "event_emails": [
+   "e@amd.com"
+  ]
+ }
+}

@@ -24,15 +24,24 @@ Both scripts use only the Python standard library (3.11+).
 
 ### Company affiliation
 
-Resolved in this order (see `config/affiliations.json`):
+Each contributor gets a company **and the signal that decided it** (shown as "Basis" in the dashboard, with an overall
+"affiliation known" coverage figure). Signals, strongest first (see `config/affiliations.json`):
 
-1. `login_overrides`: manual fix for a specific GitHub login
-2. Commit email domain (`email_domains`, e.g. `suse.com` -> SUSE)
-3. Company field on the contributor's GitHub profile (`company_aliases` normalises variants like `@nvidia`)
-4. Otherwise `Unaffiliated / Unknown`, which is never counted as external
+1. `manual`: `login_overrides`, a hand-curated fix for a specific GitHub login
+2. `email`: author email domain (`email_domains`, e.g. `suse.com` -> SUSE); the most recent mapped email wins, so job changes are handled
+3. `signoff`: domain of a `Signed-off-by:` (DCO) trailer, which is often corporate even when the author email is a `noreply` one
+4. `event_email`: emails the user authored in their other public pushes (GitHub public events API, recent activity only)
+5. `org`: public GitHub org membership (`org_companies`, e.g. `Rancher` -> SUSE)
+6. `profile`: the free-text company field on their GitHub profile (`company_aliases` normalises variants like `@nvidia`)
+7. otherwise `Unaffiliated / Unknown`, which is never counted as external
 
-Bots (`dependabot`, `renovate`, `github-actions`, `[bot]` accounts) are excluded. Extend the mapping via MR as you learn
-who works where; this is the main lever for dashboard accuracy.
+`Co-authored-by:` trailers are intentionally not used: they name other people, so they can't be tied to a login.
+PR-only contributors have no commit email, so they can only be attributed by signals 4-6 or the manual mapping.
+
+`aggregate.py` also prints `unmapped_domains`: non-free email domains seen on unaffiliated contributors. Review these
+and add the ones you recognise to `email_domains`.
+
+Bots (`dependabot`, `renovate`, `github-actions`, `[bot]` accounts) are excluded.
 
 ## Run locally
 
@@ -55,6 +64,6 @@ publishes the site with GitLab Pages. Set a masked `GITHUB_TOKEN` CI/CD variable
 ## Roadmap
 
 - Issues, reviews and comments as contribution types (currently commits and PRs)
-- Org-membership signal to classify NVIDIA employees who commit with personal emails
+- `developers_affiliations`-style self-declared affiliations file and first-PR bot (step 2)
 - Per-company and per-repo drill-down pages, time-range selector
 - Incremental collection to keep runs fast and under rate limits
