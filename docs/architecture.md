@@ -6,7 +6,8 @@ collector/aggregate.py  raw + config/affiliations.json + config/metrics.json -> 
 site/index.html         static, dependency-free dashboard that reads data.json
 ```
 
-Both scripts use only the Python standard library (3.11+). Raw API data is cached in `data/raw/` (git-ignored), so
+Both scripts use only the Python standard library (3.11+). `site/data.json` also carries daily activity rows (person, repo, day, counts per type), which is what lets the page
+recompute everything for any date window without re-fetching. Raw API data is cached in `data/raw/` (git-ignored), so
 aggregation and affiliation changes can be re-run offline without re-fetching.
 
 ## What the dashboard shows

@@ -79,6 +79,22 @@ class AggregateTest(unittest.TestCase):
         self.assertEqual(by["suse-dev"]["contributions"], 5)
         self.assertEqual(self.out["exclude_self_comments"], True)
 
+    def test_activity_rows_reconcile_with_totals(self):
+        act = self.out["activity"]
+        self.assertEqual(act["kinds"], list(aggregate.KINDS))
+        self.assertEqual(act["repos"], ["demo"])
+        totals = {}
+        for row in act["rows"]:
+            tot = totals.setdefault(row[0], [0] * len(aggregate.KINDS))
+            for i, n in enumerate(row[3:]):
+                tot[i] += n
+        for i, c in enumerate(self.out["contributors"]):
+            expect = [c[aggregate.FIELD[k]] for k in aggregate.KINDS]
+            self.assertEqual(totals.get(i, [0] * 5), expect, c["id"])
+        days = [r[2] for r in act["rows"]]
+        self.assertEqual(days, sorted(days))
+        self.assertTrue(all(len(d) == 10 for d in days))
+
     def test_repo_row_counts(self):
         row = self.out["repos"][0]
         self.assertEqual(row["contributors"], 9)

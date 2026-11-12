@@ -151,6 +151,17 @@ def aggregate(raw_dir, cfg, counted=DEFAULT_COUNTED, exclude_self_comments=True)
         m["contributions"] += kind in counted
 
     contributors.sort(key=lambda x: -x["contributions"])
+
+    # Daily activity rows let the dashboard recompute everything for any date window:
+    # [contributor index, repo index, "YYYY-MM-DD", commits, prs, issues, pr_comments, issue_comments]
+    person_idx = {c["id"]: i for i, c in enumerate(contributors)}
+    repo_idx = {r["name"]: i for i, r in enumerate(repos)}
+    daily = defaultdict(lambda: [0] * len(KINDS))
+    for key, kind, repo, ts, merged in events:
+        daily[(person_idx[key], repo_idx[repo], ts[:10])][KINDS.index(kind)] += 1
+    activity = {"kinds": list(KINDS), "repos": [r["name"] for r in repos],
+                "rows": [[p, r, day, *n] for (p, r, day), n in sorted(daily.items(), key=lambda kv: kv[0][2])]}
+
     company_rows = sorted(
         ({"company": k, "internal": k in internal, **{f: v[f] for f in FIELD.values()},
           "merged_prs": v["merged_prs"], "contributions": v["contributions"],
@@ -179,7 +190,9 @@ def aggregate(raw_dir, cfg, counted=DEFAULT_COUNTED, exclude_self_comments=True)
             dom = e.split("@")[-1]
             if dom not in skip and not dom.endswith("noreply.github.com"):
                 unmapped[dom] += 1
-    return {"generated": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+    meta_file = raw / "meta.json"
+    window = json.loads(meta_file.read_text()) if meta_file.exists() else {}
+    return {"window": window, "activity": activity, "generated": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
             "counted": list(counted), "exclude_self_comments": exclude_self_comments,
             "totals": {"repos": len(repos), "contributors": len(contributors),
                        "external_contributors": sum(c["external"] for c in contributors),

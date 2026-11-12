@@ -34,6 +34,12 @@
   .heat th.rowh { text-align:left; padding-right:10px; white-space:nowrap; font-weight:500; color:var(--fg); cursor:default; max-width:220px; overflow:hidden; text-overflow:ellipsis; }
   .heat th.colh { font-size:10px; color:var(--muted); font-weight:400; cursor:default; padding-bottom:3px; }
   .heat td { width:44px; height:28px; border-radius:4px; font-size:11px; font-variant-numeric:tabular-nums; }
+  .win { display:flex; gap:10px 16px; align-items:flex-end; flex-wrap:wrap; }
+  .win label { display:flex; flex-direction:column; font-size:11px; color:var(--muted); gap:3px; }
+  .win input[type=date] { padding:5px 8px; border:1px solid var(--line); border-radius:6px; background:var(--card); color:var(--fg); font:inherit; }
+  .presets { display:flex; gap:6px; flex-wrap:wrap; } .presets button { padding:5px 10px; border:1px solid var(--line); border-radius:6px; background:var(--card); color:var(--fg); cursor:pointer; font:inherit; font-size:12px; }
+  .presets button.on { border-color:var(--ext); color:var(--ext); font-weight:600; } .err { color:#d92d20; font-size:12px; }
+  .winlabel { font-size:15px; font-weight:600; margin:0 0 2px; }
   svg text { fill:var(--muted); font-size:10px; }
 </style>
 </head>
@@ -43,6 +49,16 @@
   <div class="sub">Contributors across all public repos in <a href="https://github.com/dsx-ai-factory">github.com/dsx-ai-factory</a> · <span id="gen"></span></div>
 </header>
 <main>
+  <div class="card" id="windowcard">
+    <p class="winlabel" id="winlabel"></p>
+    <p class="lede" id="winnote"></p>
+    <div class="win">
+      <div class="presets" id="presets"></div>
+      <label>Start date<input type="date" id="from"></label>
+      <label>End date<input type="date" id="to"></label>
+      <span class="err" id="winerr"></span>
+    </div>
+  </div>
   <div class="kpis" id="kpis"></div>
   <div class="legend"><span><i class="nv"></i>NVIDIA</span><span><i class="ext"></i>External company</span><span><i class="una"></i>External contributors (no company identified)</span></div>
 
@@ -73,116 +89,152 @@ const UNKNOWN = "Unaffiliated / Unknown", UNA_LABEL = "External contributors (no
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const label = c => c === UNKNOWN ? UNA_LABEL : c;
 const BASIS = {manual:"manual mapping", email:"author email", signoff:"Signed-off-by email", event_email:"email in other public commits", org:"public org membership", profile:"GitHub profile (self-declared)", unknown:"no signal"};
-const score = o => o.contributions;
-const comments = o => o.pr_comments + o.issue_comments;
 const TYPE_NAMES = {commit:"commits", pr:"pull requests opened", issue:"issues opened", pr_comment:"comments on pull requests (conversation and review comments)", issue_comment:"comments on issues"};
 
+const addDays = (day, n) => { const t = new Date(day + "T00:00:00Z"); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
+const daysBetween = (a, b) => Math.round((new Date(b + "T00:00:00Z") - new Date(a + "T00:00:00Z")) / 864e5) + 1;
+const FIELDS = ["commits", "prs", "issues", "pr_comments", "issue_comments"];
+
 fetch("data.json").then(r => r.json()).then(d => {
-  document.getElementById("gen").textContent = "data as of " + d.generated.slice(0, 10);
+  const A = d.activity, counted = new Set(d.counted || []);
+  const isCounted = A.kinds.map(k => counted.has(k));
   const internal = new Set(d.companies.filter(c => c.internal).map(c => c.company));
   const kind = co => co === UNKNOWN ? "una" : internal.has(co) ? "nv" : "ext";
-  const cls = o => kind(o.company);
   const color = k => `var(--${k})`;
-  const t = d.totals, people = d.contributors;
-  document.getElementById("defn").innerHTML = "A <b>contribution</b> is any one of: " +
-    (d.counted || []).map(k => TYPE_NAMES[k] || k).join("; ") + ". Each counts once, since the collection start date." +
-    (d.exclude_self_comments ? " Comments on your own pull request or issue are not counted." : "");
-  const nvPeople = people.filter(c => kind(c.company) === "nv").length;
-  const namedExt = people.filter(c => kind(c.company) === "ext").length;
-  const unaffiliated = people.filter(c => kind(c.company) === "una").length;
-  const extTotal = namedExt + unaffiliated;
-  const pct = n => people.length ? Math.round(100 * n / people.length) + "%" : "0%";
-  document.getElementById("kpis").innerHTML = [
-    [t.repos, "repositories", ""],
-    [t.contributors, "contributors", nvPeople + " NVIDIA"],
-    [extTotal, "external contributors", namedExt + " with a company · " + unaffiliated + " no company identified"],
-    [t.external_companies, "external companies", ""],
-    [pct(extTotal), "external share", "of all contributors"],
-    [Math.round(100 * (t.coverage ?? 0)) + "%", "company identified", "for contributors overall"],
-  ].map(([v, l, s]) => `<div class="card kpi"><b>${v}</b><em>${l}</em>${s ? `<span>${s}</span>` : ""}</div>`).join("");
+  const firstDay = (d.window && d.window.since) || (A.rows[0] ? A.rows[0][2] : d.generated.slice(0, 10));
+  const lastDay = d.generated.slice(0, 10);
+  document.getElementById("gen").textContent = "data refreshed " + lastDay;
 
-  // sortable table helper
-  const table = (id, cols, rows, opts = {}) => {
-    const el = document.getElementById(id); let sortKey = opts.sort || null, desc = true;
-    const draw = () => {
-      let r = rows();
-      if (sortKey) r = [...r].sort((a, b) => (desc ? -1 : 1) * ((a[sortKey] > b[sortKey]) - (a[sortKey] < b[sortKey])));
-      el.innerHTML = "<thead><tr>" + cols.map(c => `<th class="${c.n ? "n" : ""}" data-k="${c.k}">${c.h}</th>`).join("") + "</tr></thead><tbody>" +
-        r.map(x => "<tr>" + cols.map(c => `<td class="${c.n ? "n" : ""}">${c.f ? c.f(x) : esc(x[c.k])}</td>`).join("") + "</tr>").join("") + "</tbody>";
-      el.querySelectorAll("th").forEach(th => th.onclick = () => { const k = th.dataset.k; desc = sortKey === k ? !desc : true; sortKey = k; draw(); });
-    };
-    draw(); return draw;
+  // ---- window state (URL-backed)
+  const qs = new URLSearchParams(location.search);
+  const valid = v => /^\d{4}-\d{2}-\d{2}$/.test(v || "");
+  let win = { from: valid(qs.get("from")) ? qs.get("from") : firstDay, to: valid(qs.get("to")) ? qs.get("to") : lastDay };
+  const fromEl = document.getElementById("from"), toEl = document.getElementById("to"), errEl = document.getElementById("winerr");
+  fromEl.min = toEl.min = firstDay; fromEl.max = toEl.max = lastDay;
+  const PRESETS = [["All time", firstDay, lastDay], ["Last 30 days", addDays(lastDay, -29), lastDay], ["Last 90 days", addDays(lastDay, -89), lastDay], ["Last 12 months", addDays(lastDay, -364), lastDay]];
+  const setWindow = (from, to) => {
+    if (!valid(from) || !valid(to)) { errEl.textContent = "Enter both dates."; return; }
+    if (from > to) { errEl.textContent = "Start date must be on or before the end date."; return; }
+    const f = from < firstDay ? firstDay : from, t = to > lastDay ? lastDay : to;
+    if (f > t) { errEl.textContent = `No data for those dates: pick dates between ${firstDay} and ${lastDay}.`; return; }
+    errEl.textContent = ""; win = { from: f, to: t };
+    const url = new URL(location); win.from === firstDay && win.to === lastDay ? (url.searchParams.delete("from"), url.searchParams.delete("to")) : (url.searchParams.set("from", win.from), url.searchParams.set("to", win.to));
+    history.replaceState(null, "", url); render();
   };
+  fromEl.onchange = toEl.onchange = () => setWindow(fromEl.value, toEl.value);
 
-  // 1. repositories
-  table("repos", [
-    {k:"name", h:"Repository", f:r => `<a href="${esc(r.url)}">${esc(r.name)}</a>`},
-    {k:"stars", h:"Stars", n:1}, {k:"contributors", h:"Contributors", n:1},
-    {k:"external_contributors", h:"<span title='Contributors who are not NVIDIA, including people with no identified company'>External contributors</span>", n:1},
-    {k:"external_companies", h:"<span title='Distinct companies other than NVIDIA with at least one contributor'>External companies</span>", n:1},
-  ], () => d.repos, {sort:"contributors"});
-
-  // 2. external companies with expandable contributor lists
-  const extCos = d.companies.filter(c => !c.internal).sort((a, b) => (a.company === UNKNOWN) - (b.company === UNKNOWN) || score(b) - score(a));
-  const maxExt = Math.max(1, ...extCos.map(score)), open = new Set();
-  const drawCos = () => {
-    const rows = extCos.map(c => {
-      const kids = open.has(c.company) ? people.filter(p => p.company === c.company).map(p => `<tr class="sub-row"><td colspan="2">
-        ${p.login ? `<a href="https://github.com/${esc(p.login)}">${esc(p.name || p.login)}</a> <span class="sub">@${esc(p.login)}</span>` : esc(p.name)}</td>
-        <td class="barcell"><span class="sub">${esc(BASIS[p.source] || p.source)}</span></td><td class="n">${p.prs}</td><td class="n">${p.issues}</td><td class="n">${comments(p)}</td><td class="n">${p.commits}</td></tr>`).join("") : "";
-      return `<tr class="co" data-co="${esc(c.company)}"><td><span class="caret">${open.has(c.company) ? "▾" : "▸"}</span><span class="tag ${kind(c.company)}">${esc(label(c.company))}</span></td>
-        <td class="n">${c.people}</td><td class="barcell"><div class="bar" style="width:${100 * score(c) / maxExt}%;background:${color(kind(c.company))}"></div></td>
-        <td class="n">${c.prs}</td><td class="n">${c.issues}</td><td class="n">${comments(c)}</td><td class="n">${c.commits}</td></tr>${kids}`;
-    }).join("");
-    document.getElementById("companies").innerHTML = `<thead><tr><th>Company</th><th class="n">Contributors</th><th>Contributions</th><th class="n">PRs</th><th class="n">Issues</th><th class="n">Comments</th><th class="n" title="Shown for reference; not part of contributions">Commits</th></tr></thead><tbody>${rows || '<tr><td colspan="7">No external contributors yet.</td></tr>'}</tbody>`;
-    document.querySelectorAll("#companies tr.co").forEach(tr => tr.onclick = () => { const c = tr.dataset.co; open.has(c) ? open.delete(c) : open.add(c); drawCos(); });
-  };
-  drawCos();
-
-  // 3. heatmap: company x month
-  const allMonths = [...new Set(Object.values(d.monthly).flatMap(m => Object.keys(m)))].sort().slice(-12);
-  const drawHeat = () => {
-    const withNv = document.getElementById("heatnv").checked;
-    const rows = d.companies.filter(c => withNv || !c.internal).slice(0, 15);
-    const val = (co, m) => { const v = (d.monthly[co.company] || {})[m]; return v ? v.contributions : 0; };
-    const max = Math.max(1, ...rows.flatMap(co => allMonths.map(m => val(co, m))));
-    document.getElementById("heat").innerHTML = `<table class="heat"><tr><th></th>${allMonths.map(m => `<th class="colh">${m.slice(2)}</th>`).join("")}<th class="colh">total</th></tr>` +
-      rows.map(co => `<tr><th class="rowh" title="${esc(label(co.company))}">${esc(label(co.company))}</th>${allMonths.map(m => {
-        const v = val(co, m), a = v ? 0.15 + 0.85 * Math.sqrt(v / max) : 0;
-        return `<td title="${esc(label(co.company))} ${m}: ${v}" style="background:color-mix(in srgb, ${color(kind(co.company))} ${Math.round(a * 100)}%, transparent);${a > 0.6 ? "color:#fff" : ""}">${v || ""}</td>`;
-      }).join("")}<td class="n" style="padding-left:8px;font-weight:600">${score(co)}</td></tr>`).join("") + "</table>";
-  };
-  document.getElementById("heatnv").onchange = drawHeat; drawHeat();
-
-  // 4. monthly trend by contributor type
-  const months = {};
-  for (const [co, m] of Object.entries(d.monthly)) for (const [mo, v] of Object.entries(m)) (months[mo] ??= {nv:0, ext:0, una:0})[kind(co)] += v.contributions;
-  const keys = Object.keys(months).sort().slice(-18), H = 160, W = 1000, bw = W / Math.max(keys.length, 1);
-  const top = Math.max(1, ...keys.map(k => months[k].nv + months[k].ext + months[k].una));
-  let svg = `<svg viewBox="0 0 ${W} ${H + 18}" width="100%" preserveAspectRatio="none" style="max-height:220px">`;
-  keys.forEach((k, i) => {
-    let y = H;
-    for (const c of ["nv", "ext", "una"]) {
-      const h = H * months[k][c] / top; y -= h;
-      svg += `<rect x="${i * bw + 4}" y="${y}" width="${bw - 8}" height="${h}" fill="${color(c)}"><title>${k} ${c === "una" ? "external (no company)" : c === "ext" ? "external company" : "NVIDIA"}: ${months[k][c]}</title></rect>`;
+  // ---- derive everything for the current window from the daily rows
+  const compute = () => {
+    const per = new Map(), repoSets = A.repos.map(() => new Set()), monthly = {};
+    for (const [pi, ri, day, ...n] of A.rows) {
+      if (day < win.from || day > win.to) continue;
+      let p = per.get(pi); if (!p) per.set(pi, p = { n: [0, 0, 0, 0, 0], repos: new Set(), last: "" });
+      n.forEach((v, i) => p.n[i] += v); p.repos.add(ri); if (day > p.last) p.last = day; repoSets[ri].add(pi);
+      const contrib = n.reduce((a, v, i) => a + (isCounted[i] ? v : 0), 0), co = d.contributors[pi].company, mo = day.slice(0, 7);
+      ((monthly[co] ??= {})[mo] ??= 0); monthly[co][mo] += contrib;
     }
-    svg += `<text x="${i * bw + bw / 2}" y="${H + 13}" text-anchor="middle">${k.slice(2)}</text>`;
-  });
-  document.getElementById("trend").innerHTML = svg + "</svg>";
+    const people = [...per].map(([pi, p]) => {
+      const base = d.contributors[pi], o = { ...base, idx: pi, nrepos: p.repos.size, last: p.last };
+      FIELDS.forEach((f, i) => o[f] = p.n[i]); o.contributions = p.n.reduce((a, v, i) => a + (isCounted[i] ? v : 0), 0); return o;
+    });
+    const companies = {};
+    for (const p of people) {
+      const c = companies[p.company] ??= { company: p.company, internal: internal.has(p.company), people: 0, contributions: 0, commits: 0, prs: 0, issues: 0, pr_comments: 0, issue_comments: 0 };
+      c.people++; c.contributions += p.contributions; FIELDS.forEach(f => c[f] += p[f]);
+    }
+    const repos = d.repos.map((r, i) => {
+      const who = [...repoSets[i]].map(pi => d.contributors[pi]), out = who.filter(c => !internal.has(c.company));
+      return { ...r, contributors: who.length, external_contributors: out.length, external_companies: new Set(out.filter(c => c.company !== UNKNOWN).map(c => c.company)).size };
+    });
+    return { people, companies: Object.values(companies), repos, monthly };
+  };
 
-  // 5. all contributors
-  const all = people.map(c => ({...c, nrepos: c.repos.length, ext: kind(c.company) !== "nv"}));
-  const q = document.getElementById("q"), ex = document.getElementById("extonly");
-  const redraw = table("people", [
-    {k:"login", h:"Contributor", f:c => c.login ? `<a href="https://github.com/${esc(c.login)}">${esc(c.name || c.login)}</a> <span class="sub">@${esc(c.login)}</span>` : esc(c.name)},
-    {k:"company", h:"Company", f:c => `<span class="tag ${cls(c)}">${esc(label(c.company))}</span>`},
-    {k:"source", h:"Basis", f:c => `<span class="sub">${esc(BASIS[c.source] || c.source)}</span>`},
-    {k:"contributions", h:"Contributions", n:1}, {k:"prs", h:"PRs", n:1}, {k:"issues", h:"Issues", n:1},
-    {k:"pr_comments", h:"PR comments", n:1}, {k:"issue_comments", h:"Issue comments", n:1},
-    {k:"commits", h:"Commits", n:1}, {k:"nrepos", h:"Repos", n:1},
-    {k:"last", h:"Last active", f:c => esc((c.last || "").slice(0, 10))},
-  ], () => all.filter(c => (!ex.checked || c.ext) && (label(c.company) + c.login + c.name).toLowerCase().includes(q.value.toLowerCase())).slice(0, 200), {sort:"contributions"});
-  q.oninput = ex.onchange = redraw;
+  const label = c => c === UNKNOWN ? UNA_LABEL : c;
+  const cls = o => kind(o.company);
+  const sortState = {}, open = new Set();
+  const table = (id, cols, rows, defSort) => {
+    const el = document.getElementById(id), st = sortState[id] ??= { key: defSort, desc: true };
+    let r = rows(); if (st.key) r = [...r].sort((a, b) => (st.desc ? -1 : 1) * ((a[st.key] > b[st.key]) - (a[st.key] < b[st.key])));
+    el.innerHTML = "<thead><tr>" + cols.map(c => `<th class="${c.n ? "n" : ""}" data-k="${c.k}">${c.h}</th>`).join("") + "</tr></thead><tbody>" +
+      (r.map(x => "<tr>" + cols.map(c => `<td class="${c.n ? "n" : ""}">${c.f ? c.f(x) : esc(x[c.k])}</td>`).join("") + "</tr>").join("") || `<tr><td colspan="${cols.length}" class="sub">No activity in this window.</td></tr>`) + "</tbody>";
+    el.querySelectorAll("th").forEach(th => th.onclick = () => { const k = th.dataset.k; st.desc = st.key === k ? !st.desc : true; st.key = k; render(); });
+  };
+  const q = document.getElementById("q"), ex = document.getElementById("extonly"), heatnv = document.getElementById("heatnv");
+  q.oninput = ex.onchange = heatnv.onchange = () => render();
+
+  const render = () => {
+    const R = compute(), days = daysBetween(win.from, win.to);
+    fromEl.value = win.from; toEl.value = win.to;
+    document.getElementById("winlabel").textContent = `Contributions from ${win.from} to ${win.to} (${days} day${days === 1 ? "" : "s"})`;
+    document.getElementById("winnote").textContent = `Everything below is recalculated for this window. Data covers activity since ${firstDay}; the earliest date you can pick is ${firstDay}.`;
+    const pr = document.getElementById("presets"); pr.innerHTML = "";
+    PRESETS.forEach(([name, f, t]) => { const b = document.createElement("button"); b.textContent = name; b.className = f === win.from && t === win.to ? "on" : ""; b.onclick = () => setWindow(f, t); pr.appendChild(b); });
+
+    // KPIs
+    const ppl = R.people, nv = ppl.filter(c => kind(c.company) === "nv").length, named = ppl.filter(c => kind(c.company) === "ext").length, una = ppl.filter(c => kind(c.company) === "una").length;
+    const extCos = R.companies.filter(c => !c.internal && c.company !== UNKNOWN).length, pct = n => ppl.length ? Math.round(100 * n / ppl.length) + "%" : "0%";
+    document.getElementById("kpis").innerHTML = [
+      [d.repos.length, "repositories", ""], [ppl.length, "contributors", nv + " NVIDIA"],
+      [named + una, "external contributors", named + " with a company · " + una + " no company identified"],
+      [extCos, "external companies", ""], [pct(named + una), "external share", "of all contributors"],
+      [pct(ppl.length - una), "company identified", "for contributors overall"],
+    ].map(([v, l, sub]) => `<div class="card kpi"><b>${v}</b><em>${l}</em>${sub ? `<span>${sub}</span>` : ""}</div>`).join("");
+
+    // repositories
+    table("repos", [
+      { k: "name", h: "Repository", f: r => `<a href="${esc(r.url)}">${esc(r.name)}</a>` }, { k: "stars", h: "Stars", n: 1 }, { k: "contributors", h: "Contributors", n: 1 },
+      { k: "external_contributors", h: "<span title='Contributors who are not NVIDIA, including people with no identified company'>External contributors</span>", n: 1 },
+      { k: "external_companies", h: "<span title='Distinct companies other than NVIDIA with at least one contributor'>External companies</span>", n: 1 },
+    ], () => R.repos, "contributors");
+
+    // external companies with drilldown
+    const ext = R.companies.filter(c => !c.internal).sort((a, b) => (a.company === UNKNOWN) - (b.company === UNKNOWN) || b.contributions - a.contributions);
+    const maxExt = Math.max(1, ...ext.map(c => c.contributions)), cm = p => p.pr_comments + p.issue_comments;
+    const rows = ext.map(c => {
+      const kids = open.has(c.company) ? ppl.filter(p => p.company === c.company).sort((a, b) => b.contributions - a.contributions).map(p => `<tr class="sub-row"><td colspan="2">
+        ${p.login ? `<a href="https://github.com/${esc(p.login)}">${esc(p.name || p.login)}</a> <span class="sub">@${esc(p.login)}</span>` : esc(p.name)}</td>
+        <td class="barcell"><span class="sub">${esc(BASIS[p.source] || p.source)}</span></td><td class="n">${p.prs}</td><td class="n">${p.issues}</td><td class="n">${cm(p)}</td><td class="n">${p.commits}</td></tr>`).join("") : "";
+      return `<tr class="co" data-co="${esc(c.company)}"><td><span class="caret">${open.has(c.company) ? "▾" : "▸"}</span><span class="tag ${kind(c.company)}">${esc(label(c.company))}</span></td>
+        <td class="n">${c.people}</td><td class="barcell"><div class="bar" style="width:${100 * c.contributions / maxExt}%;background:${color(kind(c.company))}"></div></td>
+        <td class="n">${c.prs}</td><td class="n">${c.issues}</td><td class="n">${cm(c)}</td><td class="n">${c.commits}</td></tr>${kids}`;
+    }).join("");
+    document.getElementById("companies").innerHTML = `<thead><tr><th>Company</th><th class="n">Contributors</th><th>Contributions</th><th class="n">PRs</th><th class="n">Issues</th><th class="n">Comments</th><th class="n" title="Shown for reference; not part of contributions">Commits</th></tr></thead><tbody>${rows || '<tr><td colspan="7" class="sub">No external contributors in this window.</td></tr>'}</tbody>`;
+    document.querySelectorAll("#companies tr.co").forEach(tr => tr.onclick = () => { const c = tr.dataset.co; open.has(c) ? open.delete(c) : open.add(c); render(); });
+
+    // heatmap
+    const months = [...new Set(Object.values(R.monthly).flatMap(m => Object.keys(m)))].sort().slice(-12);
+    const hrows = R.companies.filter(c => heatnv.checked || !c.internal).sort((a, b) => b.contributions - a.contributions).slice(0, 15);
+    const val = (co, m) => (R.monthly[co.company] || {})[m] || 0, hmax = Math.max(1, ...hrows.flatMap(co => months.map(m => val(co, m))));
+    document.getElementById("heat").innerHTML = hrows.length ? `<table class="heat"><tr><th></th>${months.map(m => `<th class="colh">${m.slice(2)}</th>`).join("")}<th class="colh">total</th></tr>` +
+      hrows.map(co => `<tr><th class="rowh" title="${esc(label(co.company))}">${esc(label(co.company))}</th>${months.map(m => {
+        const v = val(co, m), a = v ? 0.15 + 0.85 * Math.sqrt(v / hmax) : 0;
+        return `<td title="${esc(label(co.company))} ${m}: ${v}" style="background:color-mix(in srgb, ${color(kind(co.company))} ${Math.round(a * 100)}%, transparent);${a > 0.6 ? "color:#fff" : ""}">${v || ""}</td>`;
+      }).join("")}<td class="n" style="padding-left:8px;font-weight:600">${co.contributions}</td></tr>`).join("") + "</table>" : '<p class="sub">No activity in this window.</p>';
+
+    // monthly trend by contributor type
+    const byMonth = {};
+    for (const [co, m] of Object.entries(R.monthly)) for (const [mo, v] of Object.entries(m)) (byMonth[mo] ??= { nv: 0, ext: 0, una: 0 })[kind(co)] += v;
+    const keys = Object.keys(byMonth).sort().slice(-18), H = 160, W = 1000, bw = W / Math.max(keys.length, 1), top = Math.max(1, ...keys.map(k => byMonth[k].nv + byMonth[k].ext + byMonth[k].una));
+    let svg = `<svg viewBox="0 0 ${W} ${H + 18}" width="100%" preserveAspectRatio="none" style="max-height:220px">`;
+    keys.forEach((k, i) => { let y = H;
+      for (const c of ["nv", "ext", "una"]) { const h = H * byMonth[k][c] / top; y -= h; svg += `<rect x="${i * bw + 4}" y="${y}" width="${bw - 8}" height="${h}" fill="${color(c)}"><title>${k} ${c === "una" ? "external (no company)" : c === "ext" ? "external company" : "NVIDIA"}: ${byMonth[k][c]}</title></rect>`; }
+      svg += `<text x="${i * bw + bw / 2}" y="${H + 13}" text-anchor="middle">${k.slice(2)}</text>`; });
+    document.getElementById("trend").innerHTML = keys.length ? svg + "</svg>" : '<p class="sub">No activity in this window.</p>';
+
+    // all contributors
+    table("people", [
+      { k: "login", h: "Contributor", f: c => c.login ? `<a href="https://github.com/${esc(c.login)}">${esc(c.name || c.login)}</a> <span class="sub">@${esc(c.login)}</span>` : esc(c.name) },
+      { k: "company", h: "Company", f: c => `<span class="tag ${cls(c)}">${esc(label(c.company))}</span>` },
+      { k: "source", h: "Basis", f: c => `<span class="sub">${esc(BASIS[c.source] || c.source)}</span>` },
+      { k: "contributions", h: "Contributions", n: 1 }, { k: "prs", h: "PRs", n: 1 }, { k: "issues", h: "Issues", n: 1 },
+      { k: "pr_comments", h: "PR comments", n: 1 }, { k: "issue_comments", h: "Issue comments", n: 1 }, { k: "commits", h: "Commits", n: 1 }, { k: "nrepos", h: "Repos", n: 1 },
+      { k: "last", h: "Last active", f: c => esc(c.last) },
+    ], () => ppl.filter(c => (!ex.checked || kind(c.company) !== "nv") && (label(c.company) + c.login + c.name).toLowerCase().includes(q.value.toLowerCase())).slice(0, 200), "contributions");
+  };
+
+  document.getElementById("defn").innerHTML = "A <b>contribution</b> is any one of: " + (d.counted || []).map(k => TYPE_NAMES[k] || k).join("; ") +
+    ". Each counts once, on the date it happened, and only if that date falls inside the selected window." + (d.exclude_self_comments ? " Comments on your own pull request or issue are not counted." : "");
+  render();
 }).catch(e => document.body.insertAdjacentHTML("beforeend", `<p style="padding:24px">Could not load data.json: ${esc(e)}</p>`));
 </script>
 </body>

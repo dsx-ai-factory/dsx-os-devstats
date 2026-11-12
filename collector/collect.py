@@ -184,6 +184,8 @@ def main(argv=None):
         (out / "repos.json").write_text(json.dumps(
             [{k: r[k] for k in ("name", "description", "stargazers_count", "forks_count", "archived", "pushed_at", "html_url")}
              for r in repos], indent=1))
+        (out / "meta.json").write_text(json.dumps(
+            {"org": args.org, "since": since, "collected_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}))
         logins = set()
         for r in repos:
             name = r["name"]

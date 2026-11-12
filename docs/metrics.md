@@ -1,7 +1,7 @@
 # What counts as a contribution
 
-A **contribution** is any one of the following, attributed to the person who did it, since the collector's `--since`
-date (default 2025-01-01). Each counts once.
+A **contribution** is any one of the following, attributed to the person who did it. Each counts once, on the date it
+happened (its creation date).
 
 | Type | Counts when | Config key |
 |---|---|---|
@@ -11,6 +11,17 @@ date (default 2025-01-01). Each counts once.
 | Comment on an issue | A comment on an issue | `issue_comment` |
 
 **Contributions = PRs opened + issues opened + PR comments + issue comments**, excluding comments on your own PR or issue.
+
+## Time window
+
+The dashboard shows contributions for a **selectable window**: choose a preset (all time, last 30 or 90 days, last 12
+months) or set a start and end date. Every card, table, the heatmap and the trend chart are recalculated for the window,
+and an activity counts only if its date falls inside it, start and end dates included. The window is stored in the URL
+(`?from=YYYY-MM-DD&to=YYYY-MM-DD`) so a view can be shared.
+
+The earliest selectable date is the collector's `--since` date (default 2025-01-01), shown on the page; the latest is
+the date of the last data refresh. "Contributors" means people with any activity in the window, including commits.
+Company attribution does not depend on the window.
 
 ## Not counted
 
