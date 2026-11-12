@@ -21,5 +21,6 @@ sortable, filterable contributor table with the basis for each affiliation. Defi
 
 ## Which repos are tracked
 
-All public repos in the `dsx-ai-factory` GitHub org are collected automatically. Repos outside the org are listed in
-`config/repos.json` under `extra_repos` (for example `NVIDIA/aicr`); the dashboard header links to that file.
+`config/repos.json` is the complete list of repos (`owner/name`), including ones outside the org such as
+`NVIDIA/aicr`. The dashboard header links to it. A new repo in the org is not picked up until it is added there; without
+the file the collector falls back to every public repo in `dsx-ai-factory`.
