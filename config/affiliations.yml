@@ -51,6 +51,7 @@ login_overrides:
   chris320211: Cornell University
   electrocucaracha: Walmart
   rwipfelnv: NVIDIA
+  fallintoplace: shyftplan GmbH
 bots:
 - dependabot
 - renovate
