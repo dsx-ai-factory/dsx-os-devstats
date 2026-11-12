@@ -1,0 +1,32 @@
+{
+  "_comment": "Resolution order: login override > email domain > GitHub profile company. Edit via MR.",
+  "internal_companies": ["NVIDIA"],
+  "email_domains": {
+    "nvidia.com": "NVIDIA",
+    "suse.com": "SUSE",
+    "redhat.com": "Red Hat",
+    "google.com": "Google",
+    "microsoft.com": "Microsoft",
+    "vmware.com": "Broadcom",
+    "broadcom.com": "Broadcom",
+    "canonical.com": "Canonical",
+    "intel.com": "Intel",
+    "amd.com": "AMD",
+    "ibm.com": "IBM",
+    "oracle.com": "Oracle",
+    "dell.com": "Dell",
+    "hpe.com": "HPE",
+    "coreweave.com": "CoreWeave",
+    "vcluster.com": "Loft Labs",
+    "loft.sh": "Loft Labs"
+  },
+  "company_aliases": {
+    "@nvidia": "NVIDIA",
+    "nvidia corporation": "NVIDIA",
+    "nvidia corp": "NVIDIA",
+    "suse llc": "SUSE",
+    "red hat, inc.": "Red Hat"
+  },
+  "login_overrides": {},
+  "bots": ["dependabot", "renovate", "github-actions", "copilot"]
+}
