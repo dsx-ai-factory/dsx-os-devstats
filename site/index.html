@@ -111,6 +111,11 @@ const FIELDS = ["commits", "prs", "issues", "pr_comments", "issue_comments"];
 fetch("data.json").then(r => r.json()).then(d => {
   const A = d.activity, counted = new Set(d.counted || []);
   const isCounted = A.kinds.map(k => counted.has(k));
+  // Exact "last 24 hours": events from the last 48 hours keep a timestamp (YYYY-MM-DDTHH:MM, UTC), shaped like the daily rows.
+  const HAS_RECENT = Array.isArray(A.recent) && !!A.as_of;
+  const RECENT_ROWS = HAS_RECENT ? A.recent.map(([pi, ri, ts, k]) => { const n = [0, 0, 0, 0, 0]; n[k] = 1; return [pi, ri, ts, ...n]; }) : [];
+  const AS_OF = HAS_RECENT ? A.as_of.slice(0, 16) : "", H24_FROM = HAS_RECENT ? new Date(Date.parse(A.as_of) - 864e5).toISOString().slice(0, 16) : "";
+  const ms = s => Date.parse(s.length > 10 ? s + "Z" : s), tsText = s => s.length > 10 ? s.slice(0, 16).replace("T", " ") : s;
   const internal = new Set(d.companies.filter(c => c.internal).map(c => c.company));
   const kind = co => co === UNKNOWN ? "una" : internal.has(co) ? "nv" : "ext";
   const color = k => `var(--${k})`;
@@ -121,7 +126,9 @@ fetch("data.json").then(r => r.json()).then(d => {
   // ---- window state (URL-backed)
   const qs = new URLSearchParams(location.search);
   const valid = v => /^\d{4}-\d{2}-\d{2}$/.test(v || "");
-  let win = { from: valid(qs.get("from")) ? qs.get("from") : firstDay, to: valid(qs.get("to")) ? qs.get("to") : lastDay };
+  let win = HAS_RECENT && qs.get("last") === "24h" ? { from: H24_FROM, to: AS_OF, hours: true }
+    : { from: valid(qs.get("from")) ? qs.get("from") : firstDay, to: valid(qs.get("to")) ? qs.get("to") : lastDay };
+  const rowsNow = () => win.hours ? RECENT_ROWS : A.rows;
   let repoSel = d.repos.some(r => r.name === qs.get("repo")) ? qs.get("repo") : null;  // one repo, or null for all
   const selIdx = () => d.repos.findIndex(r => r.name === repoSel);
   const setRepo = name => {
@@ -131,14 +138,21 @@ fetch("data.json").then(r => r.json()).then(d => {
   };
   const fromEl = document.getElementById("from"), toEl = document.getElementById("to"), errEl = document.getElementById("winerr");
   fromEl.min = toEl.min = firstDay; fromEl.max = toEl.max = lastDay;
-  const PRESETS = [["All time", firstDay, lastDay], ["Last 24 hours", addDays(lastDay, -1), lastDay, "Activity is recorded by calendar day (UTC), so this covers yesterday and today so far"], ["Last 7 days", addDays(lastDay, -6), lastDay], ["Last 30 days", addDays(lastDay, -29), lastDay], ["Last 90 days", addDays(lastDay, -89), lastDay], ["Last 12 months", addDays(lastDay, -364), lastDay]];
+  const PRESETS = [["All time", firstDay, lastDay],
+    ...(HAS_RECENT ? [["Last 24 hours", H24_FROM, AS_OF, "The 24 hours before the data was refreshed, down to the minute (UTC)", true]] : []),
+    ["Last 7 days", addDays(lastDay, -6), lastDay], ["Last 30 days", addDays(lastDay, -29), lastDay], ["Last 90 days", addDays(lastDay, -89), lastDay], ["Last 12 months", addDays(lastDay, -364), lastDay]];
   const setWindow = (from, to) => {
     if (!valid(from) || !valid(to)) { errEl.textContent = "Enter both dates."; return; }
     if (from > to) { errEl.textContent = "Start date must be on or before the end date."; return; }
     const f = from < firstDay ? firstDay : from, t = to > lastDay ? lastDay : to;
     if (f > t) { errEl.textContent = `No data for those dates: pick dates between ${firstDay} and ${lastDay}.`; return; }
     errEl.textContent = ""; win = { from: f, to: t };
-    const url = new URL(location); win.from === firstDay && win.to === lastDay ? (url.searchParams.delete("from"), url.searchParams.delete("to")) : (url.searchParams.set("from", win.from), url.searchParams.set("to", win.to));
+    const url = new URL(location); url.searchParams.delete("last"); win.from === firstDay && win.to === lastDay ? (url.searchParams.delete("from"), url.searchParams.delete("to")) : (url.searchParams.set("from", win.from), url.searchParams.set("to", win.to));
+    history.replaceState(null, "", url); render();
+  };
+  const setHours = () => {
+    errEl.textContent = ""; win = { from: H24_FROM, to: AS_OF, hours: true };
+    const url = new URL(location); url.searchParams.delete("from"); url.searchParams.delete("to"); url.searchParams.set("last", "24h");
     history.replaceState(null, "", url); render();
   };
   fromEl.onchange = toEl.onchange = () => setWindow(fromEl.value, toEl.value);
@@ -146,7 +160,7 @@ fetch("data.json").then(r => r.json()).then(d => {
   // ---- derive everything for the current window from the daily rows
   const compute = () => {
     const per = new Map(), repoSets = A.repos.map(() => new Set()), monthly = {}, sel = repoSel ? selIdx() : -1;
-    for (const [pi, ri, day, ...n] of A.rows) {
+    for (const [pi, ri, day, ...n] of rowsNow()) {
       if (day < win.from || day > win.to) continue;
       repoSets[ri].add(pi);                  // the repositories table always lists every repo
       if (sel >= 0 && ri !== sel) continue;  // everything else follows the selected repo
@@ -200,10 +214,10 @@ fetch("data.json").then(r => r.json()).then(d => {
   const TCOL = { pr: "pr", issue: "issue", pr_comment: "prc", issue_comment: "ic" }, TEND = { pr: "PRs", issue: "issues", pr_comment: "PR comments", issue_comment: "issue comments" };
   const lineColor = c => c === "all" ? "var(--fg)" : TCOL[c] ? `var(--t-${TCOL[c]})` : color(c);
   const growth = () => {
-    const sel = GTYPES.filter(t => gOn.has(t[0])).map(t => t[2]), sIdx = repoSel ? selIdx() : -1, span = daysBetween(win.from, win.to);
-    const bucket = day => span > 90 ? addDays(day, -((new Date(day + "T00:00:00Z").getUTCDay() + 6) % 7)) : day;  // weeks starting Monday
+    const sel = GTYPES.filter(t => gOn.has(t[0])).map(t => t[2]), sIdx = repoSel ? selIdx() : -1, span = win.hours ? 1 : daysBetween(win.from, win.to);
+    const bucket = day => win.hours ? day.slice(0, 13) + ":00" : span > 90 ? addDays(day, -((new Date(day + "T00:00:00Z").getUTCDay() + 6) % 7)) : day;  // weeks starting Monday
     const by = new Map();
-    for (const [pi, ri, day, ...n] of A.rows) {
+    for (const [pi, ri, day, ...n] of rowsNow()) {
       if (day < win.from || day > win.to || (sIdx >= 0 && ri !== sIdx)) continue;
       const v = sel.reduce((a, i) => a + n[i], 0); if (!v) continue;
       const b = by.get(bucket(day)) ?? by.set(bucket(day), { nv: 0, ext: 0, una: 0, pr: 0, issue: 0, pr_comment: 0, issue_comment: 0 }).get(bucket(day));
@@ -219,11 +233,11 @@ fetch("data.json").then(r => r.json()).then(d => {
     document.getElementById("glegend").innerHTML = "";
     const el = document.getElementById("growth");
     if (!sel.length || !gS.size || pts[pts.length - 1].all === 0) { el.innerHTML = '<p class="sub">No contributions of the selected types in this window.</p>'; return; }
-    const W = 1000, H = 240, L = 44, B = 22, T = 12, R = 270, top = pts[pts.length - 1].all, start = addDays(keys[0] < win.from ? win.from : keys[0], -1), t0 = Date.parse(start < win.from ? win.from : start), t1 = Math.max(Date.parse(win.to), t0 + 864e5);
-    const X = day => L + (W - L - R) * (Date.parse(day) - t0) / (t1 - t0), Y = v => T + (H - T - B) * (1 - v / top);
+    const W = 1000, H = 240, L = 44, B = 22, T = 12, R = 270, top = pts[pts.length - 1].all, start = win.hours ? win.from : addDays(keys[0] < win.from ? win.from : keys[0], -1), t0 = ms(start < win.from ? win.from : start), t1 = Math.max(ms(win.to), t0 + 864e5);
+    const X = day => L + (W - L - R) * (ms(day) - t0) / (t1 - t0), Y = v => T + (H - T - B) * (1 - v / top);
     let svg = `<svg viewBox="0 0 ${W} ${H}" width="100%" style="max-height:300px">`;
     for (let i = 0; i <= 4; i++) { const v = Math.round(top * i / 4), y = Y(v); svg += `<line x1="${L}" x2="${W - R}" y1="${y}" y2="${y}" stroke="var(--line)"/><text x="${L - 6}" y="${y + 4}" text-anchor="end">${v}</text>`; }
-    [[addDays(start, 0) < win.from ? win.from : start, "start"], [new Date((t0 + t1) / 2).toISOString().slice(0, 10), "middle"], [win.to, "end"]].forEach(([day, a]) => svg += `<text x="${X(day)}" y="${H - 5}" text-anchor="${a}">${day}</text>`);
+    [[start < win.from ? win.from : start, "start"], [new Date((t0 + t1) / 2).toISOString().slice(0, win.hours ? 16 : 10), "middle"], [win.to, "end"]].forEach(([day, a]) => svg += `<text x="${X(day)}" y="${H - 5}" text-anchor="${a}">${tsText(day)}</text>`);
     for (const [c, n] of SER) {
       const line = pts.map((p, i) => `${i ? "L" : "M"}${X(p.day).toFixed(1)},${Y(p[c]).toFixed(1)}`).join(" ");
       svg += `<path d="${line}" fill="none" stroke="${lineColor(c)}" stroke-width="${c === "all" ? 2.5 : 2}" ${c === "all" ? 'stroke-dasharray="6 3"' : ""}><title>${n}: ${pts[pts.length - 1][c]}</title></path>`;
@@ -238,12 +252,12 @@ fetch("data.json").then(r => r.json()).then(d => {
   q.oninput = ex.onchange = heatnv.onchange = conv.onchange = () => render();
 
   const render = () => {
-    const R = compute(), days = daysBetween(win.from, win.to);
-    fromEl.value = win.from; toEl.value = win.to;
-    document.getElementById("winlabel").textContent = `Contributions from ${win.from} to ${win.to} (${days} day${days === 1 ? "" : "s"})`;
-    document.getElementById("winnote").textContent = `Everything below is recalculated for this window. Data covers activity since ${firstDay}; the earliest date you can pick is ${firstDay}.`;
+    const R = compute(), days = win.hours ? 1 : daysBetween(win.from, win.to);
+    fromEl.value = win.from.slice(0, 10); toEl.value = win.to.slice(0, 10);
+    document.getElementById("winlabel").textContent = win.hours ? `Contributions in the last 24 hours (${tsText(win.from)} to ${tsText(win.to)} UTC)` : `Contributions from ${win.from} to ${win.to} (${days} day${days === 1 ? "" : "s"})`;
+    document.getElementById("winnote").textContent = win.hours ? `Everything below is recalculated for the 24 hours before the data was refreshed (${tsText(AS_OF)} UTC), counted by the minute.` : `Everything below is recalculated for this window. Data covers activity since ${firstDay}; the earliest date you can pick is ${firstDay}.`;
     const pr = document.getElementById("presets"); pr.innerHTML = "";
-    PRESETS.forEach(([name, f, t, tip]) => { const b = document.createElement("button"); b.textContent = name; if (tip) b.title = tip; b.className = f === win.from && t === win.to ? "on" : ""; b.onclick = () => setWindow(f, t); pr.appendChild(b); });
+    PRESETS.forEach(([name, f, t, tip, hrs]) => { const b = document.createElement("button"); b.textContent = name; if (tip) b.title = tip; b.className = hrs ? (win.hours ? "on" : "") : (!win.hours && f === win.from && t === win.to ? "on" : ""); b.onclick = () => hrs ? setHours() : setWindow(f, t); pr.appendChild(b); });
 
     const bar = document.getElementById("repobar"), rp = repoSel && d.repos[selIdx()];
     bar.hidden = !rp;
@@ -315,7 +329,7 @@ fetch("data.json").then(r => r.json()).then(d => {
       { k: "company", h: "Company", f: c => `<span class="tag ${cls(c)}">${esc(label(c.company))}</span>` },
       { k: "contributions", h: "<span title='Bar length uses a square-root scale so smaller contributors stay visible'>Contributions</span>", f: c => `<div style="display:flex;align-items:center;gap:8px;min-width:200px"><div class="stack" style="width:${Math.max(3, 80 * Math.sqrt(c.contributions / maxPerson))}%;min-width:4px">${[["PRs", c.prs, "pr"], ["Issues", c.issues, "issue"], ["PR comments", c.pr_comments, "prc"], ["Issue comments", c.issue_comments, "ic"]].map(([n, v, t]) => v ? `<i title="${n}: ${v}" style="flex:${v};background:var(--t-${t})"></i>` : "").join("")}</div><b>${c.contributions}</b></div>` },
       { k: "toprepo", h: "<span title='The repository where this person contributes most in this window'>Top repo</span>", f: c => esc(c.toprepo) + (c.nrepos > 1 ? ` <span class="sub">+${c.nrepos - 1} more</span>` : "") },
-      { k: "last", h: "Last active", f: c => `<span style="white-space:nowrap">${esc(c.last)}</span>` },
+      { k: "last", h: "Last active", f: c => `<span style="white-space:nowrap">${esc(tsText(c.last))}</span>` },
       { k: "source", h: "Basis", f: c => `<span class="sub">${esc(BASIS[c.source] || c.source)}</span>` },
     ], () => ppl.filter(c => (!ex.checked || kind(c.company) !== "nv") && (label(c.company) + c.login + c.name).toLowerCase().includes(q.value.toLowerCase())).slice(0, 200), "contributions");
   };

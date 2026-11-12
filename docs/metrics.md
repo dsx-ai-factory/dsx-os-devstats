@@ -15,8 +15,8 @@ happened (its creation date).
 
 ## Time window
 
-The dashboard shows contributions for a **selectable window**: choose a preset (all time, last 30 or 90 days, last 12
-months) or set a start and end date. Every card, table, the heatmap and the trend chart are recalculated for the window,
+The dashboard shows contributions for a **selectable window**: choose a preset (all time, last 24 hours, last 7, 30 or 90
+days, last 12 months) or set a start and end date. Every card, table, the heatmap and the trend chart are recalculated for the window,
 and an activity counts only if its date falls inside it, start and end dates included. The window is stored in the URL
 (`?from=YYYY-MM-DD&to=YYYY-MM-DD`) so a view can be shared.
 
@@ -67,3 +67,10 @@ from the cached data. The dashboard's definition panel reads the list from the d
   Each person's "Basis" shows how their company was determined; see [affiliation](affiliation.md).
 
 The "external share" KPI counts both external groups.
+
+### Last 24 hours
+
+Everything else is counted by calendar day (UTC). "Last 24 hours" is exact: it covers the 24 hours before the data was
+refreshed (`activity.as_of` in `data.json`), down to the minute. To support it, the aggregator keeps a timestamp for every
+event in the last 48 hours (`activity.recent`, a few kilobytes); older events keep only their date. The preset is stored
+in the URL as `?last=24h`. The window is relative to the refresh time, not to when you open the page.

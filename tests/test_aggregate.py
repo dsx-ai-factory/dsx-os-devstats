@@ -198,3 +198,12 @@ class MissingDataTest(unittest.TestCase):
             with self.assertRaises(SystemExit) as cm:
                 aggregate.aggregate(d, aggregate.load_cfg(ROOT / "config" / "affiliations.yml"))
             self.assertIn("devstats.py", str(cm.exception))
+
+
+class RecentEventsTest(unittest.TestCase):
+    def test_only_events_inside_the_window_keep_their_timestamp(self):
+        ev = [("a", "pr", "r1", "2026-11-12T10:30:45Z", False),
+              ("a", "pr_comment", "r1", "2026-11-10T09:00:00Z", False),   # 49.5h before as_of: dropped
+              ("b", "issue", "r2", "2026-11-11T12:00:00Z", False)]
+        out = aggregate.recent_events(ev, {"a": 0, "b": 1}, {"r1": 0, "r2": 1}, "2026-11-12T22:00:00Z")
+        self.assertEqual(out, [[1, 1, "2026-11-11T12:00", 2], [0, 0, "2026-11-12T10:30", 1]])

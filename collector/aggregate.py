@@ -3,7 +3,7 @@
 import argparse
 import json
 from collections import defaultdict
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import yaml
@@ -74,6 +74,16 @@ def resolve_company(login, p, profile, cfg):
         if name:
             return name, "profile"
     return UNKNOWN, "unknown"
+
+
+RECENT_HOURS = 48  # events newer than this keep their timestamp so the page can answer "last 24 hours" exactly
+
+
+def recent_events(events, person_idx, repo_idx, as_of, hours=RECENT_HOURS):
+    """[contributor index, repo index, "YYYY-MM-DDTHH:MM", kind index] for events within `hours` before `as_of` (ISO, UTC)."""
+    cutoff = (datetime.strptime(as_of, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc) - timedelta(hours=hours)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return sorted(([person_idx[key], repo_idx[repo], ts[:16], KINDS.index(kind)] for key, kind, repo, ts, _ in events if ts >= cutoff),
+                  key=lambda e: e[2])
 
 
 def aggregate(raw_dir, cfg, counted=DEFAULT_COUNTED, exclude_self_comments=True):
@@ -163,8 +173,13 @@ def aggregate(raw_dir, cfg, counted=DEFAULT_COUNTED, exclude_self_comments=True)
     daily = defaultdict(lambda: [0] * len(KINDS))
     for key, kind, repo, ts, merged in events:
         daily[(person_idx[key], repo_idx[repo], ts[:10])][KINDS.index(kind)] += 1
-    activity = {"kinds": list(KINDS), "repos": [r["name"] for r in repos],
-                "rows": [[p, r, day, *n] for (p, r, day), n in sorted(daily.items(), key=lambda kv: kv[0][2])]}
+    generated = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    meta_file = raw / "meta.json"
+    window = json.loads(meta_file.read_text()) if meta_file.exists() else {}
+    as_of = window.get("collected_at") or generated  # when the data was fetched; "last 24 hours" counts back from here
+    activity = {"kinds": list(KINDS), "repos": [r["name"] for r in repos], "as_of": as_of,
+                "rows": [[p, r, day, *n] for (p, r, day), n in sorted(daily.items(), key=lambda kv: kv[0][2])],
+                "recent": recent_events(events, person_idx, repo_idx, as_of)}
 
     company_rows = sorted(
         ({"company": k, "internal": k in internal, **{f: v[f] for f in FIELD.values()},
@@ -194,9 +209,7 @@ def aggregate(raw_dir, cfg, counted=DEFAULT_COUNTED, exclude_self_comments=True)
             dom = e.split("@")[-1]
             if dom not in skip and not dom.endswith("noreply.github.com"):
                 unmapped[dom] += 1
-    meta_file = raw / "meta.json"
-    window = json.loads(meta_file.read_text()) if meta_file.exists() else {}
-    return {"window": window, "activity": activity, "generated": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+    return {"window": window, "activity": activity, "generated": generated,
             "counted": list(counted), "exclude_self_comments": exclude_self_comments,
             "totals": {"repos": len(repos), "contributors": len(contributors),
                        "external_contributors": sum(c["external"] for c in contributors),
