@@ -38,23 +38,27 @@ class RateLimited(Exception):
     pass
 
 
-def get(url, token):
+def get(url, token, retries=4):
     headers = {"Accept": "application/vnd.github+json", "User-Agent": "dsx-ai-factory-devstats"}
     if token:
         headers["Authorization"] = f"Bearer {token}"
-    for attempt in range(3):
+    for attempt in range(retries):
+        last = attempt == retries - 1
         try:
-            with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=30) as r:
+            with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=60) as r:
                 return json.load(r), r.headers.get("Link", "")
         except urllib.error.HTTPError as e:
             if e.code in (403, 429) and e.headers.get("X-RateLimit-Remaining") == "0":
                 raise RateLimited(f"rate limit hit; resets at {e.headers.get('X-RateLimit-Reset')}")
             if e.code == 409:  # empty repository
                 return [], ""
-            if e.code >= 500 and attempt < 2:
-                time.sleep(2 ** attempt)
-                continue
-            raise
+            if e.code < 500 or last:
+                raise
+        except (TimeoutError, urllib.error.URLError, ConnectionError) as e:  # slow or flaky network: retry
+            if last:
+                raise
+            print(f"  retrying after {type(e).__name__}: {url}", file=sys.stderr)
+        time.sleep(2 ** attempt)
 
 
 def paginate(path, token, params="", max_pages=None, stop=None):
@@ -117,11 +121,41 @@ def fetch_user(login, token):
 def slim_pr(p):
     return {
         "number": p["number"],
+        "title": p.get("title"),
+        "url": p.get("html_url"),
         "login": (p.get("user") or {}).get("login"),
         "created_at": p["created_at"],
         "merged_at": p.get("merged_at"),
         "state": p["state"],
         "author_association": p.get("author_association"),
+    }
+
+
+def slim_issue(i):
+    return {
+        "number": i["number"],
+        "title": i.get("title"),
+        "url": i.get("html_url"),
+        "login": (i.get("user") or {}).get("login"),
+        "created_at": i["created_at"],
+        "state": i["state"],
+    }
+
+
+def slim_comment(c):
+    """A comment on an issue or PR. `target` comes from the URL because the repo-wide comment feeds mix both.
+
+    The body is deliberately not stored: only who commented, where and when.
+    """
+    url = c.get("html_url") or ""
+    number = (c.get("issue_url") or c.get("pull_request_url") or "").rstrip("/").rsplit("/", 1)[-1]
+    return {
+        "id": c["id"],
+        "login": (c.get("user") or {}).get("login"),
+        "created_at": c["created_at"],
+        "number": int(number) if number.isdigit() else None,
+        "target": "pr" if "/pull/" in url else "issue",
+        "url": url,
     }
 
 
@@ -159,8 +193,20 @@ def main(argv=None):
             prs = [slim_pr(p) for p in paginate(
                 f"/repos/{args.org}/{name}/pulls", token, "&state=all&sort=created&direction=desc",
                 args.max_pages, stop=lambda p: p["created_at"][:10] < since)]
-            (out / f"{name}.json").write_text(json.dumps({"commits": commits, "prs": prs}))
-            logins |= {x["login"] for x in commits + prs if x["login"]}
+            print(f"  {name}: {len(commits)} commits, {len(prs)} PRs; fetching issues and comments", file=sys.stderr)
+            old = lambda x: x["created_at"][:10] < since  # noqa: E731  feeds are filtered on update time, we count creation
+            issues = [slim_issue(i) for i in paginate(
+                f"/repos/{args.org}/{name}/issues", token, "&state=all&sort=created&direction=desc",
+                args.max_pages, stop=old) if "pull_request" not in i]  # the issues feed also lists PRs
+            comments = [c for c in (slim_comment(x) for x in
+                        list(paginate(f"/repos/{args.org}/{name}/issues/comments", token,
+                                      f"&since={since}T00:00:00Z", args.max_pages))
+                        + list(paginate(f"/repos/{args.org}/{name}/pulls/comments", token,
+                                        f"&since={since}T00:00:00Z", args.max_pages)))
+                        if not old(c)]
+            (out / f"{name}.json").write_text(json.dumps(
+                {"commits": commits, "prs": prs, "issues": issues, "comments": comments}))
+            logins |= {x["login"] for x in commits + prs + issues + comments if x["login"]}
         if not args.skip_users:
             users_file = out / "users.json"
             users = json.loads(users_file.read_text()) if users_file.exists() else {}

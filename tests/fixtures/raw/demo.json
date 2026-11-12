@@ -110,5 +110,81 @@
    "state": "open",
    "author_association": "NONE"
   }
+ ],
+ "issues": [
+  {
+   "number": 10,
+   "title": "bug",
+   "url": "u",
+   "login": "suse-dev",
+   "created_at": "2026-10-08T00:00:00Z",
+   "state": "open"
+  },
+  {
+   "number": 11,
+   "title": "bot issue",
+   "url": "u",
+   "login": "dependabot[bot]",
+   "created_at": "2026-10-08T00:00:00Z",
+   "state": "open"
+  }
+ ],
+ "comments": [
+  {
+   "id": 1,
+   "login": "suse-dev",
+   "created_at": "2026-10-09T00:00:00Z",
+   "number": 10,
+   "target": "issue",
+   "url": "u"
+  },
+  {
+   "id": 2,
+   "login": "suse-dev",
+   "created_at": "2026-10-10T00:00:00Z",
+   "number": 10,
+   "target": "issue",
+   "url": "u"
+  },
+  {
+   "id": 3,
+   "login": "suse-dev",
+   "created_at": "2026-10-11T00:00:00Z",
+   "number": 2,
+   "target": "pr",
+   "url": "u"
+  },
+  {
+   "id": 4,
+   "login": "commenter-only",
+   "created_at": "2026-11-01T00:00:00Z",
+   "number": 1,
+   "target": "pr",
+   "url": "u"
+  },
+  {
+   "id": 5,
+   "login": "renovate[bot]",
+   "created_at": "2026-11-01T00:00:00Z",
+   "number": 1,
+   "target": "pr",
+   "url": "u"
+  },
+  {
+   "id": 6,
+   "login": "nvdev",
+   "created_at": "2026-10-12T00:00:00Z",
+   "number": 10,
+   "target": "issue",
+   "url": "u"
+  },
+  {
+   "id": 7,
+   "login": "nvdev",
+   "created_at": "2026-10-13T00:00:00Z",
+   "number": 10,
+   "target": "issue",
+   "url": "u"
+  }
  ]
 }

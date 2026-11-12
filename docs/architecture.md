@@ -1,8 +1,8 @@
 # Architecture
 
 ```
-collector/collect.py    GitHub REST API -> data/raw/*.json  (commits, PRs, user profiles)
-collector/aggregate.py  raw + config/affiliations.json -> site/data.json
+collector/collect.py    GitHub REST API -> data/raw/*.json  (commits, PRs, issues, comments, user profiles)
+collector/aggregate.py  raw + config/affiliations.json + config/metrics.json -> site/data.json
 site/index.html         static, dependency-free dashboard that reads data.json
 ```
 

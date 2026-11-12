@@ -1,0 +1,5 @@
+{
+  "_comment": "Which activity types add up to a person's 'contributions'. See docs/metrics.md. Types: commit, pr, issue, pr_comment, issue_comment.",
+  "counted": ["pr", "issue", "pr_comment", "issue_comment"],
+  "exclude_self_comments": true
+}

@@ -1,25 +1,56 @@
 # What counts as a contribution
 
-**Contribution = commit + pull request opened**, per contributor, since the collector's `--since` date (default 2025-01-01).
+A **contribution** is any one of the following, attributed to the person who did it, since the collector's `--since`
+date (default 2025-01-01). Each counts once.
 
-| Metric | Definition |
-|---|---|
-| Commits | Commits in each repo's default-branch history, attributed to the commit author's GitHub login (or email when the author has no linked account) |
-| PRs | Pull requests the person opened, in any state (open, closed or merged) |
-| Merged | The subset of their PRs that were merged |
-| Contributions | Commits + PRs. Used to rank companies and size the heatmap |
+| Type | Counts when | Config key |
+|---|---|---|
+| Pull request opened | The person opens a PR, in any state (open, closed or merged) | `pr` |
+| Issue opened | The person opens an issue (PRs are not counted as issues) | `issue` |
+| Comment on a pull request | A conversation comment or an inline review comment on a PR | `pr_comment` |
+| Comment on an issue | A comment on an issue | `issue_comment` |
 
-Not counted yet: issues, comments, reviews (see issue #1), and bots (`dependabot`, `renovate`, `github-actions`, `[bot]` accounts).
+**Contributions = PRs opened + issues opened + PR comments + issue comments**, excluding comments on your own PR or issue.
 
-**Known caveat:** a squash-merged PR produces one commit and one PR, so it counts as two contributions. Read the Commits
-and PRs columns separately when that matters. A stricter definition (for example merged PRs only) is a possible change.
+## Not counted
+
+- **Commits.** They are collected and shown as a reference column, but are not part of contributions. A squash-merged PR
+  produces one commit and one PR, so counting both would count the same work twice. A person who only pushes directly
+  to the default branch therefore shows 0 contributions; the commit count still shows their activity.
+- **Comments on your own PR or issue.** Replying to reviewers on your own work is not engagement with someone else's.
+  In the first full run about a third of human PR comments were of this kind, and individual PRs had 100+ comments.
+  Set `exclude_self_comments` to `false` to count them.
+- **Review approvals** that carry no comment, edits to comments, reactions, and stars.
+- **Bots** (`dependabot`, `renovate`, `github-actions`, `[bot]` accounts).
+- Comment text is never stored, only who commented, where and when.
+
+Also shown, but not part of the total: **Merged**, the subset of a person's PRs that were merged.
+
+## Known caveats
+
+- Every other comment counts, including each inline review comment, so heavy reviewers score high and one long thread
+  adds up. Contributions measure activity, not impact. If that skews rankings, options are counting distinct threads
+  engaged instead of raw comments, or weighting types differently.
+- A contribution is dated by its creation time, not by when it was last edited.
+
+## Changing the definition
+
+`config/metrics.json` lists which types are counted:
+
+```json
+{ "counted": ["pr", "issue", "pr_comment", "issue_comment"], "exclude_self_comments": true }
+```
+
+Add `"commit"` to include commits, or remove a type to exclude it. Valid types are `commit`, `pr`, `issue`,
+`pr_comment`, `issue_comment`; anything else is rejected. Re-run `python3 devstats.py --no-collect` to re-aggregate
+from the cached data. The dashboard's definition panel reads the list from the data, so it always matches.
 
 ## Contributor types
 
 - **NVIDIA:** company is listed in `internal_companies`.
 - **External company:** any other company that could be identified.
-- **External contributors (no company identified):** no company signal was found for the person, so they are shown as
-  external but kept separate from confirmed companies. Some may be NVIDIA employees using private emails. Each person's
-  "Basis" shows how their company was determined; see [affiliation](affiliation.md).
+- **External contributors (no company identified):** no company signal was found for the person. They are shown as
+  external but kept separate from confirmed companies, because some may be NVIDIA employees using private emails.
+  Each person's "Basis" shows how their company was determined; see [affiliation](affiliation.md).
 
 The "external share" KPI counts both external groups.

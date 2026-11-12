@@ -30,6 +30,7 @@ def main():
         if rc:
             return rc
     aggregate.main(["--raw", str(ROOT / "data/raw"), "--config", str(ROOT / "config/affiliations.json"),
+                    "--metrics", str(ROOT / "config/metrics.json"),
                     "--out", str(ROOT / "site/data.json")])
     if args.no_serve:
         return 0

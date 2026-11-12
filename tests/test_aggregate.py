@@ -37,13 +37,63 @@ class AggregateTest(unittest.TestCase):
 
     def test_coverage_and_unmapped_domains(self):
         t = self.out["totals"]
-        self.assertEqual(t["attribution"]["unknown"], 1)
-        self.assertAlmostEqual(t["coverage"], 1 - 1 / t["contributors"], places=3)
+        self.assertEqual(t["attribution"]["unknown"], 2)  # nobody, commenter-only
+        self.assertAlmostEqual(t["coverage"], 1 - 2 / t["contributors"], places=3)
         self.assertIn("example.org", self.out["unmapped_domains"])
 
     def test_bots_excluded(self):
         self.assertNotIn("dependabot[bot]", self.by_login)
         self.assertNotIn("renovate[bot]", self.by_login)
+
+    def test_issue_and_comment_counts(self):
+        s = self.by_login["suse-dev"]
+        self.assertEqual((s["issues"], s["issue_comments"], s["pr_comments"], s["prs"], s["commits"]), (1, 0, 1, 1, 1))
+        self.assertEqual(self.by_login["nvdev"]["issue_comments"], 2)
+        self.assertEqual(self.by_login["commenter-only"]["pr_comments"], 1)  # comment-only people are contributors too
+
+    def test_contributions_exclude_commits_by_default(self):
+        s = self.by_login["suse-dev"]
+        self.assertEqual(s["contributions"], 3)  # 1 PR + 1 issue + 1 PR comment; the commit and 2 self-comments are not counted
+        self.assertEqual(self.by_login["nvdev"]["contributions"], 2)  # 2 issue comments; the commit is not counted
+        self.assertEqual(self.out["counted"], list(aggregate.DEFAULT_COUNTED))
+
+    def test_counted_types_are_configurable(self):
+        cfg = aggregate.load_cfg(ROOT / "config" / "affiliations.json")
+        out = aggregate.aggregate(ROOT / "tests" / "fixtures" / "raw", cfg, counted=("commit",))
+        by = {c["login"]: c for c in out["contributors"]}
+        self.assertEqual(by["nvdev"]["contributions"], 1)
+        self.assertEqual(by["suse-dev"]["contributions"], 1)
+        co = {c["company"]: c for c in out["companies"]}
+        self.assertEqual(co["SUSE"]["contributions"], 2)  # suse-dev plus org-dev (Rancher org)
+
+    def test_monthly_contributions(self):
+        m = self.out["monthly"]["SUSE"]["2026-10"]
+        self.assertEqual(m["contributions"], 3)
+        self.assertEqual(m["issue_comments"], 0)
+
+    def test_self_comments_excluded_unless_configured(self):
+        cfg = aggregate.load_cfg(ROOT / "config" / "affiliations.json")
+        out = aggregate.aggregate(ROOT / "tests" / "fixtures" / "raw", cfg, exclude_self_comments=False)
+        by = {c["login"]: c for c in out["contributors"]}
+        self.assertEqual(by["suse-dev"]["issue_comments"], 2)
+        self.assertEqual(by["suse-dev"]["contributions"], 5)
+        self.assertEqual(self.out["exclude_self_comments"], True)
+
+    def test_profile_company_matches_known_names_case_insensitively(self):
+        cfg = aggregate.load_cfg(ROOT / "config" / "affiliations.json")
+        p = {"emails": {}, "signoffs": {}}
+        self.assertEqual(aggregate.resolve_company("x", p, {"company": "Nvidia"}, cfg), ("NVIDIA", "profile"))
+        self.assertEqual(aggregate.resolve_company("x", p, {"company": " @NVIDIA "}, cfg), ("NVIDIA", "profile"))
+        self.assertEqual(aggregate.resolve_company("x", p, {"company": "Acme Inc"}, cfg), ("Acme Inc", "profile"))
+
+    def test_load_metrics_rejects_unknown_type(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            f = Path(d) / "m.json"
+            f.write_text('{"counted": ["pr", "likes"]}')
+            with self.assertRaises(SystemExit):
+                aggregate.load_metrics(f)
+        self.assertEqual(aggregate.load_metrics(ROOT / "config" / "metrics.json"), (aggregate.DEFAULT_COUNTED, True))
 
     def test_external_flag_and_counts(self):
         self.assertTrue(self.by_login["suse-dev"]["external"])
@@ -65,6 +115,23 @@ class TrailerTest(unittest.TestCase):
         msg = "fix: x\n\nSigned-off-by: A Dev <A@NVIDIA.com>\nCo-authored-by: B <b@other.com>\nsigned-off-by: C <c@suse.com>"
         self.assertEqual(collect.signoff_emails(msg), ["a@nvidia.com", "c@suse.com"])
         self.assertEqual(collect.signoff_emails(None), [])
+
+
+class CommentTest(unittest.TestCase):
+    def test_slim_comment_classifies_target_from_url(self):
+        pr = collect.slim_comment({"id": 1, "user": {"login": "a"}, "created_at": "2026-01-01T00:00:00Z", "body": "secret text",
+                                   "html_url": "https://github.com/o/r/pull/7#issuecomment-1",
+                                   "issue_url": "https://api.github.com/repos/o/r/issues/7"})
+        issue = collect.slim_comment({"id": 2, "user": {"login": "a"}, "created_at": "2026-01-01T00:00:00Z",
+                                      "html_url": "https://github.com/o/r/issues/3#issuecomment-2",
+                                      "issue_url": "https://api.github.com/repos/o/r/issues/3"})
+        review = collect.slim_comment({"id": 3, "user": None, "created_at": "2026-01-01T00:00:00Z",
+                                       "html_url": "https://github.com/o/r/pull/7#discussion_r3",
+                                       "pull_request_url": "https://api.github.com/repos/o/r/pulls/7"})
+        self.assertEqual((pr["target"], pr["number"]), ("pr", 7))
+        self.assertEqual((issue["target"], issue["number"]), ("issue", 3))
+        self.assertEqual((review["target"], review["number"], review["login"]), ("pr", 7, None))
+        self.assertNotIn("body", pr)  # comment text is never stored
 
 
 class DotenvTest(unittest.TestCase):

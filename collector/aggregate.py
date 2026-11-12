@@ -7,6 +7,21 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 UNKNOWN = "Unaffiliated / Unknown"
+KINDS = ("commit", "pr", "issue", "pr_comment", "issue_comment")
+FIELD = {"commit": "commits", "pr": "prs", "issue": "issues", "pr_comment": "pr_comments", "issue_comment": "issue_comments"}
+DEFAULT_COUNTED = ("pr", "issue", "pr_comment", "issue_comment")  # commits excluded: a merged PR already counts as a PR
+
+
+def load_metrics(path):
+    """Return (counted types, exclude_self_comments) from config/metrics.json."""
+    raw = json.loads(Path(path).read_text())
+    counted = tuple(raw["counted"])
+    unknown = set(counted) - set(KINDS)
+    if unknown:
+        raise SystemExit(f"{path}: unknown contribution types {sorted(unknown)}; allowed: {list(KINDS)}")
+    return counted, bool(raw.get("exclude_self_comments", True))
+
+
 
 
 def load_cfg(path):
@@ -14,6 +29,8 @@ def load_cfg(path):
     cfg["company_aliases"] = {k.lower(): v for k, v in cfg["company_aliases"].items()}
     cfg["org_companies"] = {k.lower(): v for k, v in cfg.get("org_companies", {}).items()}
     cfg.setdefault("free_email_domains", [])
+    names = [*cfg["internal_companies"], *cfg["email_domains"].values(), *cfg["org_companies"].values(), *cfg["company_aliases"].values()]
+    cfg["canonical"] = {n.lower(): n for n in names}  # "Nvidia" / "NVIDIA " in a profile -> "NVIDIA"
     return cfg
 
 
@@ -50,18 +67,19 @@ def resolve_company(login, p, profile, cfg):
             return company, "org"
     c = (profile.get("company") or "").strip()
     if c:
-        name = cfg["company_aliases"].get(c.lower(), c.lstrip("@").strip())
+        key = c.lstrip("@").strip().lower()
+        name = cfg["company_aliases"].get(c.lower()) or cfg["canonical"].get(key) or c.lstrip("@").strip()
         if name:
             return name, "profile"
     return UNKNOWN, "unknown"
 
 
-def aggregate(raw_dir, cfg):
+def aggregate(raw_dir, cfg, counted=DEFAULT_COUNTED, exclude_self_comments=True):
     raw = Path(raw_dir)
     repos = json.loads((raw / "repos.json").read_text())
     users = json.loads((raw / "users.json").read_text()) if (raw / "users.json").exists() else {}
 
-    people = defaultdict(lambda: {"commits": 0, "prs": 0, "merged_prs": 0, "repos": set(),
+    people = defaultdict(lambda: {**{f: 0 for f in FIELD.values()}, "merged_prs": 0, "repos": set(),
                                   "emails": {}, "signoffs": {}, "first": None, "last": None, "name": None, "login": None})
     events = []  # (person key, kind, repo, timestamp, merged)
     for r in repos:
@@ -85,21 +103,30 @@ def aggregate(raw_dir, cfg):
                 continue
             people[pr["login"]]["login"] = pr["login"]
             events.append((pr["login"], "pr", r["name"], pr["created_at"], bool(pr["merged_at"])))
+        for i in d.get("issues", []):
+            if i["login"] and not is_bot(i["login"], None, cfg):
+                people[i["login"]]["login"] = i["login"]
+                events.append((i["login"], "issue", r["name"], i["created_at"], False))
+        author = {("pr", p["number"]): p["login"] for p in d["prs"]}
+        author.update({("issue", i["number"]): i["login"] for i in d.get("issues", [])})
+        for c in d.get("comments", []):
+            if exclude_self_comments and author.get((c["target"], c["number"])) == c["login"]:
+                continue  # replying on your own PR/issue is not engagement with someone else's work
+            if c["login"] and not is_bot(c["login"], None, cfg):
+                people[c["login"]]["login"] = c["login"]
+                events.append((c["login"], c["target"] + "_comment", r["name"], c["created_at"], False))
 
     for key, kind, repo, ts, merged in events:
         p = people[key]
         p["repos"].add(repo)
         p["first"] = ts if p["first"] is None else min(p["first"], ts)
         p["last"] = ts if p["last"] is None else max(p["last"], ts)
-        if kind == "commit":
-            p["commits"] += 1
-        else:
-            p["prs"] += 1
-            p["merged_prs"] += merged
+        p[FIELD[kind]] += 1
+        p["merged_prs"] += merged
 
     internal = set(cfg["internal_companies"])
     contributors = []
-    companies = defaultdict(lambda: {"commits": 0, "prs": 0, "merged_prs": 0, "people": 0, "repos": set()})
+    companies = defaultdict(lambda: {**{f: 0 for f in FIELD.values()}, "merged_prs": 0, "contributions": 0, "people": 0, "repos": set()})
     for key, p in people.items():
         login = p["login"]
         profile = users.get(login or "", {})
@@ -107,22 +134,28 @@ def aggregate(raw_dir, cfg):
         contributors.append({
             "id": key, "login": login, "name": profile.get("name") or p["name"],
             "company": p["company"], "source": p["source"], "external": p["company"] not in internal and p["company"] != UNKNOWN,
-            "commits": p["commits"], "prs": p["prs"], "merged_prs": p["merged_prs"],
+            **{f: p[f] for f in FIELD.values()}, "merged_prs": p["merged_prs"],
+            "contributions": sum(p[FIELD[k]] for k in counted),
             "repos": sorted(p["repos"]), "first": p["first"], "last": p["last"],
         })
         c = companies[p["company"]]
-        c["commits"] += p["commits"]; c["prs"] += p["prs"]; c["merged_prs"] += p["merged_prs"]
+        for f in (*FIELD.values(), "merged_prs"):
+            c[f] += p[f]
+        c["contributions"] += contributors[-1]["contributions"]
         c["people"] += 1; c["repos"] |= p["repos"]
 
-    monthly = defaultdict(lambda: defaultdict(lambda: {"commits": 0, "prs": 0}))
+    monthly = defaultdict(lambda: defaultdict(lambda: {**{f: 0 for f in FIELD.values()}, "contributions": 0}))
     for key, kind, repo, ts, merged in events:
-        monthly[people[key]["company"]][ts[:7]]["commits" if kind == "commit" else "prs"] += 1
+        m = monthly[people[key]["company"]][ts[:7]]
+        m[FIELD[kind]] += 1
+        m["contributions"] += kind in counted
 
-    contributors.sort(key=lambda x: -(x["commits"] + x["prs"]))
+    contributors.sort(key=lambda x: -x["contributions"])
     company_rows = sorted(
-        ({"company": k, "internal": k in internal, "commits": v["commits"], "prs": v["prs"],
-          "merged_prs": v["merged_prs"], "people": v["people"], "repos": len(v["repos"])}
-         for k, v in companies.items()), key=lambda x: -(x["commits"] + x["prs"]))
+        ({"company": k, "internal": k in internal, **{f: v[f] for f in FIELD.values()},
+          "merged_prs": v["merged_prs"], "contributions": v["contributions"],
+          "people": v["people"], "repos": len(v["repos"])}
+         for k, v in companies.items()), key=lambda x: -x["contributions"])
 
     repo_rows = []
     for r in repos:
@@ -146,6 +179,7 @@ def aggregate(raw_dir, cfg):
             if dom not in skip and not dom.endswith("noreply.github.com"):
                 unmapped[dom] += 1
     return {"generated": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "counted": list(counted), "exclude_self_comments": exclude_self_comments,
             "totals": {"repos": len(repos), "contributors": len(contributors),
                        "external_contributors": sum(c["external"] for c in contributors),
                        "companies": len(known), "attribution": dict(attribution),
@@ -160,9 +194,11 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--raw", default="data/raw")
     ap.add_argument("--config", default="config/affiliations.json")
+    ap.add_argument("--metrics", default="config/metrics.json")
     ap.add_argument("--out", default="site/data.json")
     a = ap.parse_args(argv)
-    out = aggregate(a.raw, load_cfg(a.config))
+    counted, no_self = load_metrics(a.metrics)
+    out = aggregate(a.raw, load_cfg(a.config), counted, no_self)
     Path(a.out).write_text(json.dumps(out))
     t = out["totals"]
     print(f"affiliation sources: {t['attribution']} (coverage {t['coverage']:.0%})")
