@@ -185,7 +185,7 @@ fetch("data.json").then(r => r.json()).then(d => {
   gbox.querySelectorAll("input").forEach(i => i.onchange = () => { i.checked ? gOn.add(i.dataset.k) : gOn.delete(i.dataset.k); render(); });
   const GSER = [["nv", "NVIDIA"], ["ext", "External companies"], ["una", "External (no company identified)"]], gS = new Set(GSER.map(x => x[0]));
   const gsBox = document.getElementById("gsers");
-  gsBox.innerHTML = '<b class="ctl">From</b>' + GSER.map(([c, n]) => `<label><input type="checkbox" data-c="${c}" checked> <i class="dot" style="background:${color(c)}"></i> ${n}</label>`).join("");
+  gsBox.innerHTML = '<b class="ctl">From</b>' + GSER.map(([c, n]) => `<label><input type="checkbox" data-c="${c}" checked> ${n}</label>`).join("");
   gsBox.querySelectorAll("input").forEach(i => i.onchange = () => { i.checked ? gS.add(i.dataset.c) : gS.delete(i.dataset.c); render(); });
   const growth = () => {
     const sel = GTYPES.filter(t => gOn.has(t[0])).map(t => t[2]), sIdx = repoSel ? selIdx() : -1, span = daysBetween(win.from, win.to);
