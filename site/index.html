@@ -87,6 +87,7 @@
   <div class="card"><h2>Monthly activity by contributor type</h2><div id="trend"></div></div>
 
   <div class="card"><h2>All contributors</h2>
+    <div class="legend"><span><i style="background:var(--t-pr)"></i>PRs</span><span><i style="background:var(--t-issue)"></i>Issues</span><span><i style="background:var(--t-prc)"></i>PR comments</span><span><i style="background:var(--t-ic)"></i>Issue comments</span></div>
     <div class="controls"><input type="search" id="q" placeholder="Filter by name, login, company"><label><input type="checkbox" id="extonly"> External only</label></div>
     <table id="people"></table></div>
 
@@ -307,13 +308,14 @@ fetch("data.json").then(r => r.json()).then(d => {
     document.getElementById("trend").innerHTML = keys.length ? svg + "</svg>" : '<p class="sub">No activity in this window.</p>';
 
     // all contributors
+    const maxPerson = Math.max(1, ...ppl.map(c => c.contributions));
     table("people", [
       { k: "login", h: "Contributor", f: c => c.login ? `<a href="https://github.com/${esc(c.login)}">${esc(c.name || c.login)}</a> <span class="sub">@${esc(c.login)}</span>` : esc(c.name) },
       { k: "company", h: "Company", f: c => `<span class="tag ${cls(c)}">${esc(label(c.company))}</span>` },
       { k: "source", h: "Basis", f: c => `<span class="sub">${esc(BASIS[c.source] || c.source)}</span>` },
-      { k: "contributions", h: "Contributions", n: 1 }, { k: "prs", h: "PRs", n: 1 }, { k: "issues", h: "Issues", n: 1 },
-      { k: "pr_comments", h: "PR comments", n: 1 }, { k: "issue_comments", h: "Issue comments", n: 1 }, { k: "commits", h: "Commits", n: 1 }, { k: "toprepo", h: "<span title='The repository where this person contributes most in this window'>Top repo</span>", f: c => esc(c.toprepo) + (c.nrepos > 1 ? ` <span class="sub">+${c.nrepos - 1} more</span>` : "") },
-      { k: "last", h: "Last active", f: c => esc(c.last) },
+      { k: "contributions", h: "<span title='Bar length uses a square-root scale so smaller contributors stay visible'>Contributions</span>", f: c => `<div style="display:flex;align-items:center;gap:8px;min-width:200px"><div class="stack" style="width:${Math.max(3, 80 * Math.sqrt(c.contributions / maxPerson))}%;min-width:4px">${[["PRs", c.prs, "pr"], ["Issues", c.issues, "issue"], ["PR comments", c.pr_comments, "prc"], ["Issue comments", c.issue_comments, "ic"]].map(([n, v, t]) => v ? `<i title="${n}: ${v}" style="flex:${v};background:var(--t-${t})"></i>` : "").join("")}</div><b>${c.contributions}</b></div>` },
+      { k: "toprepo", h: "<span title='The repository where this person contributes most in this window'>Top repo</span>", f: c => esc(c.toprepo) + (c.nrepos > 1 ? ` <span class="sub">+${c.nrepos - 1} more</span>` : "") },
+      { k: "last", h: "Last active", f: c => `<span style="white-space:nowrap">${esc(c.last)}</span>` },
     ], () => ppl.filter(c => (!ex.checked || kind(c.company) !== "nv") && (label(c.company) + c.login + c.name).toLowerCase().includes(q.value.toLowerCase())).slice(0, 200), "contributions");
   };
 
