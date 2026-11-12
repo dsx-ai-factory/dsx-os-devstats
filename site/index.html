@@ -46,7 +46,7 @@
   <div class="kpis" id="kpis"></div>
   <div class="legend"><span><i class="nv"></i>NVIDIA</span><span><i class="ext"></i>External company</span><span><i class="una"></i>External contributors (no company identified)</span></div>
 
-  <div class="card"><h2>Repositories</h2><p class="lede">Every public repo in the org, with how many people and external companies contribute to it.</p><table id="repos"></table></div>
+  <div class="card"><h2>Repositories</h2><p class="lede">Every public repo in the org: how many people contribute, how many of them are not NVIDIA, and how many different outside companies they come from.</p><table id="repos"></table></div>
 
   <div class="card"><h2>External companies</h2>
     <p class="lede">Companies other than NVIDIA, ranked by <a href="#definition">contributions</a>. Click a company to see its contributors.</p>
@@ -118,7 +118,8 @@ fetch("data.json").then(r => r.json()).then(d => {
   table("repos", [
     {k:"name", h:"Repository", f:r => `<a href="${esc(r.url)}">${esc(r.name)}</a>`},
     {k:"stars", h:"Stars", n:1}, {k:"contributors", h:"Contributors", n:1},
-    {k:"external_contributors", h:"With external company", n:1}, {k:"companies", h:"Companies", n:1},
+    {k:"external_contributors", h:"<span title='Contributors who are not NVIDIA, including people with no identified company'>External contributors</span>", n:1},
+    {k:"external_companies", h:"<span title='Distinct companies other than NVIDIA with at least one contributor'>External companies</span>", n:1},
   ], () => d.repos, {sort:"contributors"});
 
   // 2. external companies with expandable contributor lists

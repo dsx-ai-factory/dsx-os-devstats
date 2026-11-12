@@ -160,10 +160,11 @@ def aggregate(raw_dir, cfg, counted=DEFAULT_COUNTED, exclude_self_comments=True)
     repo_rows = []
     for r in repos:
         who = [c for c in contributors if r["name"] in c["repos"]]
+        outside = [c for c in who if c["company"] not in internal]  # includes people with no identified company
         repo_rows.append({"name": r["name"], "stars": r["stargazers_count"], "url": r["html_url"],
                           "contributors": len(who),
-                          "external_contributors": sum(c["external"] for c in who),
-                          "companies": len({c["company"] for c in who if c["company"] != UNKNOWN})})
+                          "external_contributors": len(outside),
+                          "external_companies": len({c["company"] for c in outside if c["company"] != UNKNOWN})})
 
     known = [c for c in company_rows if c["company"] != UNKNOWN]
     attribution = defaultdict(int)

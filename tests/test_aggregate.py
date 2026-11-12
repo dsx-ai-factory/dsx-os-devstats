@@ -79,6 +79,12 @@ class AggregateTest(unittest.TestCase):
         self.assertEqual(by["suse-dev"]["contributions"], 5)
         self.assertEqual(self.out["exclude_self_comments"], True)
 
+    def test_repo_row_counts(self):
+        row = self.out["repos"][0]
+        self.assertEqual(row["contributors"], 9)
+        self.assertEqual(row["external_contributors"], 7)  # everyone but the 2 NVIDIA people, incl. 2 with no company
+        self.assertEqual(row["external_companies"], 3)     # SUSE, Red Hat, AMD; NVIDIA and unknown excluded
+
     def test_profile_company_matches_known_names_case_insensitively(self):
         cfg = aggregate.load_cfg(ROOT / "config" / "affiliations.json")
         p = {"emails": {}, "signoffs": {}}
