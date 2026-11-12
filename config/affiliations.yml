@@ -53,6 +53,7 @@ login_overrides:
   rwipfelnv: NVIDIA
   fallintoplace: shyftplan GmbH
   rdarbha: NVIDIA
+  katepallewarprathmesh-sketch: Madul Tech Software Private Limited
 bots:
 - dependabot
 - renovate
