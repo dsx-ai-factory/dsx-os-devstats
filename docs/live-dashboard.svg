@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="220" height="28" role="img" aria-label="live dashboard: open">
+  <title>live dashboard: open</title>
+  <linearGradient id="s" x2="0" y2="100%"><stop offset="0" stop-color="#bbb" stop-opacity=".1"/><stop offset="1" stop-opacity=".1"/></linearGradient>
+  <clipPath id="r"><rect width="220" height="28" rx="5" fill="#fff"/></clipPath>
+  <g clip-path="url(#r)">
+    <rect width="146" height="28" fill="#2d333b"/>
+    <rect x="146" width="74" height="28" fill="#4c9a0f"/>
+    <rect width="220" height="28" fill="url(#s)"/>
+  </g>
+  <g fill="#fff" font-family="Verdana,Geneva,DejaVu Sans,sans-serif" font-size="12" font-weight="600">
+    <path transform="translate(9 6)" d="M2 14V9h3v5H2zm5 0V4h3v10H7zm5 0V1h3v13h-3z"/>
+    <text x="32" y="18.5">live dashboard</text>
+    <text x="183" y="18.5" text-anchor="middle">open ↗</text>
+  </g>
+</svg>

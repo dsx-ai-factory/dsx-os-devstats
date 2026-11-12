@@ -1,13 +1,14 @@
-# DSX OS DevStats: who contributes to DSX OS, and from which companies
+# DSX OS DevStats
 
-**[View the live dashboard →](https://miniature-adventure-vo6jjjn.pages.github.io/)** (refreshed nightly at midnight Pacific)
+[![Live dashboard](docs/live-dashboard.svg)](https://miniature-adventure-vo6jjjn.pages.github.io/)
+
+Refreshed every night at midnight Pacific.
 
 A [CNCF DevStats](https://devstats.cncf.io/)-style dashboard for the DSX OS open source repositories. It shows who
 contributes (PRs, issues and comments) and which **companies** drive that activity, with NVIDIA shown separately from
 external companies so growth in external contribution is easy to see.
 
-The repos covered are exactly those listed in [config/repos.yml](config/repos.yml). They are not limited to one GitHub
-org: any `owner/name` can be listed, and a repo is counted only once it is added there.
+All repositories that are part of DSX OS are included. The list is maintained in [config/repos.yml](config/repos.yml).
 
 ## Quick start
 
