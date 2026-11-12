@@ -1,0 +1,4 @@
+{
+  "_comment": "Repos outside the org that are collected together with it (owner/name).",
+  "extra_repos": ["NVIDIA/aicr"]
+}

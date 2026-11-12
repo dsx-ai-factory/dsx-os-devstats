@@ -38,6 +38,11 @@ class RateLimited(Exception):
     pass
 
 
+def load_extra_repos(path=ENV_FILE.parent / "config" / "repos.json"):
+    """`owner/name` repos outside the org that are tracked alongside it."""
+    return json.loads(path.read_text()).get("extra_repos", []) if path.exists() else []
+
+
 def get(url, token, retries=4):
     headers = {"Accept": "application/vnd.github+json", "User-Agent": "dsx-ai-factory-devstats"}
     if token:
@@ -181,8 +186,11 @@ def main(argv=None):
     try:
         repos = [r for r in paginate(f"/orgs/{args.org}/repos", token, "&type=public")
                  if not args.repos or r["name"] in args.repos]
+        for full in load_extra_repos():  # repos outside the org that are tracked too, e.g. NVIDIA/aicr
+            if not args.repos or full.split("/")[1] in args.repos:
+                repos.append(get(f"{API}/repos/{full}", token)[0])
         (out / "repos.json").write_text(json.dumps(
-            [{k: r[k] for k in ("name", "description", "stargazers_count", "forks_count", "archived", "pushed_at", "html_url")}
+            [{k: r[k] for k in ("name", "full_name", "description", "stargazers_count", "forks_count", "archived", "pushed_at", "html_url")}
              for r in repos], indent=1))
         (out / "meta.json").write_text(json.dumps(
             {"org": args.org, "since": since, "collected_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}))
@@ -191,19 +199,19 @@ def main(argv=None):
             name = r["name"]
             print(f"fetching {name}", file=sys.stderr)
             commits = [slim_commit(c) for c in paginate(
-                f"/repos/{args.org}/{name}/commits", token, f"&since={since}T00:00:00Z", args.max_pages)]
+                f"/repos/{r['full_name']}/commits", token, f"&since={since}T00:00:00Z", args.max_pages)]
             prs = [slim_pr(p) for p in paginate(
-                f"/repos/{args.org}/{name}/pulls", token, "&state=all&sort=created&direction=desc",
+                f"/repos/{r['full_name']}/pulls", token, "&state=all&sort=created&direction=desc",
                 args.max_pages, stop=lambda p: p["created_at"][:10] < since)]
             print(f"  {name}: {len(commits)} commits, {len(prs)} PRs; fetching issues and comments", file=sys.stderr)
             old = lambda x: x["created_at"][:10] < since  # noqa: E731  feeds are filtered on update time, we count creation
             issues = [slim_issue(i) for i in paginate(
-                f"/repos/{args.org}/{name}/issues", token, "&state=all&sort=created&direction=desc",
+                f"/repos/{r['full_name']}/issues", token, "&state=all&sort=created&direction=desc",
                 args.max_pages, stop=old) if "pull_request" not in i]  # the issues feed also lists PRs
             comments = [c for c in (slim_comment(x) for x in
-                        list(paginate(f"/repos/{args.org}/{name}/issues/comments", token,
+                        list(paginate(f"/repos/{r['full_name']}/issues/comments", token,
                                       f"&since={since}T00:00:00Z", args.max_pages))
-                        + list(paginate(f"/repos/{args.org}/{name}/pulls/comments", token,
+                        + list(paginate(f"/repos/{r['full_name']}/pulls/comments", token,
                                         f"&since={since}T00:00:00Z", args.max_pages)))
                         if not old(c)]
             (out / f"{name}.json").write_text(json.dumps(
