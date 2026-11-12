@@ -7,7 +7,7 @@ external companies so growth in external contribution is easy to see.
 ## Quick start
 
 ```bash
-export GITHUB_TOKEN=...   # recommended; anonymous access is limited to 60 requests/hour
+cp .env.example .env      # then put a no-scope GitHub token in .env (see docs/development.md)
 python3 devstats.py       # collects, aggregates and serves http://localhost:8000
 ```
 

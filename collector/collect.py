@@ -17,6 +17,23 @@ from pathlib import Path
 API = "https://api.github.com"
 
 
+ENV_FILE = Path(__file__).resolve().parent.parent / ".env"
+
+
+def load_dotenv(path=ENV_FILE):
+    """Load KEY=VALUE lines from a git-ignored .env file; variables already in the environment win."""
+    if not Path(path).is_file():
+        return
+    for line in Path(path).read_text().splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, _, value = line.removeprefix("export ").partition("=")
+        value = value.strip().strip("\"'")
+        if key.strip() and value:
+            os.environ.setdefault(key.strip(), value)
+
+
 class RateLimited(Exception):
     pass
 
@@ -118,9 +135,11 @@ def main(argv=None):
     ap.add_argument("--skip-users", action="store_true", help="do not fetch profile company fields")
     args = ap.parse_args(argv)
 
+    load_dotenv()
     token = os.environ.get("GITHUB_TOKEN")
     if not token:
-        print("warning: no GITHUB_TOKEN, anonymous limit is 60 requests/hour", file=sys.stderr)
+        print("warning: no GITHUB_TOKEN (set it in .env, see .env.example); "
+              "anonymous limit is 60 requests/hour", file=sys.stderr)
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     since = args.since

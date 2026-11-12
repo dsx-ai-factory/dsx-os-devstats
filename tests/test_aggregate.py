@@ -67,5 +67,24 @@ class TrailerTest(unittest.TestCase):
         self.assertEqual(collect.signoff_emails(None), [])
 
 
+class DotenvTest(unittest.TestCase):
+    def test_load_dotenv(self):
+        import os
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            f = Path(d) / ".env"
+            f.write_text('# comment\nDS_T1=abc\nexport DS_T2="quoted"\nDS_T3=\nDS_T4=from_file\n')
+            os.environ["DS_T4"] = "from_env"
+            try:
+                collect.load_dotenv(f)
+                self.assertEqual(os.environ["DS_T1"], "abc")
+                self.assertEqual(os.environ["DS_T2"], "quoted")
+                self.assertNotIn("DS_T3", os.environ)            # empty values ignored
+                self.assertEqual(os.environ["DS_T4"], "from_env")  # real environment wins
+            finally:
+                for k in ("DS_T1", "DS_T2", "DS_T3", "DS_T4"):
+                    os.environ.pop(k, None)
+
+
 if __name__ == "__main__":
     unittest.main()

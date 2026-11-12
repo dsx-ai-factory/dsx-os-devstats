@@ -5,7 +5,7 @@ publishes the site with GitLab Pages.
 
 Setup:
 
-1. Add a masked `GITHUB_TOKEN` CI/CD variable (SSO-authorized for `dsx-ai-factory`).
-2. Make sure the project has a runner that can pull `python:3.12-slim`.
+1. Add a masked `GITHUB_TOKEN` CI/CD variable: a classic token with no scopes, SSO-authorized for `dsx-ai-factory` (see [development](development.md#github-token)). CI does not use `.env`.
+2. Jobs request the `os/linux` and `type/docker` tags and run on the shared Linux runners, which must be enabled for the project.
 3. Run a pipeline manually, then add a pipeline schedule (e.g. daily).
 4. Check the project's Pages access level matches who should see the dashboard.
