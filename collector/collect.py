@@ -38,11 +38,9 @@ class RateLimited(Exception):
     pass
 
 
-def load_repos(org, token, path=ENV_FILE.parent / "config" / "repos.json"):
-    """The `owner/name` list in config/repos.json; without that file, every public repo in the org."""
-    if path.exists():
-        return json.loads(path.read_text())["repos"]
-    return [r["full_name"] for r in paginate(f"/orgs/{org}/repos", token, "&type=public")]
+def load_repos(path=ENV_FILE.parent / "config" / "repos.json"):
+    """The `owner/name` list in config/repos.json, which alone decides which repos are collected."""
+    return json.loads(path.read_text())["repos"]
 
 
 def get(url, token, retries=4):
@@ -186,7 +184,7 @@ def main(argv=None):
     since = args.since
 
     try:
-        repos = [get(f"{API}/repos/{full}", token)[0] for full in load_repos(args.org, token)
+        repos = [get(f"{API}/repos/{full}", token)[0] for full in load_repos()
                  if not args.repos or full.split("/")[1] in args.repos]
         (out / "repos.json").write_text(json.dumps(
             [{k: r[k] for k in ("name", "full_name", "description", "stargazers_count", "forks_count", "archived", "pushed_at", "html_url")}

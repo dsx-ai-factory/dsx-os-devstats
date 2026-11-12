@@ -21,6 +21,6 @@ sortable, filterable contributor table with the basis for each affiliation. Defi
 
 ## Which repos are tracked
 
-`config/repos.json` is the complete list of repos (`owner/name`), including ones outside the org such as
-`NVIDIA/aicr`. The dashboard header links to it. A new repo in the org is not picked up until it is added there; without
-the file the collector falls back to every public repo in `dsx-ai-factory`.
+`config/repos.json` is the only source for which repos are collected (`owner/name`, including repos outside the org such
+as `NVIDIA/aicr`). Nothing is discovered from the GitHub org, so a new repo is not counted until it is added to the file.
+The dashboard header links to it.
