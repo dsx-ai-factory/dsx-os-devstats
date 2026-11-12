@@ -54,6 +54,7 @@ login_overrides:
   fallintoplace: shyftplan GmbH
   rdarbha: NVIDIA
   katepallewarprathmesh-sketch: Madul Tech Software Private Limited
+  csy20: Shri Shankaracharya Technical Campus
 bots:
 - dependabot
 - renovate
