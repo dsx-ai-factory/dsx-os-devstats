@@ -45,6 +45,7 @@ login_overrides:
   rsd-darshan: University of Regina  # Darshan Poudel
   ld-singh: Qcells Australia  # Lovedeep Singh
   Dhirenderchoudhary: Corsair
+  sanjeevrg89: Google
 bots:
 - dependabot
 - renovate
