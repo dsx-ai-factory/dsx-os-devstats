@@ -9,6 +9,7 @@
 import argparse
 import functools
 import http.server
+import shutil
 import sys
 from pathlib import Path
 
@@ -32,6 +33,7 @@ def main():
     aggregate.main(["--raw", str(ROOT / "data/raw"), "--config", str(ROOT / "config/affiliations.yml"),
                     "--metrics", str(ROOT / "config/metrics.yml"),
                     "--out", str(ROOT / "site/data.json")])
+    shutil.copyfile(ROOT / "config/repos.yml", ROOT / "site/repos.yml")  # the page links to the repo list it was built from
     if args.no_serve:
         return 0
     handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(ROOT / "site"))

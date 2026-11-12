@@ -37,7 +37,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.DEVSTATS_GITHUB_TOKEN || github.token }}
           DEVSTATS_ARGS: ${{ inputs.args }}
         run: python devstats.py --no-serve $DEVSTATS_ARGS
-      - run: mkdir -p public && cp site/index.html site/data.json public/
+      - run: mkdir -p public && cp site/index.html site/data.json site/repos.yml public/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
