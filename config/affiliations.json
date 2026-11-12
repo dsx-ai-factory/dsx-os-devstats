@@ -34,7 +34,8 @@
     "ShwetaBarge": "NVIDIA",
     "SherinDaher-Runai": "NVIDIA",
     "EkinKarabulut": "NVIDIA",
-    "pthiara-svg": "NVIDIA"
+    "pthiara-svg": "NVIDIA",
+    "cdxvy30": "OtterScale"
   },
   "bots": [
     "dependabot",
