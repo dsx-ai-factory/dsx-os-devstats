@@ -110,9 +110,15 @@ def slim_commit(c):
 
 def fetch_user(login, token):
     """Profile company, public org memberships and emails the user commits with in other public repos."""
-    u, _ = get(f"{API}/users/{login}", token)
-    orgs, _ = get(f"{API}/users/{login}/orgs", token)
-    events, _ = get(f"{API}/users/{login}/events/public?per_page=100", token)
+    try:
+        u, _ = get(f"{API}/users/{login}", token)
+        orgs, _ = get(f"{API}/users/{login}/orgs", token)
+        events, _ = get(f"{API}/users/{login}/events/public?per_page=100", token)
+    except urllib.error.HTTPError as e:
+        if e.code != 404:
+            raise
+        print(f"  no profile for {login} (deleted account?)", file=sys.stderr)
+        return {"name": None, "company": None, "avatar_url": None, "orgs": [], "event_emails": []}
     names = {n.lower() for n in (login, u.get("name")) if n}
     emails = set()
     for ev in events:
