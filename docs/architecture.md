@@ -18,3 +18,8 @@ sortable, filterable contributor table with the basis for each affiliation. Defi
 
 "External" means a company not listed in `internal_companies`. People with no identified company are shown as
 "External contributors (no company identified)", separate from confirmed external companies.
+
+## Which repos are tracked
+
+All public repos in the `dsx-ai-factory` GitHub org are collected automatically. Repos outside the org are listed in
+`config/repos.json` under `extra_repos` (for example `NVIDIA/aicr`); the dashboard header links to that file.
