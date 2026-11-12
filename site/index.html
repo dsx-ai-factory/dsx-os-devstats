@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>DSX AI Factory DevStats</title>
 <style>
-  :root { --bg:#f6f7f9; --card:#fff; --fg:#1b1f24; --muted:#667085; --line:#e4e7ec; --nv:#76b900; --ext:#2563eb; --una:#d97706; --hover:#f2f4f7; }
+  :root { --bg:#f6f7f9; --card:#fff; --fg:#1b1f24; --muted:#667085; --line:#e4e7ec; --nv:#76b900; --ext:#2563eb; --una:#d97706; --t-pr:#7c3aed; --t-issue:#0d9488; --t-comment:#94a3b8; --hover:#f2f4f7; }
   @media (prefers-color-scheme: dark) {
-    :root { --bg:#0e1116; --card:#161b22; --fg:#e6edf3; --muted:#8b949e; --line:#30363d; --ext:#58a6ff; --una:#f0a030; --hover:#1f2630; }
+    :root { --bg:#0e1116; --card:#161b22; --fg:#e6edf3; --muted:#8b949e; --line:#30363d; --ext:#58a6ff; --una:#f0a030; --t-pr:#a78bfa; --t-issue:#2dd4bf; --t-comment:#64748b; --hover:#1f2630; }
   }
   * { box-sizing: border-box; }
   body { margin:0; font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--fg); }
@@ -23,7 +23,7 @@
   table { width:100%; border-collapse:collapse; font-size:13px; } th,td { padding:6px 8px; border-bottom:1px solid var(--line); text-align:left; vertical-align:middle; }
   th { color:var(--muted); font-weight:600; cursor:pointer; user-select:none; white-space:nowrap; } td.n,th.n { text-align:right; font-variant-numeric:tabular-nums; }
   tr.co { cursor:pointer; } tr.co:hover { background:var(--hover); } tr.sub-row td { background:var(--hover); padding-left:28px; }
-  .caret { display:inline-block; width:14px; color:var(--muted); } .barcell { width:30%; } .bar { height:12px; border-radius:3px; min-width:2px; }
+  .caret { display:inline-block; width:14px; color:var(--muted); } .barcell { width:30%; } .bar { height:12px; border-radius:3px; min-width:2px; } .stack { display:flex; height:14px; border-radius:3px; overflow:hidden; } .stack i { display:block; height:100%; }
   .tag { font-size:11px; padding:1px 7px; border-radius:99px; border:1px solid var(--line); white-space:nowrap; }
   .tag.ext { background:transparent; color:var(--ext); border-color:var(--ext); } .tag.nv { background:transparent; color:var(--nv); border-color:var(--nv); }
   .tag.una { background:transparent; color:var(--una); border-color:var(--una); }
@@ -67,7 +67,7 @@
   <div class="card"><h2>Contributing companies</h2>
     <div class="controls"><label><input type="checkbox" id="conv"> Include NVIDIA</label></div>
     <p class="lede" id="coLede"></p>
-    <div class="legend"><span><i class="nv"></i>NVIDIA</span><span><i class="ext"></i>External company</span><span><i class="una"></i>External contributors (no company identified)</span></div>
+    <div class="legend"><span><i style="background:var(--t-pr)"></i>PRs</span><span><i style="background:var(--t-issue)"></i>Issues</span><span><i style="background:var(--t-comment)"></i>Comments</span><span style="margin-left:16px"><i class="nv"></i>NVIDIA</span><span><i class="ext"></i>External company</span><span><i class="una"></i>External contributors (no company identified)</span></div>
     <table id="companies"></table></div>
 
   <div class="card"><h2>Who contributes most, by month</h2>
@@ -217,7 +217,7 @@ fetch("data.json").then(r => r.json()).then(d => {
         ${p.login ? `<a href="https://github.com/${esc(p.login)}">${esc(p.name || p.login)}</a> <span class="sub">@${esc(p.login)}</span>` : esc(p.name)}</td>
         <td class="barcell"><span class="sub">${esc(BASIS[p.source] || p.source)}</span></td><td class="n">${p.prs}</td><td class="n">${p.issues}</td><td class="n">${cm(p)}</td><td class="n">${p.commits}</td></tr>`).join("") : "";
       return `<tr class="co" data-co="${esc(c.company)}"><td><span class="caret">${open.has(c.company) ? "▾" : "▸"}</span><span class="tag ${kind(c.company)}">${esc(label(c.company))}</span></td>
-        <td class="n">${c.people}</td><td class="barcell"><div class="bar" style="width:${100 * c.contributions / maxExt}%;background:${color(kind(c.company))}"></div></td>
+        <td class="n">${c.people}</td><td class="barcell"><div class="stack" style="width:${100 * c.contributions / maxExt}%">${[["PRs", c.prs, "pr", 1], ["Issues", c.issues, "issue", 2], ["Comments", cm(c), "comment", 3]].map(([n, v, t]) => v ? `<i title="${n}: ${v}" style="flex:${v};background:var(--t-${t})"></i>` : "").join("")}</div></td>
         <td class="n">${c.prs}</td><td class="n">${c.issues}</td><td class="n">${cm(c)}</td><td class="n">${c.commits}</td></tr>${kids}`;
     }).join("");
     document.getElementById("companies").innerHTML = `<thead><tr><th>Company</th><th class="n">Contributors</th><th>Contributions</th><th class="n">PRs</th><th class="n">Issues</th><th class="n">Comments</th><th class="n" title="Shown for reference; not part of contributions">Commits</th></tr></thead><tbody>${rows || '<tr><td colspan="7" class="sub">No contributors in this window.</td></tr>'}</tbody>`;
