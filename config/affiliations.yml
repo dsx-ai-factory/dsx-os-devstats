@@ -49,6 +49,7 @@ login_overrides:
   IngmarVG-IB: Infoblox
   JaydipGabani: Microsoft
   chris320211: Cornell University
+  electrocucaracha: Walmart
 bots:
 - dependabot
 - renovate
