@@ -49,7 +49,7 @@ def load_repos(path=ENV_FILE.parent / "config" / "repos.yml"):
 
 
 def get(url, token, retries=4):
-    headers = {"Accept": "application/vnd.github+json", "User-Agent": "dsx-ai-factory-devstats"}
+    headers = {"Accept": "application/vnd.github+json", "User-Agent": "dsx-os-devstats"}
     if token:
         headers["Authorization"] = f"Bearer {token}"
     for attempt in range(retries):
