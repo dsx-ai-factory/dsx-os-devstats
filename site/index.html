@@ -131,7 +131,7 @@ fetch("data.json").then(r => r.json()).then(d => {
   };
   const fromEl = document.getElementById("from"), toEl = document.getElementById("to"), errEl = document.getElementById("winerr");
   fromEl.min = toEl.min = firstDay; fromEl.max = toEl.max = lastDay;
-  const PRESETS = [["All time", firstDay, lastDay], ["Last 30 days", addDays(lastDay, -29), lastDay], ["Last 90 days", addDays(lastDay, -89), lastDay], ["Last 12 months", addDays(lastDay, -364), lastDay]];
+  const PRESETS = [["All time", firstDay, lastDay], ["Last 24 hours", addDays(lastDay, -1), lastDay, "Activity is recorded by calendar day (UTC), so this covers yesterday and today so far"], ["Last 7 days", addDays(lastDay, -6), lastDay], ["Last 30 days", addDays(lastDay, -29), lastDay], ["Last 90 days", addDays(lastDay, -89), lastDay], ["Last 12 months", addDays(lastDay, -364), lastDay]];
   const setWindow = (from, to) => {
     if (!valid(from) || !valid(to)) { errEl.textContent = "Enter both dates."; return; }
     if (from > to) { errEl.textContent = "Start date must be on or before the end date."; return; }
@@ -243,7 +243,7 @@ fetch("data.json").then(r => r.json()).then(d => {
     document.getElementById("winlabel").textContent = `Contributions from ${win.from} to ${win.to} (${days} day${days === 1 ? "" : "s"})`;
     document.getElementById("winnote").textContent = `Everything below is recalculated for this window. Data covers activity since ${firstDay}; the earliest date you can pick is ${firstDay}.`;
     const pr = document.getElementById("presets"); pr.innerHTML = "";
-    PRESETS.forEach(([name, f, t]) => { const b = document.createElement("button"); b.textContent = name; b.className = f === win.from && t === win.to ? "on" : ""; b.onclick = () => setWindow(f, t); pr.appendChild(b); });
+    PRESETS.forEach(([name, f, t, tip]) => { const b = document.createElement("button"); b.textContent = name; if (tip) b.title = tip; b.className = f === win.from && t === win.to ? "on" : ""; b.onclick = () => setWindow(f, t); pr.appendChild(b); });
 
     const bar = document.getElementById("repobar"), rp = repoSel && d.repos[selIdx()];
     bar.hidden = !rp;
