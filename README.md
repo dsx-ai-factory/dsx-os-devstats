@@ -1,5 +1,7 @@
 # dsx-ai-factory-devstats
 
+**[View the live dashboard →](https://miniature-adventure-vo6jjjn.pages.github.io/)** (refreshed nightly at midnight Pacific)
+
 A [CNCF DevStats](https://devstats.cncf.io/)-style dashboard for [github.com/dsx-ai-factory](https://github.com/dsx-ai-factory):
 who contributes across all public repos, and which **companies** drive that activity. NVIDIA is shown separately from
 external companies so growth in external contribution is easy to see.
