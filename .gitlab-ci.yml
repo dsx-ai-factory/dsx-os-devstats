@@ -1,0 +1,20 @@
+# Scheduled refresh: collect -> aggregate -> publish static site on GitLab Pages.
+# Requires CI/CD variable GITHUB_TOKEN (masked): a token SSO-authorized for the dsx-ai-factory org.
+# Create a pipeline schedule (e.g. daily) so the dashboard stays current.
+image: python:3.12-slim
+
+test:
+  stage: test
+  script: python -m unittest discover -s tests -v
+
+pages:
+  stage: deploy
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+    - if: $CI_PIPELINE_SOURCE == "web"
+  script:
+    - python collector/collect.py
+    - python collector/aggregate.py
+    - mkdir -p public && cp site/index.html site/data.json public/
+  artifacts:
+    paths: [public]

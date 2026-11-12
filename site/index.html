@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DSX AI Factory DevStats</title>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --fg:#1b1f24; --muted:#667085; --line:#e4e7ec; --nv:#76b900; --ext:#2563eb; --unk:#98a2b3; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#0e1116; --card:#161b22; --fg:#e6edf3; --muted:#8b949e; --line:#30363d; --ext:#58a6ff; --unk:#6e7681; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--fg); }
+  header { padding:20px 24px 4px; } h1 { margin:0; font-size:22px; } .sub { color:var(--muted); font-size:13px; }
+  main { padding:12px 24px 40px; max-width:1200px; margin:0 auto; }
+  .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin:12px 0; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px 16px; }
+  .kpi b { display:block; font-size:26px; } .kpi span { color:var(--muted); font-size:12px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(460px,1fr)); gap:12px; }
+  @media (max-width:560px){ .grid { grid-template-columns:1fr; } main{padding:12px 16px 40px;} }
+  h2 { font-size:15px; margin:0 0 10px; }
+  .bar { display:grid; grid-template-columns:140px 1fr 70px; align-items:center; gap:8px; margin:5px 0; font-size:13px; }
+  .bar .name { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .bar .track { background:var(--line); border-radius:4px; height:14px; overflow:hidden; }
+  .bar .fill { height:100%; } .bar .val { text-align:right; color:var(--muted); font-variant-numeric:tabular-nums; }
+  .nv { background:var(--nv); } .ext { background:var(--ext); } .unk { background:var(--unk); }
+  .legend { display:flex; gap:14px; font-size:12px; color:var(--muted); margin-bottom:8px; flex-wrap:wrap; }
+  .legend i { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:5px; }
+  table { width:100%; border-collapse:collapse; font-size:13px; } th,td { padding:6px 8px; border-bottom:1px solid var(--line); text-align:left; }
+  th { color:var(--muted); font-weight:600; cursor:pointer; user-select:none; white-space:nowrap; } td.n,th.n { text-align:right; font-variant-numeric:tabular-nums; }
+  .tag { font-size:11px; padding:1px 7px; border-radius:99px; border:1px solid var(--line); color:var(--muted); }
+  .tag.ext { background:transparent; color:var(--ext); border-color:var(--ext); } .tag.nv { background:transparent; color:var(--nv); border-color:var(--nv); }
+  .controls { display:flex; gap:12px; align-items:center; margin-bottom:8px; flex-wrap:wrap; } input[type=search] { padding:5px 8px; border:1px solid var(--line); border-radius:6px; background:var(--card); color:var(--fg); }
+  .wide { grid-column:1/-1; overflow-x:auto; } a { color:var(--ext); text-decoration:none; }
+  svg text { fill:var(--muted); font-size:10px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>DSX AI Factory DevStats</h1>
+  <div class="sub">Contributors across all public repos in <a href="https://github.com/dsx-ai-factory">github.com/dsx-ai-factory</a> · <span id="gen"></span></div>
+</header>
+<main>
+  <div class="kpis" id="kpis"></div>
+  <div class="legend"><span><i class="nv"></i>NVIDIA</span><span><i class="ext"></i>External company</span><span><i class="unk"></i>Unaffiliated / unknown</span></div>
+  <div class="grid">
+    <div class="card"><h2>Top companies by contributions (commits + PRs)</h2><div id="companies"></div></div>
+    <div class="card"><h2>Monthly activity by company type</h2><div id="trend"></div></div>
+    <div class="card wide"><h2>Contributors</h2>
+      <div class="controls"><input type="search" id="q" placeholder="Filter by name, login, company"><label><input type="checkbox" id="extonly"> External only</label></div>
+      <table id="people"></table></div>
+    <div class="card wide"><h2>Repositories</h2><table id="repos"></table></div>
+  </div>
+</main>
+<script>
+const UNKNOWN = "Unaffiliated / Unknown";
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const cls = o => o.company === UNKNOWN ? "unk" : (o.internal ?? !o.external) ? "nv" : "ext";
+const score = o => o.commits + o.prs;
+
+fetch("data.json").then(r => r.json()).then(d => {
+  document.getElementById("gen").textContent = "data as of " + d.generated.slice(0, 10);
+  const t = d.totals;
+  const extShare = t.contributors ? Math.round(100 * t.external_contributors / t.contributors) : 0;
+  document.getElementById("kpis").innerHTML = [
+    [t.repos, "repositories"], [t.contributors, "contributors"], [t.external_contributors, "external contributors"],
+    [extShare + "%", "external share"], [t.external_companies, "external companies"],
+  ].map(([v, l]) => `<div class="card kpi"><b>${v}</b><span>${l}</span></div>`).join("");
+
+  const cos = d.companies.slice(0, 15), max = Math.max(1, ...cos.map(score));
+  document.getElementById("companies").innerHTML = cos.map(c =>
+    `<div class="bar"><span class="name" title="${esc(c.company)}">${esc(c.company)}</span>
+     <span class="track"><span class="fill ${cls(c)}" style="display:block;width:${100*score(c)/max}%"></span></span>
+     <span class="val">${score(c)}</span></div>`).join("");
+
+  // monthly stacked bars: NVIDIA / external / unknown
+  const kind = {}; d.companies.forEach(c => kind[c.company] = cls(c));
+  const months = {};
+  for (const [co, m] of Object.entries(d.monthly)) for (const [mo, v] of Object.entries(m)) {
+    (months[mo] ??= {nv:0, ext:0, unk:0})[kind[co]] += v.commits + v.prs;
+  }
+  const keys = Object.keys(months).sort().slice(-18), H = 160, W = 520, bw = W / Math.max(keys.length, 1);
+  const top = Math.max(1, ...keys.map(k => months[k].nv + months[k].ext + months[k].unk));
+  let svg = `<svg viewBox="0 0 ${W} ${H + 18}" width="100%">`;
+  keys.forEach((k, i) => {
+    let y = H;
+    for (const [c, col] of [["nv","var(--nv)"],["ext","var(--ext)"],["unk","var(--unk)"]]) {
+      const h = H * months[k][c] / top; y -= h;
+      svg += `<rect x="${i*bw+2}" y="${y}" width="${bw-4}" height="${h}" fill="${col}"><title>${k} ${c}: ${months[k][c]}</title></rect>`;
+    }
+    if (keys.length <= 12 || i % 2 === 0) svg += `<text x="${i*bw+bw/2}" y="${H+12}" text-anchor="middle">${k.slice(2)}</text>`;
+  });
+  document.getElementById("trend").innerHTML = svg + "</svg>";
+
+  const table = (id, cols, rows) => {
+    const el = document.getElementById(id); let sortKey = null, desc = true;
+    const draw = () => {
+      const r = sortKey ? [...rows()].sort((a, b) => (desc ? -1 : 1) * ((a[sortKey] > b[sortKey]) - (a[sortKey] < b[sortKey]))) : rows();
+      el.innerHTML = "<thead><tr>" + cols.map(c => `<th class="${c.n ? "n" : ""}" data-k="${c.k}">${c.h}</th>`).join("") + "</tr></thead><tbody>" +
+        r.map(x => "<tr>" + cols.map(c => `<td class="${c.n ? "n" : ""}">${c.f ? c.f(x) : esc(x[c.k])}</td>`).join("") + "</tr>").join("") + "</tbody>";
+      el.querySelectorAll("th").forEach(th => th.onclick = () => { const k = th.dataset.k; desc = sortKey === k ? !desc : true; sortKey = k; draw(); });
+    };
+    draw(); return draw;
+  };
+  const q = document.getElementById("q"), ex = document.getElementById("extonly");
+  const people = d.contributors.map(c => ({...c, total: score(c), nrepos: c.repos.length}));
+  const redraw = table("people", [
+    {k:"login", h:"Contributor", f:c => c.login ? `<a href="https://github.com/${esc(c.login)}">${esc(c.name || c.login)}</a> <span class="sub">@${esc(c.login)}</span>` : esc(c.name)},
+    {k:"company", h:"Company", f:c => `<span class="tag ${cls(c)}">${esc(c.company)}</span>`},
+    {k:"commits", h:"Commits", n:1}, {k:"prs", h:"PRs", n:1}, {k:"merged_prs", h:"Merged", n:1}, {k:"nrepos", h:"Repos", n:1},
+    {k:"last", h:"Last active", f:c => esc((c.last || "").slice(0, 10))},
+  ], () => people.filter(c => (!ex.checked || c.external) && (c.company + c.login + c.name).toLowerCase().includes(q.value.toLowerCase())).slice(0, 200));
+  q.oninput = ex.onchange = redraw;
+
+  table("repos", [
+    {k:"name", h:"Repository", f:r => `<a href="${esc(r.url)}">${esc(r.name)}</a>`},
+    {k:"stars", h:"Stars", n:1}, {k:"contributors", h:"Contributors", n:1},
+    {k:"external_contributors", h:"External", n:1}, {k:"companies", h:"Companies", n:1},
+  ], () => d.repos);
+}).catch(e => document.body.insertAdjacentHTML("beforeend", `<p style="padding:24px">Could not load data.json: ${esc(e)}</p>`));
+</script>
+</body>
+</html>

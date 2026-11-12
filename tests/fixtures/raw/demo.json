@@ -1,0 +1,9 @@
+{"commits":[
+ {"sha":"1","login":"nvdev","name":"NV Dev","email":"nvdev@nvidia.com","date":"2026-10-02T00:00:00Z"},
+ {"sha":"2","login":"suse-dev","name":"Suse Dev","email":"x@suse.com","date":"2026-10-05T00:00:00Z"},
+ {"sha":"3","login":"profile-dev","name":"P Dev","email":"1+p@users.noreply.github.com","date":"2026-11-05T00:00:00Z"},
+ {"sha":"4","login":"nobody","name":"No Body","email":"n@example.org","date":"2026-11-06T00:00:00Z"},
+ {"sha":"5","login":"dependabot[bot]","name":"dependabot[bot]","email":"b@x.com","date":"2026-11-06T00:00:00Z"}],
+ "prs":[
+ {"number":1,"login":"suse-dev","created_at":"2026-10-06T00:00:00Z","merged_at":"2026-10-07T00:00:00Z","state":"closed","author_association":"CONTRIBUTOR"},
+ {"number":2,"login":"renovate[bot]","created_at":"2026-10-06T00:00:00Z","merged_at":null,"state":"open","author_association":"NONE"}]}
