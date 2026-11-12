@@ -108,7 +108,7 @@ def slim_pr(p):
     }
 
 
-def main():
+def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--org", default="dsx-ai-factory")
     ap.add_argument("--out", default="data/raw")
@@ -116,7 +116,7 @@ def main():
     ap.add_argument("--repos", nargs="*", help="limit to these repo names")
     ap.add_argument("--max-pages", type=int, help="cap pages per endpoint (smoke tests)")
     ap.add_argument("--skip-users", action="store_true", help="do not fetch profile company fields")
-    args = ap.parse_args()
+    args = ap.parse_args(argv)
 
     token = os.environ.get("GITHUB_TOKEN")
     if not token:

@@ -156,12 +156,12 @@ def aggregate(raw_dir, cfg):
             "monthly": {k: dict(sorted(v.items())) for k, v in monthly.items()}}
 
 
-def main():
+def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--raw", default="data/raw")
     ap.add_argument("--config", default="config/affiliations.json")
     ap.add_argument("--out", default="site/data.json")
-    a = ap.parse_args()
+    a = ap.parse_args(argv)
     out = aggregate(a.raw, load_cfg(a.config))
     Path(a.out).write_text(json.dumps(out))
     t = out["totals"]

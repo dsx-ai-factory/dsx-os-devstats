@@ -13,8 +13,7 @@ pages:
     - if: $CI_PIPELINE_SOURCE == "schedule"
     - if: $CI_PIPELINE_SOURCE == "web"
   script:
-    - python collector/collect.py
-    - python collector/aggregate.py
+    - python devstats.py --no-serve
     - mkdir -p public && cp site/index.html site/data.json public/
   artifacts:
     paths: [public]
