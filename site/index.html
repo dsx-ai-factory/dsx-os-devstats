@@ -23,7 +23,7 @@
   table { width:100%; border-collapse:collapse; font-size:13px; } th,td { padding:6px 8px; border-bottom:1px solid var(--line); text-align:left; vertical-align:middle; }
   th { color:var(--muted); font-weight:600; cursor:pointer; user-select:none; white-space:nowrap; } td.n,th.n { text-align:right; font-variant-numeric:tabular-nums; }
   tr.co { cursor:pointer; } tr.co:hover { background:var(--hover); } tr.sub-row td { background:var(--hover); padding-left:28px; }
-  .caret { display:inline-block; width:14px; color:var(--muted); } .barcell { width:30%; } .bar { height:12px; border-radius:3px; min-width:2px; } .dot { display:inline-block; width:10px; height:10px; border-radius:2px; }
+  .caret { display:inline-block; width:14px; color:var(--muted); } .barcell { width:30%; } .bar { height:12px; border-radius:3px; min-width:2px; } .dot { display:inline-block; width:10px; height:10px; border-radius:2px; } .ctl { display:inline-block; min-width:44px; font-size:12px; color:var(--muted); font-weight:600; text-transform:uppercase; }
   .stack { display:flex; height:14px; border-radius:3px; overflow:hidden; } .stack i { display:block; height:100%; }
   .tag { font-size:11px; padding:1px 7px; border-radius:99px; border:1px solid var(--line); white-space:nowrap; }
   .tag.ext { background:transparent; color:var(--ext); border-color:var(--ext); } .tag.nv { background:transparent; color:var(--nv); border-color:var(--nv); }
@@ -64,7 +64,7 @@
   <div class="kpis" id="kpis"></div>
 
   <div class="card"><h2>Growth in contributions</h2>
-    <p class="lede">Running total of contributions over the selected dates. Tick the types to include.</p>
+    <p class="lede">Running total of contributions over the selected dates. Choose which kinds of contribution to count, and whose.</p>
     <div class="controls" id="gtypes"></div>
     <div class="controls" id="gsers"></div>
     <div class="legend" id="glegend"></div>
@@ -181,11 +181,11 @@ fetch("data.json").then(r => r.json()).then(d => {
   const GTYPES = [["pr", "PRs", 1], ["issue", "Issues", 2], ["pr_comment", "PR comments", 3], ["issue_comment", "Issue comments", 4]];
   const gOn = new Set(GTYPES.map(t => t[0]).filter(k => counted.has(k)));
   const gbox = document.getElementById("gtypes");
-  gbox.innerHTML = GTYPES.map(([k, n]) => `<label><input type="checkbox" data-k="${k}"${gOn.has(k) ? " checked" : ""}> ${n}</label>`).join("");
+  gbox.innerHTML = '<b class="ctl">Count</b>' + GTYPES.map(([k, n]) => `<label><input type="checkbox" data-k="${k}"${gOn.has(k) ? " checked" : ""}> ${n}</label>`).join("");
   gbox.querySelectorAll("input").forEach(i => i.onchange = () => { i.checked ? gOn.add(i.dataset.k) : gOn.delete(i.dataset.k); render(); });
   const GSER = [["nv", "NVIDIA"], ["ext", "External companies"], ["una", "External (no company identified)"]], gS = new Set(GSER.map(x => x[0]));
   const gsBox = document.getElementById("gsers");
-  gsBox.innerHTML = GSER.map(([c, n]) => `<label><input type="checkbox" data-c="${c}" checked> <i class="dot" style="background:${color(c)}"></i>${n}</label>`).join("");
+  gsBox.innerHTML = '<b class="ctl">From</b>' + GSER.map(([c, n]) => `<label><input type="checkbox" data-c="${c}" checked> <i class="dot" style="background:${color(c)}"></i> ${n}</label>`).join("");
   gsBox.querySelectorAll("input").forEach(i => i.onchange = () => { i.checked ? gS.add(i.dataset.c) : gS.delete(i.dataset.c); render(); });
   const growth = () => {
     const sel = GTYPES.filter(t => gOn.has(t[0])).map(t => t[2]), sIdx = repoSel ? selIdx() : -1, span = daysBetween(win.from, win.to);
@@ -201,7 +201,7 @@ fetch("data.json").then(r => r.json()).then(d => {
     const cum = { nv: 0, ext: 0, una: 0 }, pts = [{ day: win.from, nv: 0, ext: 0, una: 0, all: 0 }];
     for (const k of keys) { const b = by.get(k); for (const c in cum) cum[c] += b[c]; pts.push({ day: k < win.from ? win.from : k, ...cum, all: GSER.reduce((a, [c]) => a + (gS.has(c) ? cum[c] : 0), 0) }); }
     pts.push({ ...pts[pts.length - 1], day: win.to });
-    document.getElementById("glegend").innerHTML = SER.map(([c, n]) => `<span><i style="background:${c === "all" ? "var(--fg)" : color(c)}"></i>${n}</span>`).join("");
+    document.getElementById("glegend").innerHTML = SER.some(x => x[0] === "all") ? '<span><i style="background:var(--fg)"></i>Dashed line: total of the groups ticked above</span>' : "";
     const el = document.getElementById("growth");
     if (!sel.length || !gS.size || pts[pts.length - 1].all === 0) { el.innerHTML = '<p class="sub">No contributions of the selected types in this window.</p>'; return; }
     const W = 1000, H = 240, L = 44, B = 22, T = 8, R = 8, top = pts[pts.length - 1].all, start = addDays(keys[0] < win.from ? win.from : keys[0], -1), t0 = Date.parse(start < win.from ? win.from : start), t1 = Math.max(Date.parse(win.to), t0 + 864e5);
