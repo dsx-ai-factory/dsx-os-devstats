@@ -55,6 +55,7 @@ login_overrides:
   rdarbha: NVIDIA
   katepallewarprathmesh-sketch: Madul Tech Software Private Limited
   csy20: Shri Shankaracharya Technical Campus
+  sowsan: NVIDIA
 bots:
 - dependabot
 - renovate
