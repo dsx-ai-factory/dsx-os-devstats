@@ -48,6 +48,7 @@ login_overrides:
   sanjeevrg89: Google
   IngmarVG-IB: Infoblox
   JaydipGabani: Microsoft
+  chris320211: Cornell University
 bots:
 - dependabot
 - renovate
