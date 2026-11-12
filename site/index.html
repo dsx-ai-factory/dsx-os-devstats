@@ -198,11 +198,11 @@ fetch("data.json").then(r => r.json()).then(d => {
     document.getElementById("glegend").innerHTML = SER.map(([c, n]) => `<span><i style="background:${c === "all" ? "var(--fg)" : color(c)}"></i>${n}</span>`).join("");
     const el = document.getElementById("growth");
     if (!sel.length || pts[pts.length - 1].all === 0) { el.innerHTML = '<p class="sub">No contributions of the selected types in this window.</p>'; return; }
-    const W = 1000, H = 240, L = 44, B = 22, T = 8, R = 8, top = pts[pts.length - 1].all, t0 = Date.parse(win.from), t1 = Math.max(Date.parse(win.to), t0 + 864e5);
+    const W = 1000, H = 240, L = 44, B = 22, T = 8, R = 8, top = pts[pts.length - 1].all, start = addDays(keys[0] < win.from ? win.from : keys[0], -1), t0 = Date.parse(start < win.from ? win.from : start), t1 = Math.max(Date.parse(win.to), t0 + 864e5);
     const X = day => L + (W - L - R) * (Date.parse(day) - t0) / (t1 - t0), Y = v => T + (H - T - B) * (1 - v / top);
     let svg = `<svg viewBox="0 0 ${W} ${H}" width="100%" style="max-height:300px">`;
     for (let i = 0; i <= 4; i++) { const v = Math.round(top * i / 4), y = Y(v); svg += `<line x1="${L}" x2="${W - R}" y1="${y}" y2="${y}" stroke="var(--line)"/><text x="${L - 6}" y="${y + 4}" text-anchor="end">${v}</text>`; }
-    [[win.from, "start"], [addDays(win.from, Math.floor((span - 1) / 2)), "middle"], [win.to, "end"]].forEach(([day, a]) => svg += `<text x="${X(day)}" y="${H - 5}" text-anchor="${a}">${day}</text>`);
+    [[addDays(start, 0) < win.from ? win.from : start, "start"], [new Date((t0 + t1) / 2).toISOString().slice(0, 10), "middle"], [win.to, "end"]].forEach(([day, a]) => svg += `<text x="${X(day)}" y="${H - 5}" text-anchor="${a}">${day}</text>`);
     for (const [c, n] of SER) {
       const line = pts.map((p, i) => `${i ? "L" : "M"}${X(p.day).toFixed(1)},${Y(p[c]).toFixed(1)}`).join(" ");
       svg += `<path d="${line}" fill="none" stroke="${c === "all" ? "var(--fg)" : color(c)}" stroke-width="${c === "all" ? 2.5 : 2}" ${c === "all" ? 'stroke-dasharray="6 3"' : ""}><title>${n}: ${pts[pts.length - 1][c]}</title></path>`;
@@ -253,14 +253,13 @@ fetch("data.json").then(r => r.json()).then(d => {
     const ext = R.companies.filter(c => incNv || !c.internal).sort((a, b) => (a.company === UNKNOWN) - (b.company === UNKNOWN) || b.contributions - a.contributions);
     const maxExt = Math.max(1, ...ext.map(c => c.contributions)), cm = p => p.pr_comments + p.issue_comments;
     const rows = ext.map(c => {
-      const kids = open.has(c.company) ? ppl.filter(p => p.company === c.company).sort((a, b) => b.contributions - a.contributions).map(p => `<tr class="sub-row"><td colspan="2">
-        ${p.login ? `<a href="https://github.com/${esc(p.login)}">${esc(p.name || p.login)}</a> <span class="sub">@${esc(p.login)}</span>` : esc(p.name)}</td>
-        <td class="barcell"><span class="sub">${esc(BASIS[p.source] || p.source)}</span></td><td class="n">${p.prs}</td><td class="n">${p.issues}</td><td class="n">${cm(p)}</td><td class="n">${p.commits}</td></tr>`).join("") : "";
+      const kids = open.has(c.company) ? ppl.filter(p => p.company === c.company).sort((a, b) => b.contributions - a.contributions).map(p => `<tr class="sub-row"><td>
+        ${p.login ? `<a href="https://github.com/${esc(p.login)}">${esc(p.name || p.login)}</a> <span class="sub">@${esc(p.login)}</span>` : esc(p.name)}</td><td></td>
+        <td class="barcell"><span class="sub">${p.contributions} · ${p.prs} PRs, ${p.issues} issues, ${cm(p)} comments · ${esc(BASIS[p.source] || p.source)}</span></td></tr>`).join("") : "";
       return `<tr class="co" data-co="${esc(c.company)}"><td><span class="caret">${open.has(c.company) ? "▾" : "▸"}</span><span class="tag ${kind(c.company)}">${esc(label(c.company))}</span></td>
-        <td class="n">${c.people}</td><td class="barcell"><div class="stack" style="width:${100 * c.contributions / maxExt}%">${[["PRs", c.prs, "pr", 1], ["Issues", c.issues, "issue", 2], ["Comments", cm(c), "comment", 3]].map(([n, v, t]) => v ? `<i title="${n}: ${v}" style="flex:${v};background:var(--t-${t})"></i>` : "").join("")}</div></td>
-        <td class="n">${c.prs}</td><td class="n">${c.issues}</td><td class="n">${cm(c)}</td><td class="n">${c.commits}</td></tr>${kids}`;
+        <td class="n">${c.people}</td><td class="barcell"><div style="display:flex;align-items:center;gap:8px"><div class="stack" style="width:${100 * c.contributions / maxExt}%">${[["PRs", c.prs, "pr"], ["Issues", c.issues, "issue"], ["Comments", cm(c), "comment"]].map(([n, v, t]) => v ? `<i title="${n}: ${v}" style="flex:${v};background:var(--t-${t})"></i>` : "").join("")}</div><b>${c.contributions}</b></div></td></tr>${kids}`;
     }).join("");
-    document.getElementById("companies").innerHTML = `<thead><tr><th>Company</th><th class="n">Contributors</th><th>Contributions</th><th class="n">PRs</th><th class="n">Issues</th><th class="n">Comments</th><th class="n" title="Shown for reference; not part of contributions">Commits</th></tr></thead><tbody>${rows || '<tr><td colspan="7" class="sub">No contributors in this window.</td></tr>'}</tbody>`;
+    document.getElementById("companies").innerHTML = `<thead><tr><th>Company</th><th class="n">Contributors</th><th>Contributions</th></tr></thead><tbody>${rows || '<tr><td colspan="3" class="sub">No contributors in this window.</td></tr>'}</tbody>`;
     document.querySelectorAll("#companies tr.co").forEach(tr => tr.onclick = () => { const c = tr.dataset.co; open.has(c) ? open.delete(c) : open.add(c); render(); });
 
     // heatmap
