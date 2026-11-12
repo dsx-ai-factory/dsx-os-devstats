@@ -204,7 +204,7 @@ fetch("data.json").then(r => r.json()).then(d => {
     document.getElementById("glegend").innerHTML = "";
     const el = document.getElementById("growth");
     if (!sel.length || !gS.size || pts[pts.length - 1].all === 0) { el.innerHTML = '<p class="sub">No contributions of the selected types in this window.</p>'; return; }
-    const W = 1000, H = 240, L = 44, B = 22, T = 12, R = 230, top = pts[pts.length - 1].all, start = addDays(keys[0] < win.from ? win.from : keys[0], -1), t0 = Date.parse(start < win.from ? win.from : start), t1 = Math.max(Date.parse(win.to), t0 + 864e5);
+    const W = 1000, H = 240, L = 44, B = 22, T = 12, R = 270, top = pts[pts.length - 1].all, start = addDays(keys[0] < win.from ? win.from : keys[0], -1), t0 = Date.parse(start < win.from ? win.from : start), t1 = Math.max(Date.parse(win.to), t0 + 864e5);
     const X = day => L + (W - L - R) * (Date.parse(day) - t0) / (t1 - t0), Y = v => T + (H - T - B) * (1 - v / top);
     let svg = `<svg viewBox="0 0 ${W} ${H}" width="100%" style="max-height:300px">`;
     for (let i = 0; i <= 4; i++) { const v = Math.round(top * i / 4), y = Y(v); svg += `<line x1="${L}" x2="${W - R}" y1="${y}" y2="${y}" stroke="var(--line)"/><text x="${L - 6}" y="${y + 4}" text-anchor="end">${v}</text>`; }
@@ -239,10 +239,12 @@ fetch("data.json").then(r => r.json()).then(d => {
     const ppl = R.people, nv = ppl.filter(c => kind(c.company) === "nv").length, named = ppl.filter(c => kind(c.company) === "ext").length, una = ppl.filter(c => kind(c.company) === "una").length;
     const extCos = R.companies.filter(c => !c.internal && c.company !== UNKNOWN).length, pct = n => ppl.length ? Math.round(100 * n / ppl.length) + "%" : "0%";
     document.getElementById("kpis").innerHTML = [
-      [repoSel ? 1 : d.repos.length, repoSel ? "repository" : "repositories", repoSel || ""], [ppl.length, "contributors", nv + " NVIDIA"],
+      [repoSel ? 1 : d.repos.length, repoSel ? "repository" : "repositories", repoSel || ""],
+      [ppl.reduce((a, p) => a + p.contributions, 0).toLocaleString(), "contributions", "as defined below"],
+      [ppl.length, "contributors", nv + " NVIDIA"],
       [named + una, "external contributors", named + " with a company · " + una + " no company identified"],
-      [extCos, "external companies", ""], [pct(named + una), "external share", "of all contributors"],
-      [pct(ppl.length - una), "company identified", "for contributors overall"],
+      [extCos, "external companies", pct(ppl.length - una) + " affiliated · " + pct(una) + " unaffiliated"],
+      [pct(named + una), "external share", "of all contributors"],
     ].map(([v, l, sub]) => `<div class="card kpi"><b>${v}</b><em>${l}</em>${sub ? `<span>${sub}</span>` : ""}</div>`).join("");
 
     // repositories
