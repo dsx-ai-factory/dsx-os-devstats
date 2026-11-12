@@ -6,6 +6,7 @@ internal_companies:
 email_domains:
   nvidia.com: NVIDIA
   run.ai: NVIDIA
+  cornell.edu: Cornell University
   suse.com: SUSE
   redhat.com: Red Hat
   google.com: Google
@@ -39,6 +40,7 @@ login_overrides:
   firmus-gmariyala: Firmus  # Gopi Kishan Mariyala
   njtran: NVIDIA  # Nick Tran
   sylvesterkaczmarek: Imperial College London  # Sylvester Kaczmarek
+  Jont828: Cornell University  # Jonathan Tong
 bots:
 - dependabot
 - renovate
