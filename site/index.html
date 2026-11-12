@@ -11,7 +11,7 @@
   }
   * { box-sizing: border-box; }
   body { margin:0; font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--fg); }
-  header { padding:20px 24px 4px; } h1 { margin:0; font-size:22px; } .sub { color:var(--muted); font-size:12px; }
+  header { padding:20px 24px 4px; } h1 { margin:0; font-size:22px; } .sub { color:var(--muted); font-size:12px; } .gh { font-size:13px; font-weight:400; margin-left:12px; }
   main { padding:12px 24px 40px; max-width:1200px; margin:0 auto; }
   .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin:12px 0; }
   .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px 16px; margin-bottom:12px; overflow-x:auto; }
@@ -45,7 +45,7 @@
 </head>
 <body>
 <header>
-  <h1>DSX AI Factory DevStats</h1>
+  <h1>DSX AI Factory DevStats <a class="gh" href="https://github.com/dsx-ai-factory">View on GitHub →</a></h1>
   <div class="sub">Contributors across all public repos in <a href="https://github.com/dsx-ai-factory">github.com/dsx-ai-factory</a> · <span id="gen"></span></div>
 </header>
 <main>
