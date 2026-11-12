@@ -21,6 +21,6 @@ sortable, filterable contributor table with the basis for each affiliation. Defi
 
 ## Which repos are tracked
 
-`config/repos.json` is the only source for which repos are collected (`owner/name`, including repos outside the org such
+`config/repos.txt` is the only source for which repos are collected (one `owner/name` per line, `#` comments a repo out, including repos outside the org such
 as `NVIDIA/aicr`). Nothing is discovered from the GitHub org, so a new repo is not counted until it is added to the file.
 The dashboard header links to it.

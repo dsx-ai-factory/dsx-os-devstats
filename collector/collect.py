@@ -38,9 +38,10 @@ class RateLimited(Exception):
     pass
 
 
-def load_repos(path=ENV_FILE.parent / "config" / "repos.json"):
-    """The `owner/name` list in config/repos.json, which alone decides which repos are collected."""
-    return json.loads(path.read_text())["repos"]
+def load_repos(path=ENV_FILE.parent / "config" / "repos.txt"):
+    """The `owner/name` lines in config/repos.txt (blank lines and # comments skipped); it alone decides what is collected."""
+    lines = (l.split("#")[0].strip() for l in path.read_text().splitlines())
+    return [l for l in lines if l]
 
 
 def get(url, token, retries=4):
