@@ -11,11 +11,9 @@ aggregation and affiliation changes can be re-run offline without re-fetching.
 
 ## What the dashboard shows
 
-- KPIs: repos, contributors, external contributors, external share, external companies, affiliation coverage
-- Top companies by contributions (commits + PRs), colour-coded NVIDIA / external / unknown
-- Monthly activity trend by company type
-- Sortable, filterable contributor table with an "External only" toggle and the basis for each affiliation
-- Per-repo contributor and company counts
+In order: KPIs, repositories, external companies (click a company to list its contributors), a company-by-month
+heatmap (NVIDIA hidden by default because it dominates the scale), monthly activity by contributor type, and a
+sortable, filterable contributor table with the basis for each affiliation. Definitions are in [metrics](metrics.md).
 
-"External" means a known company that is not listed in `internal_companies`. Unaffiliated / unknown contributors are
-never counted as external.
+"External" means a company not listed in `internal_companies`. People with no identified company are shown as
+"External contributors (no company identified)", separate from confirmed external companies.

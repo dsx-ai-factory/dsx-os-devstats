@@ -5,33 +5,35 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>DSX AI Factory DevStats</title>
 <style>
-  :root { --bg:#f6f7f9; --card:#fff; --fg:#1b1f24; --muted:#667085; --line:#e4e7ec; --nv:#76b900; --ext:#2563eb; --unk:#98a2b3; }
+  :root { --bg:#f6f7f9; --card:#fff; --fg:#1b1f24; --muted:#667085; --line:#e4e7ec; --nv:#76b900; --ext:#2563eb; --una:#d97706; --hover:#f2f4f7; }
   @media (prefers-color-scheme: dark) {
-    :root { --bg:#0e1116; --card:#161b22; --fg:#e6edf3; --muted:#8b949e; --line:#30363d; --ext:#58a6ff; --unk:#6e7681; }
+    :root { --bg:#0e1116; --card:#161b22; --fg:#e6edf3; --muted:#8b949e; --line:#30363d; --ext:#58a6ff; --una:#f0a030; --hover:#1f2630; }
   }
   * { box-sizing: border-box; }
   body { margin:0; font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--fg); }
-  header { padding:20px 24px 4px; } h1 { margin:0; font-size:22px; } .sub { color:var(--muted); font-size:13px; }
+  header { padding:20px 24px 4px; } h1 { margin:0; font-size:22px; } .sub { color:var(--muted); font-size:12px; }
   main { padding:12px 24px 40px; max-width:1200px; margin:0 auto; }
   .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin:12px 0; }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px 16px; }
-  .kpi b { display:block; font-size:26px; } .kpi span { color:var(--muted); font-size:12px; }
-  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(460px,1fr)); gap:12px; }
-  @media (max-width:560px){ .grid { grid-template-columns:1fr; } main{padding:12px 16px 40px;} }
-  h2 { font-size:15px; margin:0 0 10px; }
-  .bar { display:grid; grid-template-columns:140px 1fr 70px; align-items:center; gap:8px; margin:5px 0; font-size:13px; }
-  .bar .name { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  .bar .track { background:var(--line); border-radius:4px; height:14px; overflow:hidden; }
-  .bar .fill { height:100%; } .bar .val { text-align:right; color:var(--muted); font-variant-numeric:tabular-nums; }
-  .nv { background:var(--nv); } .ext { background:var(--ext); } .unk { background:var(--unk); }
-  .legend { display:flex; gap:14px; font-size:12px; color:var(--muted); margin-bottom:8px; flex-wrap:wrap; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px 16px; margin-bottom:12px; overflow-x:auto; }
+  .kpis .card { margin:0; } .kpi b { display:block; font-size:26px; line-height:1.2; } .kpi em { font-style:normal; font-size:13px; display:block; } .kpi span { color:var(--muted); font-size:12px; display:block; }
+  h2 { font-size:15px; margin:0 0 4px; } .lede { color:var(--muted); font-size:12px; margin:0 0 10px; }
+  .legend { display:flex; gap:14px; font-size:12px; color:var(--muted); margin:4px 0 12px; flex-wrap:wrap; }
   .legend i { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:5px; }
-  table { width:100%; border-collapse:collapse; font-size:13px; } th,td { padding:6px 8px; border-bottom:1px solid var(--line); text-align:left; }
+  .nv { background:var(--nv); } .ext { background:var(--ext); } .una { background:var(--una); }
+  table { width:100%; border-collapse:collapse; font-size:13px; } th,td { padding:6px 8px; border-bottom:1px solid var(--line); text-align:left; vertical-align:middle; }
   th { color:var(--muted); font-weight:600; cursor:pointer; user-select:none; white-space:nowrap; } td.n,th.n { text-align:right; font-variant-numeric:tabular-nums; }
-  .tag { font-size:11px; padding:1px 7px; border-radius:99px; border:1px solid var(--line); color:var(--muted); }
+  tr.co { cursor:pointer; } tr.co:hover { background:var(--hover); } tr.sub-row td { background:var(--hover); padding-left:28px; }
+  .caret { display:inline-block; width:14px; color:var(--muted); } .barcell { width:30%; } .bar { height:12px; border-radius:3px; min-width:2px; }
+  .tag { font-size:11px; padding:1px 7px; border-radius:99px; border:1px solid var(--line); white-space:nowrap; }
   .tag.ext { background:transparent; color:var(--ext); border-color:var(--ext); } .tag.nv { background:transparent; color:var(--nv); border-color:var(--nv); }
-  .controls { display:flex; gap:12px; align-items:center; margin-bottom:8px; flex-wrap:wrap; } input[type=search] { padding:5px 8px; border:1px solid var(--line); border-radius:6px; background:var(--card); color:var(--fg); }
-  .wide { grid-column:1/-1; overflow-x:auto; } a { color:var(--ext); text-decoration:none; }
+  .tag.una { background:transparent; color:var(--una); border-color:var(--una); }
+  .controls { display:flex; gap:12px; align-items:center; margin-bottom:8px; flex-wrap:wrap; font-size:13px; }
+  input[type=search] { padding:5px 8px; border:1px solid var(--line); border-radius:6px; background:var(--card); color:var(--fg); }
+  a { color:var(--ext); text-decoration:none; } details { font-size:13px; } summary { cursor:pointer; color:var(--muted); }
+  .heat { width:auto; border-collapse:separate; border-spacing:2px; } .heat td,.heat th { border:0; padding:0; text-align:center; }
+  .heat th.rowh { text-align:left; padding-right:10px; white-space:nowrap; font-weight:500; color:var(--fg); cursor:default; max-width:220px; overflow:hidden; text-overflow:ellipsis; }
+  .heat th.colh { font-size:10px; color:var(--muted); font-weight:400; cursor:default; padding-bottom:3px; }
+  .heat td { width:44px; height:28px; border-radius:4px; font-size:11px; font-variant-numeric:tabular-nums; }
   svg text { fill:var(--muted); font-size:10px; }
 </style>
 </head>
@@ -42,83 +44,137 @@
 </header>
 <main>
   <div class="kpis" id="kpis"></div>
-  <div class="legend"><span><i class="nv"></i>NVIDIA</span><span><i class="ext"></i>External company</span><span><i class="unk"></i>Unaffiliated / unknown</span></div>
-  <div class="grid">
-    <div class="card"><h2>Top companies by contributions (commits + PRs)</h2><div id="companies"></div></div>
-    <div class="card"><h2>Monthly activity by company type</h2><div id="trend"></div></div>
-    <div class="card wide"><h2>Contributors</h2>
-      <div class="controls"><input type="search" id="q" placeholder="Filter by name, login, company"><label><input type="checkbox" id="extonly"> External only</label></div>
-      <table id="people"></table></div>
-    <div class="card wide"><h2>Repositories</h2><table id="repos"></table></div>
-  </div>
+  <div class="legend"><span><i class="nv"></i>NVIDIA</span><span><i class="ext"></i>External company</span><span><i class="una"></i>External contributors (no company identified)</span></div>
+
+  <div class="card"><h2>Repositories</h2><p class="lede">Every public repo in the org, with how many people and external companies contribute to it.</p><table id="repos"></table></div>
+
+  <div class="card"><h2>External companies</h2>
+    <p class="lede">Companies other than NVIDIA, ranked by contributions. Click a company to see its contributors.</p>
+    <table id="companies"></table></div>
+
+  <div class="card"><h2>Who contributes most, by month</h2>
+    <p class="lede">Contributions per company per month. Darker means more.</p>
+    <div class="controls"><label><input type="checkbox" id="heatnv"> Include NVIDIA (it dominates the scale)</label></div>
+    <div id="heat"></div></div>
+
+  <div class="card"><h2>Monthly activity by contributor type</h2><div id="trend"></div></div>
+
+  <div class="card"><h2>All contributors</h2>
+    <div class="controls"><input type="search" id="q" placeholder="Filter by name, login, company"><label><input type="checkbox" id="extonly"> External only</label></div>
+    <table id="people"></table></div>
+
+  <div class="card"><details><summary>How contributions are counted</summary>
+    <p>A <b>contribution</b> is a <b>commit</b> authored on the default branch history, or a <b>pull request opened</b> (any state, merged or not), since 2025-01-01. Both are shown; <b>contributions = commits + PRs</b>. "Merged" is the number of the person's PRs that were merged.</p>
+    <p>Bots are excluded. Issues, comments and reviews are not counted yet. A squash-merged PR produces one commit and one PR, so it counts as two; read the commit and PR columns separately when that matters.</p>
+    <p><b>External</b> means anyone whose company is not NVIDIA. <b>External contributors (no company identified)</b> are people we found no company for; some may be NVIDIA employees using private emails. Each person's "Basis" column shows how their company was determined.</p></details></div>
 </main>
 <script>
-const UNKNOWN = "Unaffiliated / Unknown";
+const UNKNOWN = "Unaffiliated / Unknown", UNA_LABEL = "External contributors (no company identified)";
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const cls = o => o.company === UNKNOWN ? "unk" : (o.internal ?? !o.external) ? "nv" : "ext";
+const label = c => c === UNKNOWN ? UNA_LABEL : c;
 const BASIS = {manual:"manual mapping", email:"author email", signoff:"Signed-off-by email", event_email:"email in other public commits", org:"public org membership", profile:"GitHub profile (self-declared)", unknown:"no signal"};
 const score = o => o.commits + o.prs;
 
 fetch("data.json").then(r => r.json()).then(d => {
   document.getElementById("gen").textContent = "data as of " + d.generated.slice(0, 10);
-  const t = d.totals;
-  const extShare = t.contributors ? Math.round(100 * t.external_contributors / t.contributors) : 0;
+  const internal = new Set(d.companies.filter(c => c.internal).map(c => c.company));
+  const kind = co => co === UNKNOWN ? "una" : internal.has(co) ? "nv" : "ext";
+  const cls = o => kind(o.company);
+  const color = k => `var(--${k})`;
+  const t = d.totals, people = d.contributors;
+  const nvPeople = people.filter(c => kind(c.company) === "nv").length;
+  const namedExt = people.filter(c => kind(c.company) === "ext").length;
+  const unaffiliated = people.filter(c => kind(c.company) === "una").length;
+  const extTotal = namedExt + unaffiliated;
+  const pct = n => people.length ? Math.round(100 * n / people.length) + "%" : "0%";
   document.getElementById("kpis").innerHTML = [
-    [t.repos, "repositories"], [t.contributors, "contributors"], [t.external_contributors, "external contributors"],
-    [extShare + "%", "external share"], [t.external_companies, "external companies"], [Math.round(100 * (t.coverage ?? 0)) + "%", "affiliation known"],
-  ].map(([v, l]) => `<div class="card kpi"><b>${v}</b><span>${l}</span></div>`).join("");
+    [t.repos, "repositories", ""],
+    [t.contributors, "contributors", nvPeople + " NVIDIA"],
+    [extTotal, "external contributors", namedExt + " with a company · " + unaffiliated + " no company identified"],
+    [t.external_companies, "external companies", ""],
+    [pct(extTotal), "external share", "of all contributors"],
+    [Math.round(100 * (t.coverage ?? 0)) + "%", "company identified", "for contributors overall"],
+  ].map(([v, l, s]) => `<div class="card kpi"><b>${v}</b><em>${l}</em>${s ? `<span>${s}</span>` : ""}</div>`).join("");
 
-  const cos = d.companies.slice(0, 15), max = Math.max(1, ...cos.map(score));
-  document.getElementById("companies").innerHTML = cos.map(c =>
-    `<div class="bar"><span class="name" title="${esc(c.company)}">${esc(c.company)}</span>
-     <span class="track"><span class="fill ${cls(c)}" style="display:block;width:${100*score(c)/max}%"></span></span>
-     <span class="val">${score(c)}</span></div>`).join("");
-
-  // monthly stacked bars: NVIDIA / external / unknown
-  const kind = {}; d.companies.forEach(c => kind[c.company] = cls(c));
-  const months = {};
-  for (const [co, m] of Object.entries(d.monthly)) for (const [mo, v] of Object.entries(m)) {
-    (months[mo] ??= {nv:0, ext:0, unk:0})[kind[co]] += v.commits + v.prs;
-  }
-  const keys = Object.keys(months).sort().slice(-18), H = 160, W = 520, bw = W / Math.max(keys.length, 1);
-  const top = Math.max(1, ...keys.map(k => months[k].nv + months[k].ext + months[k].unk));
-  let svg = `<svg viewBox="0 0 ${W} ${H + 18}" width="100%">`;
-  keys.forEach((k, i) => {
-    let y = H;
-    for (const [c, col] of [["nv","var(--nv)"],["ext","var(--ext)"],["unk","var(--unk)"]]) {
-      const h = H * months[k][c] / top; y -= h;
-      svg += `<rect x="${i*bw+2}" y="${y}" width="${bw-4}" height="${h}" fill="${col}"><title>${k} ${c}: ${months[k][c]}</title></rect>`;
-    }
-    if (keys.length <= 12 || i % 2 === 0) svg += `<text x="${i*bw+bw/2}" y="${H+12}" text-anchor="middle">${k.slice(2)}</text>`;
-  });
-  document.getElementById("trend").innerHTML = svg + "</svg>";
-
-  const table = (id, cols, rows) => {
-    const el = document.getElementById(id); let sortKey = null, desc = true;
+  // sortable table helper
+  const table = (id, cols, rows, opts = {}) => {
+    const el = document.getElementById(id); let sortKey = opts.sort || null, desc = true;
     const draw = () => {
-      const r = sortKey ? [...rows()].sort((a, b) => (desc ? -1 : 1) * ((a[sortKey] > b[sortKey]) - (a[sortKey] < b[sortKey]))) : rows();
+      let r = rows();
+      if (sortKey) r = [...r].sort((a, b) => (desc ? -1 : 1) * ((a[sortKey] > b[sortKey]) - (a[sortKey] < b[sortKey])));
       el.innerHTML = "<thead><tr>" + cols.map(c => `<th class="${c.n ? "n" : ""}" data-k="${c.k}">${c.h}</th>`).join("") + "</tr></thead><tbody>" +
         r.map(x => "<tr>" + cols.map(c => `<td class="${c.n ? "n" : ""}">${c.f ? c.f(x) : esc(x[c.k])}</td>`).join("") + "</tr>").join("") + "</tbody>";
       el.querySelectorAll("th").forEach(th => th.onclick = () => { const k = th.dataset.k; desc = sortKey === k ? !desc : true; sortKey = k; draw(); });
     };
     draw(); return draw;
   };
-  const q = document.getElementById("q"), ex = document.getElementById("extonly");
-  const people = d.contributors.map(c => ({...c, total: score(c), nrepos: c.repos.length}));
-  const redraw = table("people", [
-    {k:"login", h:"Contributor", f:c => c.login ? `<a href="https://github.com/${esc(c.login)}">${esc(c.name || c.login)}</a> <span class="sub">@${esc(c.login)}</span>` : esc(c.name)},
-    {k:"company", h:"Company", f:c => `<span class="tag ${cls(c)}">${esc(c.company)}</span>`},
-    {k:"source", h:"Basis", f:c => `<span class="sub">${esc(BASIS[c.source] || c.source)}</span>`},
-    {k:"commits", h:"Commits", n:1}, {k:"prs", h:"PRs", n:1}, {k:"merged_prs", h:"Merged", n:1}, {k:"nrepos", h:"Repos", n:1},
-    {k:"last", h:"Last active", f:c => esc((c.last || "").slice(0, 10))},
-  ], () => people.filter(c => (!ex.checked || c.external) && (c.company + c.login + c.name).toLowerCase().includes(q.value.toLowerCase())).slice(0, 200));
-  q.oninput = ex.onchange = redraw;
 
+  // 1. repositories
   table("repos", [
     {k:"name", h:"Repository", f:r => `<a href="${esc(r.url)}">${esc(r.name)}</a>`},
     {k:"stars", h:"Stars", n:1}, {k:"contributors", h:"Contributors", n:1},
-    {k:"external_contributors", h:"External", n:1}, {k:"companies", h:"Companies", n:1},
-  ], () => d.repos);
+    {k:"external_contributors", h:"With external company", n:1}, {k:"companies", h:"Companies", n:1},
+  ], () => d.repos, {sort:"contributors"});
+
+  // 2. external companies with expandable contributor lists
+  const extCos = d.companies.filter(c => !c.internal).sort((a, b) => (a.company === UNKNOWN) - (b.company === UNKNOWN) || score(b) - score(a));
+  const maxExt = Math.max(1, ...extCos.map(score)), open = new Set();
+  const drawCos = () => {
+    const rows = extCos.map(c => {
+      const kids = open.has(c.company) ? people.filter(p => p.company === c.company).map(p => `<tr class="sub-row"><td colspan="2">
+        ${p.login ? `<a href="https://github.com/${esc(p.login)}">${esc(p.name || p.login)}</a> <span class="sub">@${esc(p.login)}</span>` : esc(p.name)}</td>
+        <td class="barcell"><span class="sub">${esc(BASIS[p.source] || p.source)}</span></td><td class="n">${p.commits}</td><td class="n">${p.prs}</td><td class="n">${p.merged_prs}</td></tr>`).join("") : "";
+      return `<tr class="co" data-co="${esc(c.company)}"><td><span class="caret">${open.has(c.company) ? "▾" : "▸"}</span><span class="tag ${kind(c.company)}">${esc(label(c.company))}</span></td>
+        <td class="n">${c.people}</td><td class="barcell"><div class="bar" style="width:${100 * score(c) / maxExt}%;background:${color(kind(c.company))}"></div></td>
+        <td class="n">${c.commits}</td><td class="n">${c.prs}</td><td class="n">${c.merged_prs}</td></tr>${kids}`;
+    }).join("");
+    document.getElementById("companies").innerHTML = `<thead><tr><th>Company</th><th class="n">Contributors</th><th>Contributions</th><th class="n">Commits</th><th class="n">PRs</th><th class="n">Merged</th></tr></thead><tbody>${rows || '<tr><td colspan="6">No external contributors yet.</td></tr>'}</tbody>`;
+    document.querySelectorAll("#companies tr.co").forEach(tr => tr.onclick = () => { const c = tr.dataset.co; open.has(c) ? open.delete(c) : open.add(c); drawCos(); });
+  };
+  drawCos();
+
+  // 3. heatmap: company x month
+  const allMonths = [...new Set(Object.values(d.monthly).flatMap(m => Object.keys(m)))].sort().slice(-12);
+  const drawHeat = () => {
+    const withNv = document.getElementById("heatnv").checked;
+    const rows = d.companies.filter(c => withNv || !c.internal).slice(0, 15);
+    const val = (co, m) => { const v = (d.monthly[co.company] || {})[m]; return v ? v.commits + v.prs : 0; };
+    const max = Math.max(1, ...rows.flatMap(co => allMonths.map(m => val(co, m))));
+    document.getElementById("heat").innerHTML = `<table class="heat"><tr><th></th>${allMonths.map(m => `<th class="colh">${m.slice(2)}</th>`).join("")}<th class="colh">total</th></tr>` +
+      rows.map(co => `<tr><th class="rowh" title="${esc(label(co.company))}">${esc(label(co.company))}</th>${allMonths.map(m => {
+        const v = val(co, m), a = v ? 0.15 + 0.85 * Math.sqrt(v / max) : 0;
+        return `<td title="${esc(label(co.company))} ${m}: ${v}" style="background:color-mix(in srgb, ${color(kind(co.company))} ${Math.round(a * 100)}%, transparent);${a > 0.6 ? "color:#fff" : ""}">${v || ""}</td>`;
+      }).join("")}<td class="n" style="padding-left:8px;font-weight:600">${score(co)}</td></tr>`).join("") + "</table>";
+  };
+  document.getElementById("heatnv").onchange = drawHeat; drawHeat();
+
+  // 4. monthly trend by contributor type
+  const months = {};
+  for (const [co, m] of Object.entries(d.monthly)) for (const [mo, v] of Object.entries(m)) (months[mo] ??= {nv:0, ext:0, una:0})[kind(co)] += v.commits + v.prs;
+  const keys = Object.keys(months).sort().slice(-18), H = 160, W = 1000, bw = W / Math.max(keys.length, 1);
+  const top = Math.max(1, ...keys.map(k => months[k].nv + months[k].ext + months[k].una));
+  let svg = `<svg viewBox="0 0 ${W} ${H + 18}" width="100%" preserveAspectRatio="none" style="max-height:220px">`;
+  keys.forEach((k, i) => {
+    let y = H;
+    for (const c of ["nv", "ext", "una"]) {
+      const h = H * months[k][c] / top; y -= h;
+      svg += `<rect x="${i * bw + 4}" y="${y}" width="${bw - 8}" height="${h}" fill="${color(c)}"><title>${k} ${c === "una" ? "external (no company)" : c === "ext" ? "external company" : "NVIDIA"}: ${months[k][c]}</title></rect>`;
+    }
+    svg += `<text x="${i * bw + bw / 2}" y="${H + 13}" text-anchor="middle">${k.slice(2)}</text>`;
+  });
+  document.getElementById("trend").innerHTML = svg + "</svg>";
+
+  // 5. all contributors
+  const all = people.map(c => ({...c, total: score(c), nrepos: c.repos.length, ext: kind(c.company) !== "nv"}));
+  const q = document.getElementById("q"), ex = document.getElementById("extonly");
+  const redraw = table("people", [
+    {k:"login", h:"Contributor", f:c => c.login ? `<a href="https://github.com/${esc(c.login)}">${esc(c.name || c.login)}</a> <span class="sub">@${esc(c.login)}</span>` : esc(c.name)},
+    {k:"company", h:"Company", f:c => `<span class="tag ${cls(c)}">${esc(label(c.company))}</span>`},
+    {k:"source", h:"Basis", f:c => `<span class="sub">${esc(BASIS[c.source] || c.source)}</span>`},
+    {k:"commits", h:"Commits", n:1}, {k:"prs", h:"PRs", n:1}, {k:"merged_prs", h:"Merged", n:1}, {k:"nrepos", h:"Repos", n:1},
+    {k:"last", h:"Last active", f:c => esc((c.last || "").slice(0, 10))},
+  ], () => all.filter(c => (!ex.checked || c.ext) && (label(c.company) + c.login + c.name).toLowerCase().includes(q.value.toLowerCase())).slice(0, 200), {sort:"total"});
+  q.oninput = ex.onchange = redraw;
 }).catch(e => document.body.insertAdjacentHTML("beforeend", `<p style="padding:24px">Could not load data.json: ${esc(e)}</p>`));
 </script>
 </body>
