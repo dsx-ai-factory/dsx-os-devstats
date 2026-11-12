@@ -37,6 +37,7 @@ login_overrides:
   shraavb: Amphenol Communications Solutions  # Shraavasti Bhat
   tridev-tej: Lumian
   firmus-gmariyala: Firmus  # Gopi Kishan Mariyala
+  njtran: NVIDIA  # Nick Tran
 bots:
 - dependabot
 - renovate
