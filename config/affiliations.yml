@@ -52,6 +52,7 @@ login_overrides:
   electrocucaracha: Walmart
   rwipfelnv: NVIDIA
   fallintoplace: shyftplan GmbH
+  rdarbha: NVIDIA
 bots:
 - dependabot
 - renovate
