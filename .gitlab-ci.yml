@@ -18,7 +18,7 @@ pages:
     - if: $CI_PIPELINE_SOURCE == "web"
     - if: $CI_PIPELINE_SOURCE == "api"
   script:
-    - python devstats.py --no-serve
+    - python devstats.py --no-serve $DEVSTATS_ARGS
     - mkdir -p public && cp site/index.html site/data.json public/
   artifacts:
     paths: [public]
