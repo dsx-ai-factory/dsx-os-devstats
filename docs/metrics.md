@@ -1,6 +1,7 @@
 # What counts as a contribution
 
-A **contribution** is any one of the following, attributed to the person who did it. Each counts once, on the date it
+A **contribution** is any one of the following, attributed to the person who did it. Every individual item counts separately: three comments
+on one pull request, or one comment on each of three pull requests, are three contributions. Each is dated when it
 happened (its creation date).
 
 | Type | Counts when | Config key |
