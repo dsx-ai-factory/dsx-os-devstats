@@ -44,6 +44,7 @@ login_overrides:
   nvidiajeff: NVIDIA
   rsd-darshan: University of Regina  # Darshan Poudel
   ld-singh: Qcells Australia  # Lovedeep Singh
+  Dhirenderchoudhary: Corsair
 bots:
 - dependabot
 - renovate
