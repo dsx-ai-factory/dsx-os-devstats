@@ -32,11 +32,21 @@ jobs:
           cache: pip
       - run: pip install -r requirements.txt
       - run: python -m unittest discover -s tests
-      - name: Collect, aggregate
+      - name: Month for the profile cache key
+        id: month
+        run: echo "month=$(date +%Y-%m)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        with:
+          path: data/raw/users.json
+          key: users-${{ steps.month.outputs.month }}-${{ github.run_id }}
+          restore-keys: users-${{ steps.month.outputs.month }}-
+      - name: Collect
         env:
           GITHUB_TOKEN: ${{ secrets.DEVSTATS_GITHUB_TOKEN || github.token }}
           DEVSTATS_ARGS: ${{ inputs.args }}
-        run: python devstats.py --no-serve $DEVSTATS_ARGS
+        run: python devstats.py --collect-only $DEVSTATS_ARGS
+      - name: Aggregate
+        run: python devstats.py --no-collect --no-serve
       - run: mkdir -p public && cp site/index.html site/data.json site/repos.yml public/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

@@ -22,13 +22,14 @@ import collect  # noqa: E402
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--no-collect", action="store_true", help="skip fetching; use cached data/raw")
+    ap.add_argument("--collect-only", action="store_true", help="fetch into data/raw and stop; aggregate later with --no-collect")
     ap.add_argument("--no-serve", action="store_true", help="do not start the local web server")
     ap.add_argument("--port", type=int, default=8000)
     args, collect_args = ap.parse_known_args()
 
     if not args.no_collect:
         rc = collect.main(["--out", str(ROOT / "data/raw"), *collect_args])
-        if rc:
+        if rc or args.collect_only:
             return rc
     aggregate.main(["--raw", str(ROOT / "data/raw"), "--config", str(ROOT / "config/affiliations.yml"),
                     "--metrics", str(ROOT / "config/metrics.yml"),

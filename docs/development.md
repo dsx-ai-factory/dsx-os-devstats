@@ -21,12 +21,14 @@ uses a repository secret instead (see [publishing](publishing.md)).
 ```bash
 python3 devstats.py              # collect + aggregate + serve on :8000
 python3 devstats.py --no-collect # reuse cached data/raw: fast loop when tuning config/affiliations.yml
-python3 devstats.py --no-serve   # build site/data.json only (what CI runs)
+python3 devstats.py --collect-only # fetch into data/raw and stop (the slow, rate-limited step)
+python3 devstats.py --no-serve   # collect + aggregate without serving
 python3 devstats.py --repos nvkr community --max-pages 1   # quick smoke test; extra options go to the collector
 python3 -m unittest discover -s tests
 ```
 
-The individual steps still work on their own: `collector/collect.py`, `collector/aggregate.py`, and serving `site/`.
+CI runs the two steps separately (`--collect-only`, then `--no-collect --no-serve`) and caches the GitHub profiles between
+runs. The individual steps still work on their own: `collector/collect.py`, `collector/aggregate.py`, and serving `site/`.
 
 The token is only needed for rate limits: the repos are public. Each contributor costs three extra API calls for profile, org
 and event lookups; results are cached in `data/raw/users.json`, and `--skip-users` skips them.
