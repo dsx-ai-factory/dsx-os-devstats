@@ -4,7 +4,7 @@ Three steps, each reading the output of the one before. `python3 devstats.py` ru
 
 ```mermaid
 flowchart LR
-    R["config/repos.txt<br/>which repos"] --> C
+    R["config/repos.yml<br/>which repos"] --> C
     G[("GitHub REST API")] --> C["1. Collect<br/>collector/collect.py"]
     C --> RAW[("data/raw/*.json<br/>commits, PRs, issues,<br/>comments, profiles")]
     RAW --> A["2. Aggregate<br/>collector/aggregate.py"]
@@ -16,7 +16,7 @@ flowchart LR
 
 | Step | Reads | Writes | Notes |
 |---|---|---|---|
-| Collect | `config/repos.txt`, GitHub API, `GITHUB_TOKEN` | `data/raw/` (git-ignored) | Slow and rate-limited. Comment text is never stored |
+| Collect | `config/repos.yml`, GitHub API, `GITHUB_TOKEN` | `data/raw/` (git-ignored) | Slow and rate-limited. Comment text is never stored |
 | Aggregate | `data/raw/`, `config/affiliations.json`, `config/metrics.json` | `site/data.json` | Takes seconds, so affiliation or metric changes re-run offline without re-fetching |
 | Dashboard | `site/data.json` | nothing | Static page, no server logic. Recomputes every number in the browser for the selected date window |
 
@@ -25,7 +25,7 @@ counts per type), which is what lets the page recompute for any date window.
 
 ## Which repos are tracked
 
-`config/repos.txt` is the only source: one `owner/name` per line, and `#` comments a repo out. Nothing is discovered
+`config/repos.yml` is the only source: one `owner/name` per line, and `#` comments a repo out. Nothing is discovered
 from the GitHub org, so a new repo is not counted until it is added. It can include repos outside the org, such as
 `NVIDIA/aicr`. The dashboard header links to it.
 

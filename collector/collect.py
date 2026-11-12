@@ -38,10 +38,12 @@ class RateLimited(Exception):
     pass
 
 
-def load_repos(path=ENV_FILE.parent / "config" / "repos.txt"):
-    """The `owner/name` lines in config/repos.txt (blank lines and # comments skipped); it alone decides what is collected."""
-    lines = (l.split("#")[0].strip() for l in path.read_text().splitlines())
-    return [l for l in lines if l]
+def load_repos(path=ENV_FILE.parent / "config" / "repos.yml"):
+    """The `- owner/name` items under `repos:` in config/repos.yml. Stdlib only, so this reads just that simple YAML shape."""
+    found = re.findall(r"^\s*-\s+([\w.-]+/[\w.-]+)\s*(?:#.*)?$", path.read_text(), re.M)
+    if not found:
+        raise SystemExit(f"{path} lists no repos")
+    return found
 
 
 def get(url, token, retries=4):

@@ -1,0 +1,73 @@
+# Repos shown on the dashboard. Comment a line out with # to exclude a repo, uncomment it to include.
+# Grouped by layer as in oss-scorecard config/batch/dsx-os-all.yml.
+repos:
+
+  # Tracked now (community and nvkr are not in dsx-os-all.yml)
+  - dsx-ai-factory/community
+  - dsx-ai-factory/nvkr
+  - NVIDIA/aicr
+
+  # Model Serving
+  # - ai-dynamo/grove
+  # - dsx-ai-factory/model-streamer
+
+  # Workload & GPU Orchestration
+  # - dsx-ai-factory/run-ai
+  # - kai-scheduler/KAI-Scheduler
+  # - NVIDIA/nvcf
+  # - dsx-ai-factory/workload-map
+
+  # Security & Confidential Computing
+  # - NVIDIA/nvtrust
+
+  # Observability
+  # - dsx-ai-factory/fleet-intelligence-agent
+
+  # Health & Resilience
+  # - NVIDIA/cluster-readiness-engine
+  # - NVIDIA/NVSentinel
+  # - dsx-ai-factory/health-validation
+  # - dsx-ai-factory/attribution
+
+  # Accelerated Kubernetes
+  # - NVIDIA/gpu-operator
+  # - NVIDIA/k8s-device-plugin
+  # - NVIDIA/nvidia-container-toolkit
+  # - NVIDIA/gpu-driver-container
+  # - NVIDIA/k8s-driver-manager
+  # - NVIDIA/go-gpuallocator
+  # - NVIDIA/mig-parted
+  # - NVIDIA/go-nvlib
+  # - NVIDIA/vgpu-device-manager
+  # - NVIDIA/k8s-cc-manager
+  # - NVIDIA/k8s-samples
+  # - NVIDIA/libnvidia-container
+  # - NVIDIA/dcgm-exporter
+  # - NVIDIA/kubevirt-gpu-device-plugin
+  # - NVIDIA/sandbox-device-plugin
+  # - Mellanox/network-operator
+  # - dsx-ai-factory/topograph
+  # - NVIDIA/nodewright
+  # - NVIDIA/nodewright-packages
+
+  # Infrastructure Operations
+  # - dsx-ai-factory/infra-controller
+  # - dsx-ai-factory/cluster-api-provider-nico
+  # - NVIDIA/doca-platform
+  # - dsx-ai-factory/nv-rms
+  # - dsx-ai-factory/nv-rms-client
+  # - dsx-ai-factory/nv-config-manager
+  # - ovn-kubernetes/ovn-kubernetes
+
+  # Supporting repos (not on the roadmap slide)
+  # - dsx-ai-factory/dsx-exchange
+  # - dsx-ai-factory/libredfish
+  # - dsx-ai-factory/nv-redfish
+  # - dsx-ai-factory/nv-telemetry
+  # - dsx-ai-factory/dsx-github-actions
+  # - NVIDIA/kubectl-nv
+  # - NVIDIA/k8s-test-infra
+  # - NVIDIA/exemplar-performance
+  # - NVIDIA/ai-cloud-validation
+  # - kata-containers/kata-containers
+  # - kubevirt/kubevirt

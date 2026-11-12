@@ -177,3 +177,15 @@ class DotenvTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class RepoListTest(unittest.TestCase):
+    def test_load_repos_skips_comments(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            f = Path(d) / "repos.yml"
+            f.write_text("# header\nrepos:\n  - a/one\n  # - a/off\n  - NVIDIA/two   # trailing note\n")
+            self.assertEqual(collect.load_repos(f), ["a/one", "NVIDIA/two"])
+            f.write_text("repos:\n  # - a/off\n")
+            with self.assertRaises(SystemExit):
+                collect.load_repos(f)
