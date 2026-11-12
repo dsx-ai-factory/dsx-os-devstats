@@ -4,5 +4,5 @@
 - [Metrics](metrics.md): what counts as a contribution, and how contributor types are defined
 - [Company affiliation](affiliation.md): how contributors are attributed to companies, and how to improve accuracy
 - [Development](development.md): running the collector, aggregator and tests locally
-- [Publishing](publishing.md): CI pipeline, GitLab Pages, required token
+- [Publishing](publishing.md): GitHub Actions, GitHub Pages, token
 - [Roadmap](roadmap.md)

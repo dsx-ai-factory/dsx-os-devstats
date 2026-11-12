@@ -11,7 +11,7 @@ flowchart LR
     AF["config/affiliations.yml<br/>config/metrics.yml<br/>who works where, what counts"] --> A
     A --> D[("site/data.json")]
     D --> S["3. Dashboard<br/>site/index.html"]
-    S --> P["GitLab Pages<br/>(CI, daily)"]
+    S --> P["GitHub Pages<br/>(Actions, daily)"]
 ```
 
 | Step | Reads | Writes | Notes |

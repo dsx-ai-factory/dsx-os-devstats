@@ -1,16 +1,21 @@
 # Publishing
 
-`.gitlab-ci.yml` runs the tests on every pipeline and, for scheduled or manual pipelines, refreshes the data and
-publishes the site with GitLab Pages.
+Two GitHub Actions workflows in `.github/workflows/`:
+
+- `test.yml` runs the unit tests on every push and pull request.
+- `pages.yml` refreshes the data and publishes the site with GitHub Pages every day at 06:17 UTC, and on demand from the
+  Actions tab ("Run workflow").
 
 Setup:
 
-1. Add a masked `GITHUB_TOKEN` CI/CD variable: a classic token with no scopes, SSO-authorized for `dsx-ai-factory` (see [development](development.md#github-token)). CI does not use `.env`.
-2. Jobs request the `os/linux` and `type/docker` tags and run on the shared Linux runners, which must be enabled for the project.
-3. Run a pipeline manually, then add a pipeline schedule (e.g. daily).
-4. Check the project's Pages access level matches who should see the dashboard.
+1. In the repository settings, set **Pages → Source** to **GitHub Actions**.
+2. Optional but recommended: add a repository secret `DEVSTATS_GITHUB_TOKEN`, a classic token with no scopes,
+   SSO-authorized for the orgs being read (see [development](development.md#github-token)). Without it the workflow uses
+   its own token, which has a lower API rate limit. The workflow never uses `.env`.
+3. Run the workflow once by hand, then leave the schedule to refresh it.
+4. Check the Pages visibility matches who should see the dashboard.
 
 ## Limiting a run
 
-Set the `DEVSTATS_ARGS` variable when starting a pipeline to pass options to `devstats.py`, for example
-`--repos nvkr community` to collect only two repos. Leave it unset for a full run.
+When starting the workflow by hand, put options for `devstats.py` in the **args** box, for example
+`--repos nvkr community` to collect only two repos. Leave it empty for a full run.

@@ -1,0 +1,46 @@
+# Scheduled refresh: collect -> aggregate -> publish the static site on GitHub Pages.
+# Optional secret DEVSTATS_GITHUB_TOKEN: a classic token with no scopes, SSO-authorized for the orgs being read.
+# Without it the run falls back to the workflow's own token, which has a lower API rate limit.
+name: Publish dashboard
+on:
+  schedule:
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+    inputs:
+      args:
+        description: "Options passed to devstats.py, e.g. --repos nvkr community. Leave empty for a full run."
+        required: false
+        default: ""
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: python -m unittest discover -s tests
+      - name: Collect, aggregate
+        env:
+          GITHUB_TOKEN: ${{ secrets.DEVSTATS_GITHUB_TOKEN || github.token }}
+          DEVSTATS_ARGS: ${{ inputs.args }}
+        run: python devstats.py --no-serve $DEVSTATS_ARGS
+      - run: mkdir -p public && cp site/index.html site/data.json public/
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+      - id: deploy
+        uses: actions/deploy-pages@v4

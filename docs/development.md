@@ -14,7 +14,7 @@ Anonymous GitHub access is limited to 60 requests/hour, which is not enough for 
    ```
 
 The tool loads `.env` automatically. A `GITHUB_TOKEN` already exported in your shell takes priority over `.env`, and CI
-uses a masked CI/CD variable instead (see [publishing](publishing.md)).
+uses a repository secret instead (see [publishing](publishing.md)).
 
 ## Running
 
