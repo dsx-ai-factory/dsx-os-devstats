@@ -23,7 +23,8 @@
   table { width:100%; border-collapse:collapse; font-size:13px; } th,td { padding:6px 8px; border-bottom:1px solid var(--line); text-align:left; vertical-align:middle; }
   th { color:var(--muted); font-weight:600; cursor:pointer; user-select:none; white-space:nowrap; } td.n,th.n { text-align:right; font-variant-numeric:tabular-nums; }
   tr.co { cursor:pointer; } tr.co:hover { background:var(--hover); } tr.sub-row td { background:var(--hover); padding-left:28px; }
-  .caret { display:inline-block; width:14px; color:var(--muted); } .barcell { width:30%; } .bar { height:12px; border-radius:3px; min-width:2px; } .stack { display:flex; height:14px; border-radius:3px; overflow:hidden; } .stack i { display:block; height:100%; }
+  .caret { display:inline-block; width:14px; color:var(--muted); } .barcell { width:30%; } .bar { height:12px; border-radius:3px; min-width:2px; } .dot { display:inline-block; width:10px; height:10px; border-radius:2px; }
+  .stack { display:flex; height:14px; border-radius:3px; overflow:hidden; } .stack i { display:block; height:100%; }
   .tag { font-size:11px; padding:1px 7px; border-radius:99px; border:1px solid var(--line); white-space:nowrap; }
   .tag.ext { background:transparent; color:var(--ext); border-color:var(--ext); } .tag.nv { background:transparent; color:var(--nv); border-color:var(--nv); }
   .tag.una { background:transparent; color:var(--una); border-color:var(--una); }
@@ -65,6 +66,7 @@
   <div class="card"><h2>Growth in contributions</h2>
     <p class="lede">Running total of contributions over the selected dates. Tick the types to include.</p>
     <div class="controls" id="gtypes"></div>
+    <div class="controls" id="gsers"></div>
     <div class="legend" id="glegend"></div>
     <div id="growth"></div></div>
 
@@ -181,6 +183,10 @@ fetch("data.json").then(r => r.json()).then(d => {
   const gbox = document.getElementById("gtypes");
   gbox.innerHTML = GTYPES.map(([k, n]) => `<label><input type="checkbox" data-k="${k}"${gOn.has(k) ? " checked" : ""}> ${n}</label>`).join("");
   gbox.querySelectorAll("input").forEach(i => i.onchange = () => { i.checked ? gOn.add(i.dataset.k) : gOn.delete(i.dataset.k); render(); });
+  const GSER = [["nv", "NVIDIA"], ["ext", "External companies"], ["una", "External (no company identified)"]], gS = new Set(GSER.map(x => x[0]));
+  const gsBox = document.getElementById("gsers");
+  gsBox.innerHTML = GSER.map(([c, n]) => `<label><input type="checkbox" data-c="${c}" checked> <i class="dot" style="background:${color(c)}"></i>${n}</label>`).join("");
+  gsBox.querySelectorAll("input").forEach(i => i.onchange = () => { i.checked ? gS.add(i.dataset.c) : gS.delete(i.dataset.c); render(); });
   const growth = () => {
     const sel = GTYPES.filter(t => gOn.has(t[0])).map(t => t[2]), sIdx = repoSel ? selIdx() : -1, span = daysBetween(win.from, win.to);
     const bucket = day => span > 90 ? addDays(day, -((new Date(day + "T00:00:00Z").getUTCDay() + 6) % 7)) : day;  // weeks starting Monday
@@ -191,13 +197,13 @@ fetch("data.json").then(r => r.json()).then(d => {
       const b = by.get(bucket(day)) ?? by.set(bucket(day), { nv: 0, ext: 0, una: 0 }).get(bucket(day));
       b[kind(d.contributors[pi].company)] += v;
     }
-    const keys = [...by.keys()].sort(), SER = [["nv", "NVIDIA"], ["ext", "External companies"], ["una", "External (no company identified)"], ["all", "All contributions"]];
+    const keys = [...by.keys()].sort(), SER = [...GSER.filter(x => gS.has(x[0])), ...(gS.size > 1 ? [["all", "Total of selected"]] : [])];
     const cum = { nv: 0, ext: 0, una: 0 }, pts = [{ day: win.from, nv: 0, ext: 0, una: 0, all: 0 }];
-    for (const k of keys) { const b = by.get(k); for (const c in cum) cum[c] += b[c]; pts.push({ day: k < win.from ? win.from : k, ...cum, all: cum.nv + cum.ext + cum.una }); }
+    for (const k of keys) { const b = by.get(k); for (const c in cum) cum[c] += b[c]; pts.push({ day: k < win.from ? win.from : k, ...cum, all: GSER.reduce((a, [c]) => a + (gS.has(c) ? cum[c] : 0), 0) }); }
     pts.push({ ...pts[pts.length - 1], day: win.to });
     document.getElementById("glegend").innerHTML = SER.map(([c, n]) => `<span><i style="background:${c === "all" ? "var(--fg)" : color(c)}"></i>${n}</span>`).join("");
     const el = document.getElementById("growth");
-    if (!sel.length || pts[pts.length - 1].all === 0) { el.innerHTML = '<p class="sub">No contributions of the selected types in this window.</p>'; return; }
+    if (!sel.length || !gS.size || pts[pts.length - 1].all === 0) { el.innerHTML = '<p class="sub">No contributions of the selected types in this window.</p>'; return; }
     const W = 1000, H = 240, L = 44, B = 22, T = 8, R = 8, top = pts[pts.length - 1].all, start = addDays(keys[0] < win.from ? win.from : keys[0], -1), t0 = Date.parse(start < win.from ? win.from : start), t1 = Math.max(Date.parse(win.to), t0 + 864e5);
     const X = day => L + (W - L - R) * (Date.parse(day) - t0) / (t1 - t0), Y = v => T + (H - T - B) * (1 - v / top);
     let svg = `<svg viewBox="0 0 ${W} ${H}" width="100%" style="max-height:300px">`;
@@ -207,7 +213,7 @@ fetch("data.json").then(r => r.json()).then(d => {
       const line = pts.map((p, i) => `${i ? "L" : "M"}${X(p.day).toFixed(1)},${Y(p[c]).toFixed(1)}`).join(" ");
       svg += `<path d="${line}" fill="none" stroke="${c === "all" ? "var(--fg)" : color(c)}" stroke-width="${c === "all" ? 2.5 : 2}" ${c === "all" ? 'stroke-dasharray="6 3"' : ""}><title>${n}: ${pts[pts.length - 1][c]}</title></path>`;
     }
-    for (const p of pts.slice(1, -1)) svg += `<circle cx="${X(p.day).toFixed(1)}" cy="${Y(p.all).toFixed(1)}" r="3" fill="var(--fg)" opacity="0"><title>${p.day}: ${p.all} total (NVIDIA ${p.nv}, external ${p.ext + p.una})</title></circle>`;
+    for (const p of pts.slice(1, -1)) svg += `<circle cx="${X(p.day).toFixed(1)}" cy="${Y(p.all).toFixed(1)}" r="3" fill="var(--fg)" opacity="0"><title>${p.day}: ${p.all} (${SER.filter(x => x[0] !== "all").map(([c, n]) => n + " " + p[c]).join(", ")})</title></circle>`;
     el.innerHTML = svg + "</svg>";
   };
   const q = document.getElementById("q"), ex = document.getElementById("extonly"), heatnv = document.getElementById("heatnv"), conv = document.getElementById("conv");
