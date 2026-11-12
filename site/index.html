@@ -59,9 +59,10 @@
       <span class="err" id="winerr"></span>
     </div>
   </div>
+  <div class="card" id="repobar" hidden></div>
   <div class="kpis" id="kpis"></div>
 
-  <div class="card"><h2>Repositories</h2><p class="lede">Every DSX OS repo: how many people contribute, split into NVIDIA, other companies and no company identified, and how many companies other than NVIDIA they come from.</p><table id="repos"></table></div>
+  <div class="card"><h2>Repositories</h2><p class="lede">Every DSX OS repo: how many people contribute, split into NVIDIA, other companies and no company identified, and how many companies other than NVIDIA they come from. Click a repository to see only its numbers.</p><table id="repos"></table></div>
 
   <div class="card"><h2>Contributing companies</h2>
     <div class="controls"><label><input type="checkbox" id="conv"> Include NVIDIA</label></div>
@@ -110,6 +111,13 @@ fetch("data.json").then(r => r.json()).then(d => {
   const qs = new URLSearchParams(location.search);
   const valid = v => /^\d{4}-\d{2}-\d{2}$/.test(v || "");
   let win = { from: valid(qs.get("from")) ? qs.get("from") : firstDay, to: valid(qs.get("to")) ? qs.get("to") : lastDay };
+  let repoSel = d.repos.some(r => r.name === qs.get("repo")) ? qs.get("repo") : null;  // one repo, or null for all
+  const selIdx = () => d.repos.findIndex(r => r.name === repoSel);
+  const setRepo = name => {
+    repoSel = repoSel === name ? null : name;
+    const url = new URL(location); repoSel ? url.searchParams.set("repo", repoSel) : url.searchParams.delete("repo");
+    history.replaceState(null, "", url); render();
+  };
   const fromEl = document.getElementById("from"), toEl = document.getElementById("to"), errEl = document.getElementById("winerr");
   fromEl.min = toEl.min = firstDay; fromEl.max = toEl.max = lastDay;
   const PRESETS = [["All time", firstDay, lastDay], ["Last 30 days", addDays(lastDay, -29), lastDay], ["Last 90 days", addDays(lastDay, -89), lastDay], ["Last 12 months", addDays(lastDay, -364), lastDay]];
@@ -126,11 +134,13 @@ fetch("data.json").then(r => r.json()).then(d => {
 
   // ---- derive everything for the current window from the daily rows
   const compute = () => {
-    const per = new Map(), repoSets = A.repos.map(() => new Set()), monthly = {};
+    const per = new Map(), repoSets = A.repos.map(() => new Set()), monthly = {}, sel = repoSel ? selIdx() : -1;
     for (const [pi, ri, day, ...n] of A.rows) {
       if (day < win.from || day > win.to) continue;
+      repoSets[ri].add(pi);                  // the repositories table always lists every repo
+      if (sel >= 0 && ri !== sel) continue;  // everything else follows the selected repo
       let p = per.get(pi); if (!p) per.set(pi, p = { n: [0, 0, 0, 0, 0], repos: new Set(), last: "" });
-      n.forEach((v, i) => p.n[i] += v); p.repos.add(ri); if (day > p.last) p.last = day; repoSets[ri].add(pi);
+      n.forEach((v, i) => p.n[i] += v); p.repos.add(ri); if (day > p.last) p.last = day;
       const contrib = n.reduce((a, v, i) => a + (isCounted[i] ? v : 0), 0), co = d.contributors[pi].company, mo = day.slice(0, 7);
       ((monthly[co] ??= {})[mo] ??= 0); monthly[co][mo] += contrib;
     }
@@ -171,11 +181,16 @@ fetch("data.json").then(r => r.json()).then(d => {
     const pr = document.getElementById("presets"); pr.innerHTML = "";
     PRESETS.forEach(([name, f, t]) => { const b = document.createElement("button"); b.textContent = name; b.className = f === win.from && t === win.to ? "on" : ""; b.onclick = () => setWindow(f, t); pr.appendChild(b); });
 
+    const bar = document.getElementById("repobar"), rp = repoSel && d.repos[selIdx()];
+    bar.hidden = !rp;
+    if (rp) bar.innerHTML = `Showing only <b>${esc(rp.name)}</b> <span class="sub">${esc(rp.description || "")}</span> · <a href="${esc(rp.url)}">View on GitHub ↗</a> · <a href="#" id="clearrepo">Show all repositories</a>`;
+    if (rp) document.getElementById("clearrepo").onclick = e => { e.preventDefault(); setRepo(repoSel); };
+
     // KPIs
     const ppl = R.people, nv = ppl.filter(c => kind(c.company) === "nv").length, named = ppl.filter(c => kind(c.company) === "ext").length, una = ppl.filter(c => kind(c.company) === "una").length;
     const extCos = R.companies.filter(c => !c.internal && c.company !== UNKNOWN).length, pct = n => ppl.length ? Math.round(100 * n / ppl.length) + "%" : "0%";
     document.getElementById("kpis").innerHTML = [
-      [d.repos.length, "repositories", ""], [ppl.length, "contributors", nv + " NVIDIA"],
+      [repoSel ? 1 : d.repos.length, repoSel ? "repository" : "repositories", repoSel || ""], [ppl.length, "contributors", nv + " NVIDIA"],
       [named + una, "external contributors", named + " with a company · " + una + " no company identified"],
       [extCos, "external companies", ""], [pct(named + una), "external share", "of all contributors"],
       [pct(ppl.length - una), "company identified", "for contributors overall"],
@@ -183,12 +198,14 @@ fetch("data.json").then(r => r.json()).then(d => {
 
     // repositories
     table("repos", [
-      { k: "name", h: "Repository", f: r => `<a href="${esc(r.url)}">${esc(r.name)}</a>` }, { k: "contributors", h: "Contributors", n: 1 },
+      { k: "name", h: "Repository", f: r => `<a href="#" class="pick" data-repo="${esc(r.name)}" title="Show only this repository"${r.name === repoSel ? ' style="font-weight:700"' : ""}>${esc(r.name)}</a> <a href="${esc(r.url)}" class="sub" title="Open on GitHub">↗</a>` }, { k: "contributors", h: "Contributors", n: 1 },
       { k: "nvidia", h: "NVIDIA", n: 1 },
       { k: "other_company", h: "<span title='Contributors from a named company other than NVIDIA'>From other companies</span>", n: 1 },
       { k: "no_company", h: "<span title='Contributors with no company identified'>No company identified</span>", n: 1 },
       { k: "external_companies", h: "<span title='Distinct companies other than NVIDIA'>Companies</span>", n: 1 },
     ], () => R.repos, "contributors");
+
+    document.querySelectorAll("#repos a.pick").forEach(a => a.onclick = e => { e.preventDefault(); setRepo(a.dataset.repo); });
 
     // external companies with drilldown
     const incNv = conv.checked;
