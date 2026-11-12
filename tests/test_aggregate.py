@@ -207,3 +207,28 @@ class RecentEventsTest(unittest.TestCase):
               ("b", "issue", "r2", "2026-11-11T12:00:00Z", False)]
         out = aggregate.recent_events(ev, {"a": 0, "b": 1}, {"r1": 0, "r2": 1}, "2026-11-12T22:00:00Z")
         self.assertEqual(out, [[1, 1, "2026-11-11T12:00", 2], [0, 0, "2026-11-12T10:30", 1]])
+
+
+class CollectCacheTest(unittest.TestCase):
+    def _out(self, d, **meta):
+        import json
+        (Path(d) / "a.json").write_text("{}")
+        base = {"since": "2025-01-01", "collected_at": "2026-11-12T00:00:00Z", "repos": ["o/a"], "complete": True, "max_pages": None, "skip_users": False}
+        (Path(d) / "meta.json").write_text(json.dumps({**base, **meta}))
+
+    def test_reuse_only_when_recent_complete_and_same_repos(self):
+        import tempfile
+        from datetime import datetime, timezone
+        now = datetime(2026, 11, 12, 20, 0, tzinfo=timezone.utc)          # 20h after collection
+        with tempfile.TemporaryDirectory() as d:
+            self._out(d)
+            self.assertEqual(collect.fresh_cache(d, ["o/a"], "2025-01-01", 24, now), "2026-11-12T00:00:00Z")
+            self.assertIsNone(collect.fresh_cache(d, ["o/a"], "2025-01-01", 12, now))                   # too old
+            self.assertIsNone(collect.fresh_cache(d, ["o/a", "o/b"], "2025-01-01", 24, now))            # repo list changed
+            self.assertIsNone(collect.fresh_cache(d, ["o/a"], "2024-01-01", 24, now))                   # different --since
+            self._out(d, complete=False)
+            self.assertIsNone(collect.fresh_cache(d, ["o/a"], "2025-01-01", 24, now))                   # interrupted run
+            self._out(d, max_pages=1)
+            self.assertIsNone(collect.fresh_cache(d, ["o/a"], "2025-01-01", 24, now))                   # smoke test data
+        with tempfile.TemporaryDirectory() as d:
+            self.assertIsNone(collect.fresh_cache(d, ["o/a"], "2025-01-01", 24, now))                   # nothing collected yet

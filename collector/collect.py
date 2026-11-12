@@ -12,6 +12,7 @@ import sys
 import time
 import urllib.error
 import urllib.request
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import yaml
@@ -46,6 +47,25 @@ def load_repos(path=ENV_FILE.parent / "config" / "repos.yml"):
     if not repos:
         raise SystemExit(f"{path} lists no repos")
     return repos
+
+
+ISO = "%Y-%m-%dT%H:%M:%SZ"
+
+
+def fresh_cache(out, names, since, max_age_hours, now=None):
+    """`collected_at` of the data in `out` if it can be reused as is, else None.
+
+    Reusable means: a finished full run (not a smoke test), for the same repos and `since`, younger than `max_age_hours`."""
+    try:
+        meta = json.loads((Path(out) / "meta.json").read_text())
+        age = (now or datetime.now(timezone.utc)) - datetime.strptime(meta["collected_at"], ISO).replace(tzinfo=timezone.utc)
+    except (OSError, ValueError, KeyError):
+        return None
+    ok = (meta.get("complete") and not meta.get("max_pages") and not meta.get("skip_users")
+          and sorted(meta.get("repos", [])) == sorted(names) and meta.get("since") == since
+          and age < timedelta(hours=max_age_hours)
+          and all((Path(out) / f"{n.split('/')[1]}.json").exists() for n in names))
+    return meta["collected_at"] if ok else None
 
 
 def get(url, token, retries=4):
@@ -183,6 +203,8 @@ def main(argv=None):
     ap.add_argument("--repos", nargs="*", help="limit to these repo names")
     ap.add_argument("--max-pages", type=int, help="cap pages per endpoint (smoke tests)")
     ap.add_argument("--skip-users", action="store_true", help="do not fetch profile company fields")
+    ap.add_argument("--force", action="store_true", help="refetch even if data/raw is recent enough to reuse")
+    ap.add_argument("--max-age-hours", type=float, default=24, help="reuse data/raw if it is younger than this (default 24)")
     args = ap.parse_args(argv)
 
     load_dotenv()
@@ -194,14 +216,20 @@ def main(argv=None):
     out.mkdir(parents=True, exist_ok=True)
     since = args.since
 
+    names = [full for full in load_repos() if not args.repos or full.split("/")[1] in args.repos]
+    cached = None if args.force else fresh_cache(out, names, since, args.max_age_hours)
+    if cached:
+        print(f"using data collected at {cached} (under {args.max_age_hours:g}h old, same repos); use --force to refetch")
+        return 0
+
     try:
-        repos = [get(f"{API}/repos/{full}", token)[0] for full in load_repos()
-                 if not args.repos or full.split("/")[1] in args.repos]
+        repos = [get(f"{API}/repos/{full}", token)[0] for full in names]
         (out / "repos.json").write_text(json.dumps(
             [{k: r[k] for k in ("name", "full_name", "description", "stargazers_count", "forks_count", "archived", "pushed_at", "html_url")}
              for r in repos], indent=1))
-        (out / "meta.json").write_text(json.dumps(
-            {"org": args.org, "since": since, "collected_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}))
+        meta = {"org": args.org, "since": since, "collected_at": time.strftime(ISO, time.gmtime()), "repos": names,
+                "max_pages": args.max_pages, "skip_users": args.skip_users, "complete": False}
+        (out / "meta.json").write_text(json.dumps(meta))  # marked complete only after everything below succeeded
         logins = set()
         for r in repos:
             name = r["name"]
@@ -233,6 +261,7 @@ def main(argv=None):
                     continue  # cached profiles from older runs lack orgs/event_emails and are refetched
                 users[login] = fetch_user(login, token)
                 users_file.write_text(json.dumps(users, indent=1))
+        (out / "meta.json").write_text(json.dumps({**meta, "complete": True}))
     except RateLimited as e:
         print(f"error: {e}. Re-run later (cached users are kept) or set GITHUB_TOKEN.", file=sys.stderr)
         return 1
