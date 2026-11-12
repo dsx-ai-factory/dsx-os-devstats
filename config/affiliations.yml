@@ -50,6 +50,7 @@ login_overrides:
   JaydipGabani: Microsoft
   chris320211: Cornell University
   electrocucaracha: Walmart
+  rwipfelnv: NVIDIA
 bots:
 - dependabot
 - renovate
