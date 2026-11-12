@@ -201,10 +201,10 @@ fetch("data.json").then(r => r.json()).then(d => {
     const cum = { nv: 0, ext: 0, una: 0 }, pts = [{ day: win.from, nv: 0, ext: 0, una: 0, all: 0 }];
     for (const k of keys) { const b = by.get(k); for (const c in cum) cum[c] += b[c]; pts.push({ day: k < win.from ? win.from : k, ...cum, all: GSER.reduce((a, [c]) => a + (gS.has(c) ? cum[c] : 0), 0) }); }
     pts.push({ ...pts[pts.length - 1], day: win.to });
-    document.getElementById("glegend").innerHTML = SER.some(x => x[0] === "all") ? '<span><i style="background:var(--fg)"></i>Dashed line: total of the groups ticked above</span>' : "";
+    document.getElementById("glegend").innerHTML = "";
     const el = document.getElementById("growth");
     if (!sel.length || !gS.size || pts[pts.length - 1].all === 0) { el.innerHTML = '<p class="sub">No contributions of the selected types in this window.</p>'; return; }
-    const W = 1000, H = 240, L = 44, B = 22, T = 8, R = 8, top = pts[pts.length - 1].all, start = addDays(keys[0] < win.from ? win.from : keys[0], -1), t0 = Date.parse(start < win.from ? win.from : start), t1 = Math.max(Date.parse(win.to), t0 + 864e5);
+    const W = 1000, H = 240, L = 44, B = 22, T = 12, R = 190, top = pts[pts.length - 1].all, start = addDays(keys[0] < win.from ? win.from : keys[0], -1), t0 = Date.parse(start < win.from ? win.from : start), t1 = Math.max(Date.parse(win.to), t0 + 864e5);
     const X = day => L + (W - L - R) * (Date.parse(day) - t0) / (t1 - t0), Y = v => T + (H - T - B) * (1 - v / top);
     let svg = `<svg viewBox="0 0 ${W} ${H}" width="100%" style="max-height:300px">`;
     for (let i = 0; i <= 4; i++) { const v = Math.round(top * i / 4), y = Y(v); svg += `<line x1="${L}" x2="${W - R}" y1="${y}" y2="${y}" stroke="var(--line)"/><text x="${L - 6}" y="${y + 4}" text-anchor="end">${v}</text>`; }
@@ -214,6 +214,9 @@ fetch("data.json").then(r => r.json()).then(d => {
       svg += `<path d="${line}" fill="none" stroke="${c === "all" ? "var(--fg)" : color(c)}" stroke-width="${c === "all" ? 2.5 : 2}" ${c === "all" ? 'stroke-dasharray="6 3"' : ""}><title>${n}: ${pts[pts.length - 1][c]}</title></path>`;
     }
     for (const p of pts.slice(1, -1)) svg += `<circle cx="${X(p.day).toFixed(1)}" cy="${Y(p.all).toFixed(1)}" r="3" fill="var(--fg)" opacity="0"><title>${p.day}: ${p.all} (${SER.filter(x => x[0] !== "all").map(([c, n]) => n + " " + p[c]).join(", ")})</title></circle>`;
+    const last = pts[pts.length - 1], ends = SER.map(([c, n]) => ({ c, n: c === "all" ? "Total" : n, v: last[c], y: Y(last[c]) })).sort((a, b) => a.y - b.y);
+    for (let i = 1; i < ends.length; i++) ends[i].y = Math.max(ends[i].y, ends[i - 1].y + 15);  // keep end labels from overlapping
+    for (const e of ends) svg += `<text x="${W - R + 8}" y="${e.y + 4}" fill="${e.c === "all" ? "var(--fg)" : color(e.c)}" style="font-weight:600">${esc(e.n)}: ${e.v}</text>`;
     el.innerHTML = svg + "</svg>";
   };
   const q = document.getElementById("q"), ex = document.getElementById("extonly"), heatnv = document.getElementById("heatnv"), conv = document.getElementById("conv");
