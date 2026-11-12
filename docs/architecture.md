@@ -38,3 +38,20 @@ companies are assigned is in [affiliation](affiliation.md).
 
 "External" means a company not listed in `internal_companies`. People with no identified company are shown as
 "Unaffiliated", separate from named companies.
+
+## Incremental collection and the cache rules
+
+Collecting is the slow, rate-limited step, so it avoids refetching what it already has. For each run, in this order:
+
+1. **Recent enough?** If `data/raw/meta.json` says the last run finished, was a full run (no `--max-pages`), covered the
+   same repos and `--since`, and is **under 24 hours old**, nothing is fetched at all.
+2. **Otherwise, per repo:** a repo that was collected before is updated **incrementally**: only commits, PRs, issues and
+   comments that changed since its last run are fetched (starting one hour earlier, to be safe) and merged into the saved
+   data by their ids. A repo that is new to the list, or was collected with a different `--since`, is fetched in full.
+3. **Weekly full refresh:** every 7 days a repo is fetched in full anyway, which also drops anything deleted on GitHub.
+4. **`--force`** fetches everything in full and ignores the rules above.
+5. **Profiles:** each contributor's GitHub profile is cached for 30 days.
+
+State is kept per repo in `meta.json` (`repo_state`), so a run that stops part-way (for example at the rate limit) keeps
+the repos it finished and carries on from there next time. In CI, `data/raw` is kept between runs with the Actions cache,
+so the nightly run is incremental too. A first or evicted run is a full fetch.

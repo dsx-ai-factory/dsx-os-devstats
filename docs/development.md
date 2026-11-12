@@ -19,10 +19,10 @@ uses a repository secret instead (see [publishing](publishing.md)).
 ## Running
 
 ```bash
-python3 devstats.py              # collect (skipped if data/raw is under 24h old) + aggregate + serve on :8000
+python3 devstats.py              # collect (skipped if under 24h old, otherwise only what changed) + aggregate + serve on :8000
 python3 devstats.py --no-collect # reuse cached data/raw: fast loop when tuning config/affiliations.yml
 python3 devstats.py --collect-only # fetch into data/raw and stop (the slow, rate-limited step)
-python3 devstats.py --force        # refetch even if data/raw is under 24 hours old for the same repos
+python3 devstats.py --force        # fetch everything in full, ignoring the cache rules
 python3 devstats.py --no-serve   # collect + aggregate without serving
 python3 devstats.py --repos nvkr community --max-pages 1   # quick smoke test; extra options go to the collector
 python3 -m unittest discover -s tests

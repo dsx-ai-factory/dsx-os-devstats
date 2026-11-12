@@ -232,3 +232,57 @@ class CollectCacheTest(unittest.TestCase):
             self.assertIsNone(collect.fresh_cache(d, ["o/a"], "2025-01-01", 24, now))                   # smoke test data
         with tempfile.TemporaryDirectory() as d:
             self.assertIsNone(collect.fresh_cache(d, ["o/a"], "2025-01-01", 24, now))                   # nothing collected yet
+
+
+class IncrementalTest(unittest.TestCase):
+    NOW = None
+
+    def setUp(self):
+        from datetime import datetime, timezone
+        self.now = datetime(2026, 11, 12, 12, 0, tzinfo=timezone.utc)
+
+    def test_watermark_rules(self):
+        st = {"since": "2025-01-01", "collected_at": "2026-11-12T00:00:00Z", "full_at": "2026-11-10T00:00:00Z"}
+        self.assertEqual(collect.watermark(st, "2025-01-01", self.now, 7), "2026-11-11T23:00:00Z")   # one hour of overlap
+        self.assertIsNone(collect.watermark(None, "2025-01-01", self.now, 7))                         # never collected
+        self.assertIsNone(collect.watermark(st, "2024-01-01", self.now, 7))                           # different --since
+        self.assertIsNone(collect.watermark({**st, "full_at": "2026-11-01T00:00:00Z"}, "2025-01-01", self.now, 7))  # weekly full refresh due
+        self.assertIsNone(collect.watermark({"since": "2025-01-01"}, "2025-01-01", self.now, 7))      # incomplete state
+
+    def test_merge_replaces_matching_items_and_keeps_the_rest(self):
+        old = [{"n": 1, "state": "open"}, {"n": 2, "state": "open"}]
+        new = [{"n": 1, "state": "merged"}, {"n": 3, "state": "open"}]
+        out = collect.merge(old, new, lambda x: x["n"])
+        self.assertEqual(sorted((x["n"], x["state"]) for x in out), [(1, "merged"), (2, "open"), (3, "open")])
+
+    def test_incremental_fetch_asks_only_for_changes_and_merges(self):
+        calls = []
+        pr = lambda n, created, updated, **kw: {"number": n, "title": "t", "html_url": "u", "user": {"login": "a"}, "created_at": created,
+                                                 "updated_at": updated, "merged_at": kw.get("merged"), "state": kw.get("state", "open")}
+
+        def fake_paginate(path, token, params="", max_pages=None, stop=None):
+            calls.append((path.rsplit("/", 1)[-1], params))
+            feed = {"commits": [{"sha": "b", "commit": {"author": {"name": "n", "email": "e", "date": "2026-11-12T09:00:00Z"}, "message": ""}, "author": {"login": "a"}}],
+                    "pulls": [pr(1, "2026-11-01T00:00:00Z", "2026-11-12T08:00:00Z", merged="2026-11-12T08:00:00Z", state="closed"),   # changed: merged
+                              pr(2, "2026-11-12T07:00:00Z", "2026-11-12T07:00:00Z"),                                                   # new
+                              pr(9, "2026-10-01T00:00:00Z", "2026-11-05T00:00:00Z")],                                                  # untouched: stops here
+                    "issues": [], "comments": [{"id": 5, "user": {"login": "b"}, "created_at": "2026-11-12T10:00:00Z", "html_url": "x/pull/2#issuecomment-5",
+                                                 "issue_url": "api/issues/2"}]}[path.rsplit("/", 1)[-1] if path.endswith(("commits", "pulls", "issues")) else "comments"]
+            for item in feed:
+                if stop and stop(item):
+                    return
+                yield item
+
+        old = {"commits": [{"sha": "a", "login": "a", "name": "n", "email": "e", "date": "2026-10-01T00:00:00Z", "signoffs": []}],
+               "prs": [{"number": 1, "title": "t", "url": "u", "login": "a", "created_at": "2026-11-01T00:00:00Z", "merged_at": None, "state": "open", "author_association": None}],
+               "issues": [], "comments": []}
+        real = collect.paginate
+        collect.paginate = fake_paginate
+        try:
+            out = collect.collect_repo("o/r", None, "2025-01-01", "2026-11-12T06:00:00Z", old)
+        finally:
+            collect.paginate = real
+        self.assertEqual(sorted(c["sha"] for c in out["commits"]), ["a", "b"])                           # old commit kept, new one added
+        self.assertEqual(sorted((p["number"], p["state"]) for p in out["prs"]), [(1, "closed"), (2, "open")])  # #1 refreshed, #2 added, #9 never read
+        self.assertEqual([c["target"] for c in out["comments"]], ["pr"])
+        self.assertTrue(all("since=2026-11-12T06:00:00Z" in params for kind, params in calls if kind in ("commits", "issues", "comments")))

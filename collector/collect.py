@@ -68,6 +68,61 @@ def fresh_cache(out, names, since, max_age_hours, now=None):
     return meta["collected_at"] if ok else None
 
 
+OVERLAP = timedelta(hours=1)  # re-read a little before the last run so nothing is lost to clock skew or API lag
+PROFILE_DAYS = 30             # a cached GitHub profile is refreshed after this long
+EMPTY = {"commits": [], "prs": [], "issues": [], "comments": []}
+
+
+def parse_ts(ts):
+    return datetime.strptime(ts, ISO).replace(tzinfo=timezone.utc)
+
+
+def merge(old, new, key):
+    """`old` items, with those in `new` replacing or extending them (matched on `key`)."""
+    by = {key(x): x for x in old}
+    by.update({key(x): x for x in new})
+    return list(by.values())
+
+
+def watermark(state, since, now, full_every_days):
+    """ISO time to fetch changes from, or None when this repo needs a full fetch (never collected, other `since`, or a
+    full refresh is due, which also picks up anything deleted on GitHub)."""
+    try:
+        if state["since"] != since or now - parse_ts(state["full_at"]) > timedelta(days=full_every_days):
+            return None
+        return (parse_ts(state["collected_at"]) - OVERLAP).strftime(ISO)
+    except (KeyError, TypeError, ValueError):
+        return None
+
+
+def collect_repo(full_name, token, since, wm, old, max_pages=None):
+    """Raw activity for one repo. With a watermark `wm` and the previous data `old`, only what changed since then is
+    fetched and merged into `old`; otherwise everything since `since` is fetched."""
+    inc = wm is not None
+    base = old if inc else EMPTY
+    from_ts = wm if inc else f"{since}T00:00:00Z"
+    path = f"/repos/{full_name}"
+    commits = [slim_commit(c) for c in paginate(f"{path}/commits", token, f"&since={from_ts}", max_pages)]
+    if inc:  # newest-updated first, so stop at the first PR not touched since the last run (also catches merges and closes)
+        prs = [slim_pr(p) for p in paginate(f"{path}/pulls", token, "&state=all&sort=updated&direction=desc", max_pages,
+                                            stop=lambda p: p["updated_at"] < wm)]
+    else:
+        prs = [slim_pr(p) for p in paginate(f"{path}/pulls", token, "&state=all&sort=created&direction=desc", max_pages,
+                                            stop=lambda p: p["created_at"][:10] < since)]
+    print(f"  {full_name}: {len(commits)} commits, {len(prs)} PRs{' changed' if inc else ''}; fetching issues and comments", file=sys.stderr)
+    old_item = lambda x: x["created_at"][:10] < since  # noqa: E731  the feeds filter on update time, we count creation
+    issues = [slim_issue(i) for i in paginate(
+        f"{path}/issues", token, f"&state=all&sort=updated&direction=desc&since={from_ts}" if inc else "&state=all&sort=created&direction=desc",
+        max_pages, stop=None if inc else old_item) if "pull_request" not in i]  # the issues feed also lists PRs
+    comments = [c for c in (slim_comment(x) for x in
+                list(paginate(f"{path}/issues/comments", token, f"&since={from_ts}", max_pages))
+                + list(paginate(f"{path}/pulls/comments", token, f"&since={from_ts}", max_pages))) if not old_item(c)]
+    return {"commits": merge(base["commits"], commits, lambda c: c["sha"]),
+            "prs": merge(base["prs"], prs, lambda p: p["number"]),
+            "issues": merge(base["issues"], issues, lambda i: i["number"]),
+            "comments": merge(base["comments"], comments, lambda c: c["url"] or c["id"])}  # ids of issue and review comments can collide
+
+
 def get(url, token, retries=4):
     headers = {"Accept": "application/vnd.github+json", "User-Agent": "dsx-os-devstats"}
     if token:
@@ -202,7 +257,8 @@ def main(argv=None):
     ap.add_argument("--repos", nargs="*", help="limit to these repo names")
     ap.add_argument("--max-pages", type=int, help="cap pages per endpoint (smoke tests)")
     ap.add_argument("--skip-users", action="store_true", help="do not fetch profile company fields")
-    ap.add_argument("--force", action="store_true", help="refetch even if data/raw is recent enough to reuse")
+    ap.add_argument("--force", action="store_true", help="refetch everything, ignoring recent data and per-repo watermarks")
+    ap.add_argument("--full-every-days", type=float, default=7, help="refetch a repo in full this often (default 7); in between only changes are fetched")
     ap.add_argument("--max-age-hours", type=float, default=24, help="reuse data/raw if it is younger than this (default 24)")
     args = ap.parse_args(argv)
 
@@ -226,40 +282,51 @@ def main(argv=None):
         (out / "repos.json").write_text(json.dumps(
             [{k: r[k] for k in ("name", "full_name", "description", "stargazers_count", "forks_count", "archived", "pushed_at", "html_url")}
              for r in repos], indent=1))
-        meta = {"since": since, "collected_at": time.strftime(ISO, time.gmtime()), "repos": names,
+        started = time.strftime(ISO, time.gmtime())
+        try:
+            old_meta = json.loads((out / "meta.json").read_text())
+        except (OSError, ValueError):
+            old_meta = {}
+        state = old_meta.get("repo_state", {})
+        meta = {"since": since, "collected_at": started, "repos": names, "repo_state": state,
                 "max_pages": args.max_pages, "skip_users": args.skip_users, "complete": False}
         (out / "meta.json").write_text(json.dumps(meta))  # marked complete only after everything below succeeded
         logins = set()
         for r in repos:
             name = r["name"]
-            print(f"fetching {name}", file=sys.stderr)
-            commits = [slim_commit(c) for c in paginate(
-                f"/repos/{r['full_name']}/commits", token, f"&since={since}T00:00:00Z", args.max_pages)]
-            prs = [slim_pr(p) for p in paginate(
-                f"/repos/{r['full_name']}/pulls", token, "&state=all&sort=created&direction=desc",
-                args.max_pages, stop=lambda p: p["created_at"][:10] < since)]
-            print(f"  {name}: {len(commits)} commits, {len(prs)} PRs; fetching issues and comments", file=sys.stderr)
-            old = lambda x: x["created_at"][:10] < since  # noqa: E731  feeds are filtered on update time, we count creation
-            issues = [slim_issue(i) for i in paginate(
-                f"/repos/{r['full_name']}/issues", token, "&state=all&sort=created&direction=desc",
-                args.max_pages, stop=old) if "pull_request" not in i]  # the issues feed also lists PRs
-            comments = [c for c in (slim_comment(x) for x in
-                        list(paginate(f"/repos/{r['full_name']}/issues/comments", token,
-                                      f"&since={since}T00:00:00Z", args.max_pages))
-                        + list(paginate(f"/repos/{r['full_name']}/pulls/comments", token,
-                                        f"&since={since}T00:00:00Z", args.max_pages)))
-                        if not old(c)]
-            (out / f"{name}.json").write_text(json.dumps(
-                {"commits": commits, "prs": prs, "issues": issues, "comments": comments}))
-            logins |= {x["login"] for x in commits + prs + issues + comments if x["login"]}
+            repo_started = time.strftime(ISO, time.gmtime())
+            wm = None if args.force or args.max_pages else watermark(state.get(name), since, datetime.now(timezone.utc), args.full_every_days)
+            old = None
+            if wm:
+                try:
+                    old = json.loads((out / f"{name}.json").read_text())
+                except (OSError, ValueError):
+                    wm = None  # the raw file is gone: start over
+            print(f"fetching {name}" + (f" (changes since {wm})" if wm else " (everything)"), file=sys.stderr)
+            data = collect_repo(r["full_name"], token, since, wm, old, args.max_pages)
+            (out / f"{name}.json").write_text(json.dumps(data))
+            if args.max_pages:
+                state.pop(name, None)  # a capped smoke test must not look like a finished collection
+            else:
+                state[name] = {"since": since, "collected_at": repo_started,
+                               "full_at": state[name]["full_at"] if wm else repo_started}
+            (out / "meta.json").write_text(json.dumps(meta))  # a run that stops part-way keeps the repos it finished
+            logins |= {x["login"] for x in sum(data.values(), []) if x["login"]}
         if not args.skip_users:
             users_file = out / "users.json"
             users = json.loads(users_file.read_text()) if users_file.exists() else {}
+            now = datetime.now(timezone.utc)
             for login in sorted(logins):
-                if login.endswith("[bot]") or "orgs" in users.get(login, {}):
-                    continue  # cached profiles from older runs lack orgs/event_emails and are refetched
-                users[login] = fetch_user(login, token)
+                u = users.get(login)
+                if login.endswith("[bot]"):
+                    continue
+                if u and "orgs" in u:  # entries from older runs lack orgs/event_emails and are refetched
+                    u.setdefault("fetched_at", now.strftime(ISO))  # stamp old entries rather than refetching them all at once
+                    if now - parse_ts(u["fetched_at"]) < timedelta(days=PROFILE_DAYS):
+                        continue
+                users[login] = {**fetch_user(login, token), "fetched_at": now.strftime(ISO)}
                 users_file.write_text(json.dumps(users, indent=1))
+            users_file.write_text(json.dumps(users, indent=1))
         (out / "meta.json").write_text(json.dumps({**meta, "complete": True}))
     except RateLimited as e:
         print(f"error: {e}. Re-run later (cached users are kept) or set GITHUB_TOKEN.", file=sys.stderr)

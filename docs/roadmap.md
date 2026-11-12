@@ -34,7 +34,7 @@ page's "Dashboards" section was empty in what we fetched, so there may be more b
 - Enable the remaining DSX OS repos in `config/repos.yml` and time a full run (done so far: Pages published, nightly schedule)
 - Map the remaining unmapped email domains and unidentified contributors; normalise profile company names (`company_aliases`)
 - Self-declared `developers_affiliations`-style file and a first-PR bot (the agreed step 2)
-- Incremental collection (fetch only what is new) so refreshes stay fast and inside rate limits. Done so far: reuse of data under 24 hours old, and a cached profile list in CI
+- Done: incremental collection (see [architecture](architecture.md#incremental-collection-and-the-cache-rules)), so refreshes stay fast and inside rate limits
 - Publish a stable `pulse.json` summary next to `data.json` for slides and websites to consume
 
 ## Phase 2: Trends and growth signals (Dynamo parity)

@@ -47,14 +47,12 @@ jobs:
           cache: pip
       - run: pip install -r requirements.txt
       - run: python -m unittest discover -s tests
-      - name: Month for the profile cache key
-        id: month
-        run: echo "month=$(date +%Y-%m)" >> "$GITHUB_OUTPUT"
+      # Keep the collected data between runs so each night only fetches what changed (see docs/architecture.md).
       - uses: actions/cache@v4
         with:
-          path: data/raw/users.json
-          key: users-${{ steps.month.outputs.month }}-${{ github.run_id }}
-          restore-keys: users-${{ steps.month.outputs.month }}-
+          path: data/raw
+          key: raw-${{ github.run_id }}
+          restore-keys: raw-
       - name: Collect
         env:
           GITHUB_TOKEN: ${{ secrets.DEVSTATS_GITHUB_TOKEN || github.token }}
