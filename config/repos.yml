@@ -16,12 +16,12 @@ repos:
   - dsx-ai-factory/run-ai
   # - kai-scheduler/KAI-Scheduler
   - dsx-ai-factory/nvcf
-  - dsx-ai-factory/workload-map
+  # - dsx-ai-factory/workload-map
   # Security & Confidential Computing
   # - NVIDIA/nvtrust
 
   # Observability
-  - dsx-ai-factory/fleet-intelligence-agent
+  # - dsx-ai-factory/fleet-intelligence-agent
   # Health & Resilience
   # - NVIDIA/cluster-readiness-engine
   - NVIDIA/NVSentinel
@@ -52,25 +52,25 @@ repos:
   - dsx-ai-factory/infra-controller
   - dsx-ai-factory/cluster-api-provider-nico
   # - NVIDIA/doca-platform
-  - dsx-ai-factory/nv-rms
-  - dsx-ai-factory/nv-rms-client
-  - dsx-ai-factory/nv-config-manager
+  # - dsx-ai-factory/nv-rms
+  # - dsx-ai-factory/nv-rms-client
+  # - dsx-ai-factory/nv-config-manager
   # - ovn-kubernetes/ovn-kubernetes
 
   # Supporting repos (not on the roadmap slide)
-  - dsx-ai-factory/dsx-exchange
-  - dsx-ai-factory/libredfish
-  - dsx-ai-factory/nv-redfish
-  - dsx-ai-factory/nv-telemetry
-  - dsx-ai-factory/dsx-github-actions
+  # - dsx-ai-factory/dsx-exchange
+  # - dsx-ai-factory/libredfish
+  # - dsx-ai-factory/nv-redfish
+  # - dsx-ai-factory/nv-telemetry
+  # - dsx-ai-factory/dsx-github-actions
   # - NVIDIA/kubectl-nv
   # - NVIDIA/k8s-test-infra
-  - dsx-ai-factory/exemplar-performance
-  - dsx-ai-factory/ai-cloud-validation
+  # - dsx-ai-factory/exemplar-performance
+  # - dsx-ai-factory/ai-cloud-validation
   # - kata-containers/kata-containers
   # - kubevirt/kubevirt
 
   # Other public repos in the dsx-ai-factory org
-  - dsx-ai-factory/fleet-intelligence-oob-collector
+  # - dsx-ai-factory/fleet-intelligence-oob-collector
   - dsx-ai-factory/NVIDIA-Recovery
-  - dsx-ai-factory/ovn-kubernetes
+  # - dsx-ai-factory/ovn-kubernetes
