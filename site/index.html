@@ -78,9 +78,10 @@
   <div class="card" id="repolist"><h2>Repositories</h2><p class="lede">Every DSX OS repo: how many people contribute, each bar splits them into NVIDIA, other companies and no company identified, and Companies counts the companies other than NVIDIA. Click a repository to see only its numbers.</p><div class="legend"><span><i class="nv"></i>NVIDIA</span><span><i class="ext"></i>From other companies</span><span><i class="una"></i>No company identified</span></div><table id="repos"></table></div>
 
   <div class="card"><h2>Contributing companies</h2>
-    <div class="controls"><label><input type="checkbox" id="conv"> Include NVIDIA</label></div>
+    <div class="controls"><input type="search" id="coq" placeholder="Search companies or people"><label><input type="checkbox" id="conv"> Include NVIDIA</label></div>
     <p class="lede" id="coLede"></p>
     <div class="legend"><span><i style="background:var(--t-pr)"></i>PRs</span><span><i style="background:var(--t-issue)"></i>Issues</span><span><i style="background:var(--t-comment)"></i>Comments</span><span style="margin-left:16px"><i class="nv"></i>NVIDIA</span><span><i class="ext"></i>External company</span><span><i class="una"></i>Unaffiliated (no company identified)</span></div>
+    <p class="sub" id="cocount"></p>
     <table id="companies"></table></div>
 
   <div class="card"><h2>Who contributes most, by month</h2>
@@ -93,6 +94,7 @@
   <div class="card"><h2>All contributors</h2>
     <div class="legend"><span><i style="background:var(--t-pr)"></i>PRs</span><span><i style="background:var(--t-issue)"></i>Issues</span><span><i style="background:var(--t-prc)"></i>PR comments</span><span><i style="background:var(--t-ic)"></i>Issue comments</span></div>
     <div class="controls"><input type="search" id="q" placeholder="Filter by name, login, company"><label><input type="checkbox" id="extonly"> External only</label></div>
+    <p class="sub" id="pplnote"></p>
     <table id="people"></table></div>
 
   <div class="card" id="excluded" hidden><details><summary id="exsum">Excluded accounts</summary>
@@ -176,12 +178,14 @@ fetch("data.json").then(r => r.json()).then(d => {
   const label = c => c === UNKNOWN ? UNA_LABEL : c;
   const cls = o => kind(o.company);
   const sortState = {}, open = new Set();
-  const table = (id, cols, rows, defSort) => {
+  const table = (id, cols, rows, defSort, limit = Infinity) => {
     const el = document.getElementById(id), st = sortState[id] ??= { key: defSort, desc: true };
     let r = rows(); if (st.key) r = [...r].sort((a, b) => (st.desc ? -1 : 1) * ((a[st.key] > b[st.key]) - (a[st.key] < b[st.key])));
+    const total = r.length; r = r.slice(0, limit);  // the limit applies after sorting, so the rows shown are the top ones
     el.innerHTML = "<thead><tr>" + cols.map(c => `<th class="${c.n ? "n" : ""}" data-k="${c.k}">${c.h}</th>`).join("") + "</tr></thead><tbody>" +
       (r.map(x => "<tr>" + cols.map(c => `<td class="${c.n ? "n" : ""}">${c.f ? c.f(x) : esc(x[c.k])}</td>`).join("") + "</tr>").join("") || `<tr><td colspan="${cols.length}" class="sub">No activity in this window.</td></tr>`) + "</tbody>";
     el.querySelectorAll("th").forEach(th => th.onclick = () => { const k = th.dataset.k; st.desc = st.key === k ? !st.desc : true; st.key = k; render(); });
+    return total;
   };
   const GTYPES = [["pr", "PRs", 1], ["issue", "Issues", 2], ["pr_comment", "PR comments", 3], ["issue_comment", "Issue comments", 4]];
   const gOn = new Set(GTYPES.map(t => t[0]).filter(k => counted.has(k)));
@@ -233,8 +237,10 @@ fetch("data.json").then(r => r.json()).then(d => {
     for (const e of ends) svg += `<text x="${W - R + 8}" y="${e.y + 4}" fill="${lineColor(e.c)}" style="font-weight:600">${e.v} ${TEND[e.c] ? esc(e.n) : "contribution" + (e.v === 1 ? "" : "s") + " " + (e.c === "all" ? "in total" : esc(e.n))}</text>`;
     el.innerHTML = svg + "</svg>";
   };
-  const q = document.getElementById("q"), ex = document.getElementById("extonly"), heatnv = document.getElementById("heatnv"), conv = document.getElementById("conv");
-  q.oninput = ex.onchange = heatnv.onchange = conv.onchange = () => render();
+  const q = document.getElementById("q"), ex = document.getElementById("extonly"), heatnv = document.getElementById("heatnv"), conv = document.getElementById("conv"), coq = document.getElementById("coq");
+  let pplLimit = 200;  // contributor rows shown; "show more" raises it
+  q.oninput = ex.onchange = () => { pplLimit = 200; render(); };
+  heatnv.onchange = conv.onchange = coq.oninput = () => render();
 
   const render = () => {
     const R = compute(), days = win.hours ? 1 : daysBetween(win.from, win.to);
@@ -285,7 +291,11 @@ fetch("data.json").then(r => r.json()).then(d => {
     // external companies with drilldown
     const incNv = conv.checked;
     document.getElementById("coLede").innerHTML = (incNv ? "All companies, including NVIDIA, ranked by " : "Companies other than NVIDIA, ranked by ") + '<a href="#definition">contributions</a>. Click a company to see its contributors.';
-    const ext = R.companies.filter(c => incNv || !c.internal).sort((a, b) => (a.company === UNKNOWN) - (b.company === UNKNOWN) || b.contributions - a.contributions);
+    const cq = coq.value.trim().toLowerCase(), who = new Map();  // company -> the names and logins of its people, to search them too
+    if (cq) for (const p of ppl) who.set(p.company, (who.get(p.company) || "") + " " + [p.name, p.login].join(" ").toLowerCase());
+    const matches = c => !cq || label(c.company).toLowerCase().includes(cq) || (who.get(c.company) || "").includes(cq);
+    const showNv = incNv || !!cq;  // searching also looks at NVIDIA, so a search for an NVIDIA person finds them
+    const ext = R.companies.filter(c => (showNv || !c.internal) && matches(c)).sort((a, b) => (a.company === UNKNOWN) - (b.company === UNKNOWN) || b.contributions - a.contributions);
     const maxExt = Math.max(1, ...ext.map(c => c.contributions)), cm = p => p.pr_comments + p.issue_comments;
     const rows = ext.map(c => {
       const kids = open.has(c.company) ? ppl.filter(p => p.company === c.company).sort((a, b) => b.contributions - a.contributions).map(p => `<tr class="sub-row"><td>
@@ -294,7 +304,8 @@ fetch("data.json").then(r => r.json()).then(d => {
       return `<tr class="co" data-co="${esc(c.company)}"><td><span class="caret">${open.has(c.company) ? "▾" : "▸"}</span><span class="tag ${kind(c.company)}">${esc(label(c.company))}</span></td>
         <td class="n">${c.people}</td><td class="barcell"><div style="display:flex;align-items:center;gap:8px"><div class="stack" style="width:${100 * c.contributions / maxExt}%">${[["PRs", c.prs, "pr"], ["Issues", c.issues, "issue"], ["Comments", cm(c), "comment"]].map(([n, v, t]) => v ? `<i title="${n}: ${v}" style="flex:${v};background:var(--t-${t})"></i>` : "").join("")}</div><b>${c.contributions}</b></div></td></tr>${kids}`;
     }).join("");
-    document.getElementById("companies").innerHTML = `<thead><tr><th>Company</th><th class="n">Contributors</th><th>Contributions</th></tr></thead><tbody>${rows || '<tr><td colspan="3" class="sub">No contributors in this window.</td></tr>'}</tbody>`;
+    document.getElementById("cocount").textContent = `Showing ${ext.length.toLocaleString()} of ${R.companies.filter(c => showNv || !c.internal).length.toLocaleString()} companies` + (cq && !incNv ? " (NVIDIA included while searching)" : "");
+    document.getElementById("companies").innerHTML = `<thead><tr><th>Company</th><th class="n">Contributors</th><th>Contributions</th></tr></thead><tbody>${rows || '<tr><td colspan="3" class="sub">' + (cq ? "No company or person matches." : "No contributors in this window.") + '</td></tr>'}</tbody>`;
     document.querySelectorAll("#companies tr.co").forEach(tr => tr.onclick = () => { const c = tr.dataset.co; open.has(c) ? open.delete(c) : open.add(c); render(); });
 
     // heatmap
@@ -321,14 +332,21 @@ fetch("data.json").then(r => r.json()).then(d => {
 
     // all contributors
     const maxPerson = Math.max(1, ...ppl.map(c => c.contributions));
-    table("people", [
+    const pq = q.value.trim().toLowerCase(), pf = ppl.filter(c => (!ex.checked || kind(c.company) !== "nv") && (!pq || [c.name, c.login, label(c.company)].join(" ").toLowerCase().includes(pq)));
+    const shownPeople = table("people", [
       { k: "login", h: "Contributor", f: c => c.login ? `<a href="https://github.com/${esc(c.login)}">${esc(c.name || c.login)}</a> <span class="sub">@${esc(c.login)}</span>` : esc(c.name) },
       { k: "company", h: "Company", f: c => `<span class="tag ${cls(c)}">${esc(label(c.company))}</span>` },
       { k: "contributions", h: "<span title='Bar length uses a square-root scale so smaller contributors stay visible'>Contributions</span>", f: c => `<div style="display:flex;align-items:center;gap:8px;min-width:200px"><div class="stack" style="width:${Math.max(3, 80 * Math.sqrt(c.contributions / maxPerson))}%;min-width:4px">${[["PRs", c.prs, "pr"], ["Issues", c.issues, "issue"], ["PR comments", c.pr_comments, "prc"], ["Issue comments", c.issue_comments, "ic"]].map(([n, v, t]) => v ? `<i title="${n}: ${v}" style="flex:${v};background:var(--t-${t})"></i>` : "").join("")}</div><b>${c.contributions}</b></div>` },
       { k: "toprepo", h: "<span title='The repository where this person contributes most in this window'>Top repo</span>", f: c => esc(c.toprepo) + (c.nrepos > 1 ? ` <span class="sub">+${c.nrepos - 1} more</span>` : "") },
       { k: "last", h: "Last active", f: c => `<span style="white-space:nowrap">${esc(tsText(c.last))}</span>` },
       { k: "source", h: "Basis", f: c => `<span class="sub">${esc(BASIS[c.source] || c.source)}</span>` },
-    ], () => ppl.filter(c => (!ex.checked || kind(c.company) !== "nv") && (label(c.company) + c.login + c.name).toLowerCase().includes(q.value.toLowerCase())).slice(0, 200), "contributions");
+    ], () => pf, "contributions", pplLimit);
+    const pn = document.getElementById("pplnote");
+    pn.innerHTML = `Showing ${Math.min(pplLimit, shownPeople).toLocaleString()} of ${shownPeople.toLocaleString()} contributors` + (ppl.length !== shownPeople ? ` (filtered from ${ppl.length.toLocaleString()})` : "") +
+      (shownPeople > pplLimit ? ` · <a href="#" id="pplmore">show 200 more</a> · <a href="#" id="pplall">show all</a>` : "");
+    const more = document.getElementById("pplmore"), all = document.getElementById("pplall");
+    if (more) more.onclick = e => { e.preventDefault(); pplLimit += 200; render(); };
+    if (all) all.onclick = e => { e.preventDefault(); pplLimit = Infinity; render(); };
   };
 
   document.getElementById("defn").innerHTML = "A <b>contribution</b> is any one of: " + (d.counted || []).map(k => TYPE_NAMES[k] || k).join("; ") +
