@@ -33,9 +33,8 @@ activity; push a commit or run the workflow by hand to wake it.
 
 - **Email:** GitHub emails the person who last edited the schedule when a scheduled run fails. In
   **Settings → Notifications → Actions**, choose email with "Failed workflows only".
-- **Slack:** the `notify` job in `pages.yml` posts the run link to a channel when the run fails. It needs the repository
-  secret `SLACK_WEBHOOK_URL`; without it the job does nothing. To create the webhook, make a Slack app with only
-  **Incoming Webhooks** turned on (no commands or events), add a webhook for the channel, and save its URL as the secret.
-  The URL works like a password. The message is plain text: `DSX OS DevStats refresh failed: <run link>`.
-- **Testing:** start the workflow by hand with `--not-a-real-flag` in the **args** box. The run fails before anything is
-  deployed, so the live page is unchanged, and the message arrives in the channel.
+- **Slack:** the `notify` job posts the run link to a channel when a run fails. It needs the secret `SLACK_WEBHOOK_URL`
+  (an Incoming Webhook from a Slack app with no other features; treat the URL like a password). Without it the job does
+  nothing.
+- **Testing:** run the workflow by hand with `--not-a-real-flag` in **args**. It fails before deploying, so the live page
+  is unchanged.
