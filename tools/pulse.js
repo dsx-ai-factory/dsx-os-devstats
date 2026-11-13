@@ -20,7 +20,7 @@ function pulse(d) {
 
 const REPO_URL = "https://github.com/dsx-ai-factory/dsx-os-devstats";
 const W = 680, PAD = 24, BAR = W - 2 * PAD, MUTED = "#656d76";
-const COLOR = { nv: "#76b900", ext: "#2563eb", una: "#d97706", prs: "#7c3aed", issues: "#0d9488", pr_comments: "#0ea5e9", issue_comments: "#e11d48" };
+const COLOR = { nv: "#76b900", ext: "#2563eb", una: "#d97706", commits: "#475569", prs: "#7c3aed", issues: "#0d9488", pr_comments: "#0ea5e9", issue_comments: "#e11d48" };
 const UP = "#1a7f37", DOWN = "#cf222e";
 const n0 = v => v.toLocaleString("en-US");
 
@@ -96,7 +96,7 @@ function card(p, window = "last_30_days") {
   let y = Y0 + 20 + lines.length * 16 + 32;
   const out = [], put = (svg, advance) => { out.push(svg); y += advance; };
   const tr = (cur, before) => prev ? trend(cur, before, days) : "";
-  put(row(y, n0(k.contributions.total), "contributions", [["PRs", t.prs, COLOR.prs], ["Issues", t.issues, COLOR.issues], ["PR comments", t.pr_comments, COLOR.pr_comments], ["Issue comments", t.issue_comments, COLOR.issue_comments]], k.contributions.total, "", tr(k.contributions.total, prev?.contributions.total), whoLegend("By who:", k.contributions)), 100);
+  put(row(y, n0(k.contributions.total), "contributions", [["Direct commits", t.commits, COLOR.commits], ["PRs", t.prs, COLOR.prs], ["Issues", t.issues, COLOR.issues], ["PR comments", t.pr_comments, COLOR.pr_comments], ["Issue comments", t.issue_comments, COLOR.issue_comments]], k.contributions.total, "", tr(k.contributions.total, prev?.contributions.total), whoLegend("By who:", k.contributions)), 100);
   put(row(y, n0(k.merged_prs.total), "merged PRs", whoParts(k.merged_prs), k.merged_prs.total, "", tr(k.merged_prs.total, prev?.merged_prs.total)), 84);
   put(row(y, n0(k.contributors.total), "contributors", whoParts(k.contributors), k.contributors.total, "", prev ? trend(k.contributors.total, prev.contributors.total, days) + `<tspan fill="${MUTED}"> · external </tspan>` + arrow(k.contributors.external_pct - prev.contributors.external_pct, `${Math.abs(k.contributors.external_pct - prev.contributors.external_pct)} pts`) : ""), 84);
   put(row(y, n0(k.external_companies), "external companies", [], 0, "unaffiliated people not included", tr(k.external_companies, prev?.external_companies)), 44);

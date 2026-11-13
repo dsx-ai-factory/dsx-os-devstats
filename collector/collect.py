@@ -197,8 +197,14 @@ def signoff_emails(message):
     return sorted({m.lower() for m in SIGNOFF_RE.findall(message or "")})
 
 
+PR_REF = re.compile(r"\(#\d+\)\s*$|^Merge pull request #\d+")  # a squash commit ("Title (#123)") or a PR merge commit
+
+
 def slim_commit(c):
+    """`pr` is True for a commit that is the same work as a PR (the squash or merge commit GitHub writes for it), and
+    `merge` for any merge commit; the aggregator counts only the other, direct, commits as contributions."""
     commit = c["commit"]
+    subject = (commit.get("message") or "").split("\n", 1)[0].strip()
     return {
         "sha": c["sha"],
         "login": (c.get("author") or {}).get("login"),
@@ -206,6 +212,8 @@ def slim_commit(c):
         "email": commit["author"].get("email"),
         "date": commit["author"].get("date"),
         "signoffs": signoff_emails(commit.get("message")),
+        "pr": bool(PR_REF.search(subject)),
+        "merge": len(c.get("parents") or []) > 1,
     }
 
 
@@ -261,6 +269,7 @@ def slim_pr(p):
         "login": (p.get("user") or {}).get("login"),
         "created_at": p["created_at"],
         "merged_at": p.get("merged_at"),
+        "merge_commit_sha": p.get("merge_commit_sha"),  # the commit a merged PR produced; it is the PR's work, not a direct commit
         "state": p["state"],
         "author_association": p.get("author_association"),
     }

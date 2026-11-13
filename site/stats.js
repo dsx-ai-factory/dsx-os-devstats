@@ -66,16 +66,16 @@ const DevStats = (() => {
   const kpis = (d, R, repoName) => {
     const kind = kindFn(d), ppl = R.people, by = { contributions: { nv: 0, ext: 0, una: 0 }, contributors: { nv: 0, ext: 0, una: 0 } };
     for (const p of ppl) { const k = kind(p.company); by.contributions[k] += p.contributions; by.contributors[k]++; }
-    // everyone is in exactly one tier: people whose only activity is commits have no counted contribution and get their own row
-    const tiers = (d.tiers ? [{ name: "Commits only", min: 0, max: 0 }, ...d.tiers] : []).map(t => {
+    // everyone is in exactly one tier: people with activity but no counted contribution (for example, commits are not counted by this configuration) get their own row
+    const tiers = (d.tiers ? [{ name: "No counted contribution", min: 0, max: 0 }, ...d.tiers] : []).map(t => {
       const g = { nv: 0, ext: 0, una: 0 };
       for (const p of ppl) if (p.contributions >= t.min && (t.max == null || p.contributions <= t.max)) g[kind(p.company)]++;
       return { name: t.name, min: t.min, max: t.max, ...split(g) };
-    });
+    }).filter(t => t.min > 0 || t.total > 0);  // the no-contribution row appears only when someone is in it
     const counted = new Set(d.counted || []), typeSum = (kind, f) => counted.has(kind) ? ppl.reduce((a, p) => a + p[f], 0) : 0;
     return {
       repositories: repoName ? 1 : d.repos.length,
-      types: { prs: typeSum("pr", "prs"), issues: typeSum("issue", "issues"), pr_comments: typeSum("pr_comment", "pr_comments"), issue_comments: typeSum("issue_comment", "issue_comments") },
+      types: { commits: typeSum("commit", "commits"), prs: typeSum("pr", "prs"), issues: typeSum("issue", "issues"), pr_comments: typeSum("pr_comment", "pr_comments"), issue_comments: typeSum("issue_comment", "issue_comments") },
       merged_prs: split(R.merged), contributions: split(by.contributions), contributors: split(by.contributors),
       external_companies: R.companies.filter(c => !c.internal && c.company !== UNKNOWN).length,
       tiers,

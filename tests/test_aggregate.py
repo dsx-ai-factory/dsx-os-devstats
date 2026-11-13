@@ -51,10 +51,10 @@ class AggregateTest(unittest.TestCase):
         self.assertEqual(self.by_login["nvdev"]["issue_comments"], 2)
         self.assertEqual(self.by_login["commenter-only"]["pr_comments"], 1)  # comment-only people are contributors too
 
-    def test_contributions_exclude_commits_by_default(self):
+    def test_contributions_count_direct_commits(self):
         s = self.by_login["suse-dev"]
-        self.assertEqual(s["contributions"], 3)  # 1 PR + 1 issue + 1 PR comment; the commit and 2 self-comments are not counted
-        self.assertEqual(self.by_login["nvdev"]["contributions"], 2)  # 2 issue comments; the commit is not counted
+        self.assertEqual(s["contributions"], 4)  # 1 direct commit + 1 PR + 1 issue + 1 PR comment; the 2 self-comments are not counted
+        self.assertEqual(self.by_login["nvdev"]["contributions"], 3)  # 1 direct commit + 2 issue comments
         self.assertEqual(self.out["counted"], list(aggregate.DEFAULT_COUNTED))
 
     def test_counted_types_are_configurable(self):
@@ -68,7 +68,7 @@ class AggregateTest(unittest.TestCase):
 
     def test_monthly_contributions(self):
         m = self.out["monthly"]["SUSE"]["2026-10"]
-        self.assertEqual(m["contributions"], 3)
+        self.assertEqual(m["contributions"], 4)
         self.assertEqual(m["issue_comments"], 0)
 
     def test_self_comments_excluded_unless_configured(self):
@@ -76,7 +76,7 @@ class AggregateTest(unittest.TestCase):
         out = aggregate.aggregate(ROOT / "tests" / "fixtures" / "raw", cfg, exclude_self_comments=False)
         by = {c["login"]: c for c in out["contributors"]}
         self.assertEqual(by["suse-dev"]["issue_comments"], 2)
-        self.assertEqual(by["suse-dev"]["contributions"], 5)
+        self.assertEqual(by["suse-dev"]["contributions"], 6)
         self.assertEqual(self.out["exclude_self_comments"], True)
 
     def test_activity_rows_reconcile_with_totals(self):
@@ -385,7 +385,7 @@ class PulseTest(unittest.TestCase):
         self.assertEqual(k["external_companies"], t["external_companies"])
         self.assertEqual(k["merged_prs"]["total"], sum(c["merged_prs"] for c in out["contributors"]))
         self.assertEqual(sum(x["total"] for x in k["tiers"]), t["contributors"])        # every contributor is in a tier, commit-only people included
-        self.assertEqual(k["tiers"][0]["name"], "Commits only")
+        self.assertGreaterEqual(k["tiers"][0]["min"], 0)
         self.assertEqual(set(pulse["windows"]), {"all", "last_7_days", "last_30_days"})
         self.assertTrue(svg.startswith("<svg") and "DSX OS DevStats" in svg)
         self.assertIn("Last 30 days:", svg)   # the default window
@@ -440,3 +440,49 @@ class ExcludedAccountsTest(unittest.TestCase):
         self.assertEqual(aggregate.excluded_kind("circleci-runai", cfg), "service account")
         self.assertEqual(aggregate.excluded_kind("ghost", cfg), "deleted account")
         self.assertTrue(aggregate.is_bot("circleci-runai", None, cfg) and aggregate.is_bot("ghost", None, cfg))
+
+
+class DirectCommitTest(unittest.TestCase):
+    """A commit counts as a contribution only if it is not the same work as a PR."""
+
+    def _aggregate(self, commits, prs):
+        import json
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / "repos.json").write_text(json.dumps([{"name": "r", "full_name": "o/r", "stargazers_count": 0, "html_url": "u"}]))
+            (Path(d) / "r.json").write_text(json.dumps({"commits": commits, "prs": prs, "issues": [], "comments": []}))
+            return aggregate.aggregate(d, aggregate.load_cfg(ROOT / "config" / "affiliations.yml"))
+
+    def test_only_direct_commits_count(self):
+        c = lambda sha, **kw: {"sha": sha, "login": "dev", "name": "Dev", "email": "d@example.org", "date": "2026-10-01T00:00:00Z", "signoffs": [], **kw}
+        out = self._aggregate(
+            [c("a", pr=True, merge=False),                  # squash commit "Title (#1)"
+             c("b", pr=False, merge=True),                  # a merge commit
+             c("c", pr=False, merge=False),                 # the commit a merged PR produced (matched by its sha)
+             c("d", pr=False, merge=False),                 # direct
+             c("e")],                                       # collected before the flags existed: counts nothing
+            [{"number": 1, "login": "other", "created_at": "2026-10-01T00:00:00Z", "merged_at": "2026-10-02T00:00:00Z", "merge_commit_sha": "c"}])
+        by = {x["login"]: x for x in out["contributors"]}
+        self.assertEqual(by["dev"]["commits"], 1)
+        self.assertEqual(by["dev"]["contributions"], 1)
+        self.assertEqual(by["other"]["contributions"], 1)       # the PR itself
+
+    def test_commits_of_prs_still_help_to_find_the_company(self):
+        c = {"sha": "a", "login": "dev", "name": "Dev", "email": "d@suse.com", "date": "2026-10-01T00:00:00Z", "signoffs": [], "pr": True, "merge": False}
+        out = self._aggregate([c], [{"number": 1, "login": "dev", "created_at": "2026-10-01T00:00:00Z", "merged_at": None, "merge_commit_sha": None}])
+        self.assertEqual({x["login"]: x["company"] for x in out["contributors"]}["dev"], "SUSE")
+
+    def test_someone_with_only_commits_of_prs_is_not_a_contributor(self):
+        c = {"sha": "a", "login": "ghosted", "name": "G", "email": "g@example.org", "date": "2026-10-01T00:00:00Z", "signoffs": [], "pr": True, "merge": False}
+        self.assertEqual(self._aggregate([c], [])["contributors"], [])
+
+
+class CommitFlagTest(unittest.TestCase):
+    def test_pr_commits_and_merge_commits_are_flagged(self):
+        mk = lambda msg, parents=1: {"sha": "s", "commit": {"author": {"name": "n", "email": "e", "date": "d"}, "message": msg}, "author": {"login": "a"}, "parents": [{}] * parents}
+        flag = lambda c: (collect.slim_commit(c)["pr"], collect.slim_commit(c)["merge"])
+        self.assertEqual(flag(mk("Fix the thing (#123)\n\nbody")), (True, False))        # squash commit
+        self.assertEqual(flag(mk("Merge pull request #7 from a/b", 2)), (True, True))      # merge commit of a PR
+        self.assertEqual(flag(mk("Merge branch 'main' into feature", 2)), (False, True))   # any other merge commit
+        self.assertEqual(flag(mk("Fix typo")), (False, False))                             # direct
+        self.assertEqual(flag(mk("Mention issue (#5) in docs")), (False, False))           # "(#5)" not at the end of the title

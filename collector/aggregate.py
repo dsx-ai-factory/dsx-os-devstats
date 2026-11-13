@@ -11,7 +11,7 @@ import yaml
 UNKNOWN = "Unaffiliated / Unknown"
 KINDS = ("commit", "pr", "issue", "pr_comment", "issue_comment")
 FIELD = {"commit": "commits", "pr": "prs", "issue": "issues", "pr_comment": "pr_comments", "issue_comment": "issue_comments"}
-DEFAULT_COUNTED = ("pr", "issue", "pr_comment", "issue_comment")  # commits excluded: a merged PR already counts as a PR
+DEFAULT_COUNTED = ("commit", "pr", "issue", "pr_comment", "issue_comment")  # "commit" means direct commits only: a PR's own commit counts as the PR
 
 
 def load_metrics(path):
@@ -127,6 +127,7 @@ def aggregate(raw_dir, cfg, counted=DEFAULT_COUNTED, exclude_self_comments=True,
     repos = json.loads((raw / "repos.json").read_text())
     users = json.loads((raw / "users.json").read_text()) if (raw / "users.json").exists() else {}
 
+    extra = defaultdict(lambda: {"emails": {}, "signoffs": {}, "name": None})  # affiliation signals from commits that are not direct
     people = defaultdict(lambda: {**{f: 0 for f in FIELD.values()}, "merged_prs": 0, "repos": set(),
                                   "emails": {}, "signoffs": {}, "first": None, "last": None, "name": None, "login": None})
     events = []  # (person key, kind, repo, timestamp, merged)
@@ -143,18 +144,24 @@ def aggregate(raw_dir, cfg, counted=DEFAULT_COUNTED, exclude_self_comments=True,
         if not f.exists():
             continue
         d = json.loads(f.read_text())
+        pr_shas = {p["merge_commit_sha"] for p in d["prs"] if p.get("merge_commit_sha")}
         for c in d["commits"]:
             if is_bot(c["login"], c["name"], cfg):
                 note_excluded(c["login"] or c["name"], "commits", r["name"])
                 continue
             key = c["login"] or c["email"] or c["name"]
-            p = people[key]
-            p["login"] = c["login"]
+            # a direct commit is one that is not a PR's squash/merge commit and not a merge; data collected before the
+            # flags existed has no "pr" key and counts nothing until the repo is collected again
+            direct = "pr" in c and not (c["pr"] or c["merge"] or c["sha"] in pr_shas)
+            p = people[key] if direct else extra[key]
+            if direct:
+                p["login"] = c["login"]
             p["name"] = p["name"] or c["name"]
             for bucket, em in (("emails", [c["email"]]), ("signoffs", c.get("signoffs", []))):
                 for e in filter(None, em):
                     p[bucket][e.lower()] = max(p[bucket].get(e.lower(), ""), c["date"])
-            events.append((key, "commit", r["name"], c["date"], False))
+            if direct:
+                events.append((key, "commit", r["name"], c["date"], False))
         for pr in d["prs"]:
             if not pr["login"]:
                 continue
@@ -181,6 +188,14 @@ def aggregate(raw_dir, cfg, counted=DEFAULT_COUNTED, exclude_self_comments=True,
             elif c["login"]:
                 people[c["login"]]["login"] = c["login"]
                 events.append((c["login"], c["target"] + "_comment", r["name"], c["created_at"], False))
+
+    for key, x in extra.items():  # the signals of other commits help to find a company, but add nobody who has no activity
+        if key in people:
+            p = people[key]
+            p["name"] = p["name"] or x["name"]
+            for bucket in ("emails", "signoffs"):
+                for e, ts in x[bucket].items():
+                    p[bucket][e] = max(p[bucket].get(e, ""), ts)
 
     for key, kind, repo, ts, merged in events:
         p = people[key]

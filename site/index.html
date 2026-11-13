@@ -6,9 +6,9 @@
 <link rel="icon" href="data:,">
 <title>DSX OS DevStats</title>
 <style>
-  :root { --bg:#f6f7f9; --card:#fff; --fg:#1b1f24; --muted:#667085; --line:#e4e7ec; --nv:#76b900; --ext:#2563eb; --una:#d97706; --t-pr:#7c3aed; --t-issue:#0d9488; --t-comment:#94a3b8; --t-prc:#0ea5e9; --t-ic:#e11d48; --hover:#f2f4f7; }
+  :root { --bg:#f6f7f9; --card:#fff; --fg:#1b1f24; --muted:#667085; --line:#e4e7ec; --nv:#76b900; --ext:#2563eb; --una:#d97706; --t-pr:#7c3aed; --t-issue:#0d9488; --t-comment:#94a3b8; --t-prc:#0ea5e9; --t-ic:#e11d48; --t-commit:#475569; --hover:#f2f4f7; }
   @media (prefers-color-scheme: dark) {
-    :root { --bg:#0e1116; --card:#161b22; --fg:#e6edf3; --muted:#8b949e; --line:#30363d; --ext:#58a6ff; --una:#f0a030; --t-pr:#a78bfa; --t-issue:#2dd4bf; --t-comment:#64748b; --t-prc:#38bdf8; --t-ic:#fb7185; --hover:#1f2630; }
+    :root { --bg:#0e1116; --card:#161b22; --fg:#e6edf3; --muted:#8b949e; --line:#30363d; --ext:#58a6ff; --una:#f0a030; --t-pr:#a78bfa; --t-issue:#2dd4bf; --t-comment:#64748b; --t-prc:#38bdf8; --t-ic:#fb7185; --t-commit:#cbd5e1; --hover:#1f2630; }
   }
   * { box-sizing: border-box; }
   body { margin:0; font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--fg); }
@@ -32,7 +32,7 @@
   .tag.una { background:transparent; color:var(--una); border-color:var(--una); }
   .controls { display:flex; gap:12px; align-items:center; margin-bottom:8px; flex-wrap:wrap; font-size:13px; }
   input[type=search] { padding:5px 8px; border:1px solid var(--line); border-radius:6px; background:var(--card); color:var(--fg); }
-  a { color:var(--ext); text-decoration:none; } details { font-size:13px; } summary { cursor:pointer; color:var(--muted); }
+  a { color:var(--ext); text-decoration:none; } details { font-size:13px; } summary { cursor:pointer; color:var(--muted); } #codetails > summary, #pdetails > summary { color:inherit; } #codetails > summary h2, #pdetails > summary h2 { display:inline; }
   .heat { width:auto; border-collapse:separate; border-spacing:2px; } .heat td,.heat th { border:0; padding:0; text-align:center; }
   .heat th.rowh { text-align:left; padding-right:10px; white-space:nowrap; font-weight:500; color:var(--fg); cursor:default; max-width:220px; overflow:hidden; text-overflow:ellipsis; }
   .heat th.colh { font-size:10px; color:var(--muted); font-weight:400; cursor:default; padding-bottom:3px; }
@@ -77,12 +77,12 @@
 
   <div class="card" id="repolist"><h2>Repositories</h2><p class="lede">Every DSX OS repo: how many people contribute, each bar splits them into NVIDIA, other companies and no company identified, and Companies counts the companies other than NVIDIA. Click a repository to see only its numbers.</p><div class="legend"><span><i class="nv"></i>NVIDIA</span><span><i class="ext"></i>From other companies</span><span><i class="una"></i>No company identified</span></div><table id="repos"></table></div>
 
-  <div class="card"><h2>Contributing companies</h2>
+  <div class="card"><details open id="codetails"><summary><h2>Contributing companies</h2></summary>
     <div class="controls"><input type="search" id="coq" placeholder="Search companies or people"><label><input type="checkbox" id="conv"> Include NVIDIA</label></div>
     <p class="lede" id="coLede"></p>
-    <div class="legend"><span><i style="background:var(--t-pr)"></i>PRs</span><span><i style="background:var(--t-issue)"></i>Issues</span><span><i style="background:var(--t-comment)"></i>Comments</span><span style="margin-left:16px"><i class="nv"></i>NVIDIA</span><span><i class="ext"></i>External company</span><span><i class="una"></i>Unaffiliated (no company identified)</span></div>
+    <div class="legend"><span><i style="background:var(--t-commit)"></i>Direct commits</span><span><i style="background:var(--t-pr)"></i>PRs</span><span><i style="background:var(--t-issue)"></i>Issues</span><span><i style="background:var(--t-comment)"></i>Comments</span><span style="margin-left:16px"><i class="nv"></i>NVIDIA</span><span><i class="ext"></i>External company</span><span><i class="una"></i>Unaffiliated (no company identified)</span></div>
     <p class="sub" id="cocount"></p>
-    <table id="companies"></table></div>
+    <table id="companies"></table></details></div>
 
   <div class="card"><h2>Who contributes most, by month</h2>
     <p class="lede">Contributions per company per month. Darker means more.</p>
@@ -91,11 +91,11 @@
 
   <div class="card"><h2>Monthly activity by contributor type</h2><div id="trend"></div></div>
 
-  <div class="card"><h2>All contributors</h2>
+  <div class="card"><details open id="pdetails"><summary><h2>All contributors</h2></summary>
     <div class="legend"><span><i style="background:var(--t-pr)"></i>PRs</span><span><i style="background:var(--t-issue)"></i>Issues</span><span><i style="background:var(--t-prc)"></i>PR comments</span><span><i style="background:var(--t-ic)"></i>Issue comments</span></div>
     <div class="controls"><input type="search" id="q" placeholder="Filter by name, login, company"><label><input type="checkbox" id="extonly"> External only</label></div>
     <p class="sub" id="pplnote"></p>
-    <table id="people"></table></div>
+    <table id="people"></table></details></div>
 
   <div class="card" id="excluded" hidden><details><summary id="exsum">Excluded accounts</summary>
     <p class="lede">Accounts that are not people, left out of every number on this page. These are all-time totals and do not follow the selected dates. A <b>bot</b> is an app such as dependabot, a <b>service account</b> is a CI account with an ordinary name, and a <b>deleted account</b> is GitHub's placeholder (<code>ghost</code>): real people did that work, but we cannot tell who.</p>
@@ -103,7 +103,7 @@
 
   <div class="card" id="definition"><details open><summary>What counts as a contribution</summary>
     <p id="defn"></p>
-    <p>Bots are excluded, and comment text is never stored. Commits are shown for reference but are <b>not</b> added to contributions unless listed above: a squash-merged PR produces both a commit and a PR, so counting both would double count it. Review approvals without a comment are not counted.</p>
+    <p>Bots are excluded, and comment text is never stored. A <b>direct commit</b> is one that is not the squash or merge commit of a pull request, so a PR is never counted twice (once as the PR and once as its commit). Merge commits are not counted. Review approvals without a comment are not counted.</p>
     <p><b>Merged PRs</b> are counted on the day they were merged, for their author; they are part of the PRs opened, not extra contributions. <b>External</b> means a company other than NVIDIA was identified. <b>Unaffiliated</b> people are those we found no company for; they are not counted as external, because some may be NVIDIA employees using private emails. Each person's "Basis" column shows how their company was determined. <b>Tiers</b> group people by contributions in the window.</p></details></div>
 </main>
 <script src="stats.js"></script>
@@ -112,7 +112,7 @@ const { UNKNOWN, FIELDS, addDays } = DevStats, UNA_LABEL = "Unaffiliated";
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const label = c => c === UNKNOWN ? UNA_LABEL : c;
 const BASIS = {manual:"manual mapping", email:"author email", signoff:"Signed-off-by email", event_email:"email in other public commits", org:"public org membership", profile:"GitHub profile (self-declared)", unknown:"no signal"};
-const TYPE_NAMES = {commit:"commits", pr:"pull requests opened", issue:"issues opened", pr_comment:"comments on pull requests (conversation and review comments)", issue_comment:"comments on issues"};
+const TYPE_NAMES = {commit:"direct commits (commits that are not part of a pull request)", pr:"pull requests opened", issue:"issues opened", pr_comment:"comments on pull requests (conversation and review comments)", issue_comment:"comments on issues"};
 
 const daysBetween = (a, b) => Math.round((new Date(b + "T00:00:00Z") - new Date(a + "T00:00:00Z")) / 864e5) + 1;
 
@@ -183,11 +183,11 @@ fetch("data.json").then(r => r.json()).then(d => {
     let r = rows(); if (st.key) r = [...r].sort((a, b) => (st.desc ? -1 : 1) * ((a[st.key] > b[st.key]) - (a[st.key] < b[st.key])));
     const total = r.length; r = r.slice(0, limit);  // the limit applies after sorting, so the rows shown are the top ones
     el.innerHTML = "<thead><tr>" + cols.map(c => `<th class="${c.n ? "n" : ""}" data-k="${c.k}">${c.h}</th>`).join("") + "</tr></thead><tbody>" +
-      (r.map(x => "<tr>" + cols.map(c => `<td class="${c.n ? "n" : ""}">${c.f ? c.f(x) : esc(x[c.k])}</td>`).join("") + "</tr>").join("") || `<tr><td colspan="${cols.length}" class="sub">No activity in this window.</td></tr>`) + "</tbody>";
-    el.querySelectorAll("th").forEach(th => th.onclick = () => { const k = th.dataset.k; st.desc = st.key === k ? !st.desc : true; st.key = k; render(); });
+      (r.map((x, i) => "<tr>" + cols.map(c => `<td class="${c.n ? "n" : ""}">${c.f ? c.f(x, i) : esc(x[c.k])}</td>`).join("") + "</tr>").join("") || `<tr><td colspan="${cols.length}" class="sub">No activity in this window.</td></tr>`) + "</tbody>";
+    el.querySelectorAll("th").forEach(th => th.onclick = () => { const k = th.dataset.k; if (k === "#") return; st.desc = st.key === k ? !st.desc : true; st.key = k; render(); });
     return total;
   };
-  const GTYPES = [["pr", "PRs", 1], ["issue", "Issues", 2], ["pr_comment", "PR comments", 3], ["issue_comment", "Issue comments", 4]];
+  const GTYPES = [["commit", "Direct commits", 0], ["pr", "PRs", 1], ["issue", "Issues", 2], ["pr_comment", "PR comments", 3], ["issue_comment", "Issue comments", 4]];
   const gOn = new Set(GTYPES.map(t => t[0]).filter(k => counted.has(k)));
   const gbox = document.getElementById("gtypes");
   gbox.innerHTML = '<b class="ctl">Count</b>' + GTYPES.map(([k, n]) => `<label><input type="checkbox" data-k="${k}"${gOn.has(k) ? " checked" : ""}> ${n}</label>`).join("");
@@ -200,7 +200,7 @@ fetch("data.json").then(r => r.json()).then(d => {
   const gmBox = document.getElementById("gmode");
   gmBox.innerHTML = '<b class="ctl">Lines</b>' + [["who", "By who (NVIDIA, external)"], ["type", "By type (PRs, issues, comments)"]].map(([m, n]) => `<label><input type="radio" name="gmode" value="${m}"${m === gMode ? " checked" : ""}> ${n}</label>`).join("");
   gmBox.querySelectorAll("input").forEach(i => i.onchange = () => { gMode = i.value; render(); });
-  const TCOL = { pr: "pr", issue: "issue", pr_comment: "prc", issue_comment: "ic" }, TEND = { pr: "PRs", issue: "issues", pr_comment: "PR comments", issue_comment: "issue comments" };
+  const TCOL = { commit: "commit", pr: "pr", issue: "issue", pr_comment: "prc", issue_comment: "ic" }, TEND = { commit: "direct commits", pr: "PRs", issue: "issues", pr_comment: "PR comments", issue_comment: "issue comments" };
   const lineColor = c => c === "all" ? "var(--fg)" : TCOL[c] ? `var(--t-${TCOL[c]})` : color(c);
   const growth = () => {
     const sel = GTYPES.filter(t => gOn.has(t[0])).map(t => t[2]), sIdx = repoSel ? selIdx() : -1, span = win.hours ? 1 : daysBetween(win.from, win.to);
@@ -209,14 +209,14 @@ fetch("data.json").then(r => r.json()).then(d => {
     for (const [pi, ri, day, ...n] of rowsNow()) {
       if (day < win.from || day > win.to || (sIdx >= 0 && ri !== sIdx)) continue;
       const v = sel.reduce((a, i) => a + n[i], 0); if (!v) continue;
-      const b = by.get(bucket(day)) ?? by.set(bucket(day), { nv: 0, ext: 0, una: 0, pr: 0, issue: 0, pr_comment: 0, issue_comment: 0 }).get(bucket(day));
+      const b = by.get(bucket(day)) ?? by.set(bucket(day), { nv: 0, ext: 0, una: 0, commit: 0, pr: 0, issue: 0, pr_comment: 0, issue_comment: 0 }).get(bucket(day));
       const grp = kind(d.contributors[pi].company);
       b[grp] += v;
       if (gS.has(grp)) for (const [k, , i] of GTYPES) if (gOn.has(k)) b[k] += n[i];
     }
     const keys = [...by.keys()].sort(), SER = gMode === "who" ? [...GSER.filter(x => gS.has(x[0])), ...(gS.size > 1 ? [["all", "Total of selected"]] : [])]
       : [...GTYPES.filter(t => gOn.has(t[0])).map(t => [t[0], t[1]]), ...(gOn.size > 1 ? [["all", "Total of selected"]] : [])];
-    const cum = { nv: 0, ext: 0, una: 0, pr: 0, issue: 0, pr_comment: 0, issue_comment: 0 }, pts = [{ day: win.from, ...cum, all: 0 }];
+    const cum = { nv: 0, ext: 0, una: 0, commit: 0, pr: 0, issue: 0, pr_comment: 0, issue_comment: 0 }, pts = [{ day: win.from, ...cum, all: 0 }];
     for (const k of keys) { const b = by.get(k); for (const c in cum) cum[c] += b[c]; pts.push({ day: k < win.from ? win.from : k, ...cum, all: gMode === "who" ? GSER.reduce((a, [c]) => a + (gS.has(c) ? cum[c] : 0), 0) : GTYPES.reduce((a, [k]) => a + (gOn.has(k) ? cum[k] : 0), 0) }); }
     pts.push({ ...pts[pts.length - 1], day: win.to });
     document.getElementById("glegend").innerHTML = "";
@@ -238,9 +238,11 @@ fetch("data.json").then(r => r.json()).then(d => {
     el.innerHTML = svg + "</svg>";
   };
   const q = document.getElementById("q"), ex = document.getElementById("extonly"), heatnv = document.getElementById("heatnv"), conv = document.getElementById("conv"), coq = document.getElementById("coq");
-  let pplLimit = 200;  // contributor rows shown; "show more" raises it
-  q.oninput = ex.onchange = () => { pplLimit = 200; render(); };
-  heatnv.onchange = conv.onchange = coq.oninput = () => render();
+  const TOP = 10;  // rows shown before "show all"
+  let pplLimit = TOP, coLimit = TOP;
+  q.oninput = ex.onchange = () => { pplLimit = TOP; render(); };
+  heatnv.onchange = () => render();
+  conv.onchange = coq.oninput = () => { coLimit = TOP; render(); };
 
   const render = () => {
     const R = compute(), days = win.hours ? 1 : daysBetween(win.from, win.to);
@@ -276,7 +278,7 @@ fetch("data.json").then(r => r.json()).then(d => {
     const range = t => t.max == null ? `${t.min}+` : t.min === t.max ? `${t.min}` : `${t.min}–${t.max}`, maxTier = Math.max(1, ...K.tiers.map(t => t.total));
     document.getElementById("tiers").hidden = !K.tiers.length;
     document.getElementById("tiers").innerHTML = `<h2>Contributor tiers</h2>
-      <p class="lede">People grouped by how much they contributed in this window: ${K.tiers.filter(t => t.min > 0).map(t => `<b>${esc(t.name)}</b> (${range(t)})`).join(", ")} contributions. <b>Commits only</b> are people whose only activity is commits, which are not counted as contributions, so the rows add up to all contributors. Bars are scaled to the biggest tier.</p>
+      <p class="lede">People grouped by how much they contributed in this window: ${K.tiers.filter(t => t.min > 0).map(t => `<b>${esc(t.name)}</b> (${range(t)})`).join(", ")} contributions. ${K.tiers.some(t => t.min === 0) ? "<b>No counted contribution</b> are people whose activity is not counted (for example commits that belong to PRs), so the rows add up to all contributors. " : ""}Bars are scaled to the biggest tier.</p>
       ${K.tiers.map(t => lens(esc(t.name) + " (" + range(t) + ")", n0(t.total) + " people", t, 100 * t.total / maxTier)).join("")}`;
 
     // repositories
@@ -297,15 +299,19 @@ fetch("data.json").then(r => r.json()).then(d => {
     const showNv = incNv || !!cq;  // searching also looks at NVIDIA, so a search for an NVIDIA person finds them
     const ext = R.companies.filter(c => (showNv || !c.internal) && matches(c)).sort((a, b) => (a.company === UNKNOWN) - (b.company === UNKNOWN) || b.contributions - a.contributions);
     const maxExt = Math.max(1, ...ext.map(c => c.contributions)), cm = p => p.pr_comments + p.issue_comments;
-    const rows = ext.map(c => {
-      const kids = open.has(c.company) ? ppl.filter(p => p.company === c.company).sort((a, b) => b.contributions - a.contributions).map(p => `<tr class="sub-row"><td>
+    const rows = ext.slice(0, coLimit).map((c, ci) => {
+      const kids = open.has(c.company) ? ppl.filter(p => p.company === c.company).sort((a, b) => b.contributions - a.contributions).map(p => `<tr class="sub-row"><td></td><td>
         ${p.login ? `<a href="https://github.com/${esc(p.login)}">${esc(p.name || p.login)}</a> <span class="sub">@${esc(p.login)}</span>` : esc(p.name)}</td><td></td>
-        <td class="barcell"><span class="sub">${p.contributions} · ${p.prs} PRs, ${p.issues} issues, ${cm(p)} comments · ${esc(BASIS[p.source] || p.source)}</span></td></tr>`).join("") : "";
-      return `<tr class="co" data-co="${esc(c.company)}"><td><span class="caret">${open.has(c.company) ? "▾" : "▸"}</span><span class="tag ${kind(c.company)}">${esc(label(c.company))}</span></td>
-        <td class="n">${c.people}</td><td class="barcell"><div style="display:flex;align-items:center;gap:8px"><div class="stack" style="width:${100 * c.contributions / maxExt}%">${[["PRs", c.prs, "pr"], ["Issues", c.issues, "issue"], ["Comments", cm(c), "comment"]].map(([n, v, t]) => v ? `<i title="${n}: ${v}" style="flex:${v};background:var(--t-${t})"></i>` : "").join("")}</div><b>${c.contributions}</b></div></td></tr>${kids}`;
+        <td class="barcell"><span class="sub">${p.contributions} · ${p.commits} commits, ${p.prs} PRs, ${p.issues} issues, ${cm(p)} comments · ${esc(BASIS[p.source] || p.source)}</span></td></tr>`).join("") : "";
+      return `<tr class="co" data-co="${esc(c.company)}"><td class="n"><span class="sub">${ci + 1}</span></td><td><span class="caret">${open.has(c.company) ? "▾" : "▸"}</span><span class="tag ${kind(c.company)}">${esc(label(c.company))}</span></td>
+        <td class="n">${c.people}</td><td class="barcell"><div style="display:flex;align-items:center;gap:8px"><div class="stack" style="width:${100 * c.contributions / maxExt}%">${[...(counted.has("commit") ? [["Direct commits", c.commits, "commit"]] : []), ["PRs", c.prs, "pr"], ["Issues", c.issues, "issue"], ["Comments", cm(c), "comment"]].map(([n, v, t]) => v ? `<i title="${n}: ${v}" style="flex:${v};background:var(--t-${t})"></i>` : "").join("")}</div><b>${c.contributions}</b></div></td></tr>${kids}`;
     }).join("");
-    document.getElementById("cocount").textContent = `Showing ${ext.length.toLocaleString()} of ${R.companies.filter(c => showNv || !c.internal).length.toLocaleString()} companies` + (cq && !incNv ? " (NVIDIA included while searching)" : "");
-    document.getElementById("companies").innerHTML = `<thead><tr><th>Company</th><th class="n">Contributors</th><th>Contributions</th></tr></thead><tbody>${rows || '<tr><td colspan="3" class="sub">' + (cq ? "No company or person matches." : "No contributors in this window.") + '</td></tr>'}</tbody>`;
+    const cc = document.getElementById("cocount");
+    cc.innerHTML = `Showing ${Math.min(coLimit, ext.length).toLocaleString()} of ${ext.length.toLocaleString()} companies` + (cq ? ` (matching, out of ${R.companies.filter(c => showNv || !c.internal).length.toLocaleString()})` : "") + (cq && !incNv ? " (NVIDIA included while searching)" : "")
+      + (ext.length > TOP ? ` · <a href="#" id="comore">${ext.length > coLimit ? "show all" : "show top " + TOP}</a>` : "");
+    const cmore = document.getElementById("comore");
+    if (cmore) cmore.onclick = e => { e.preventDefault(); coLimit = ext.length > coLimit ? Infinity : TOP; render(); };
+    document.getElementById("companies").innerHTML = `<thead><tr><th class="n">#</th><th>Company</th><th class="n">Contributors</th><th>Contributions</th></tr></thead><tbody>${rows || '<tr><td colspan="4" class="sub">' + (cq ? "No company or person matches." : "No contributors in this window.") + '</td></tr>'}</tbody>`;
     document.querySelectorAll("#companies tr.co").forEach(tr => tr.onclick = () => { const c = tr.dataset.co; open.has(c) ? open.delete(c) : open.add(c); render(); });
 
     // heatmap
@@ -334,19 +340,19 @@ fetch("data.json").then(r => r.json()).then(d => {
     const maxPerson = Math.max(1, ...ppl.map(c => c.contributions));
     const pq = q.value.trim().toLowerCase(), pf = ppl.filter(c => (!ex.checked || kind(c.company) !== "nv") && (!pq || [c.name, c.login, label(c.company)].join(" ").toLowerCase().includes(pq)));
     const shownPeople = table("people", [
+      { k: "#", n: true, h: "#", f: (c, i) => `<span class="sub">${i + 1}</span>` },
       { k: "login", h: "Contributor", f: c => c.login ? `<a href="https://github.com/${esc(c.login)}">${esc(c.name || c.login)}</a> <span class="sub">@${esc(c.login)}</span>` : esc(c.name) },
       { k: "company", h: "Company", f: c => `<span class="tag ${cls(c)}">${esc(label(c.company))}</span>` },
-      { k: "contributions", h: "<span title='Bar length uses a square-root scale so smaller contributors stay visible'>Contributions</span>", f: c => `<div style="display:flex;align-items:center;gap:8px;min-width:200px"><div class="stack" style="width:${Math.max(3, 80 * Math.sqrt(c.contributions / maxPerson))}%;min-width:4px">${[["PRs", c.prs, "pr"], ["Issues", c.issues, "issue"], ["PR comments", c.pr_comments, "prc"], ["Issue comments", c.issue_comments, "ic"]].map(([n, v, t]) => v ? `<i title="${n}: ${v}" style="flex:${v};background:var(--t-${t})"></i>` : "").join("")}</div><b>${c.contributions}</b></div>` },
+      { k: "contributions", h: "<span title='Bar length uses a square-root scale so smaller contributors stay visible'>Contributions</span>", f: c => `<div style="display:flex;align-items:center;gap:8px;min-width:200px"><div class="stack" style="width:${Math.max(3, 80 * Math.sqrt(c.contributions / maxPerson))}%;min-width:4px">${[...(counted.has("commit") ? [["Direct commits", c.commits, "commit"]] : []), ["PRs", c.prs, "pr"], ["Issues", c.issues, "issue"], ["PR comments", c.pr_comments, "prc"], ["Issue comments", c.issue_comments, "ic"]].map(([n, v, t]) => v ? `<i title="${n}: ${v}" style="flex:${v};background:var(--t-${t})"></i>` : "").join("")}</div><b>${c.contributions}</b></div>` },
       { k: "toprepo", h: "<span title='The repository where this person contributes most in this window'>Top repo</span>", f: c => esc(c.toprepo) + (c.nrepos > 1 ? ` <span class="sub">+${c.nrepos - 1} more</span>` : "") },
       { k: "last", h: "Last active", f: c => `<span style="white-space:nowrap">${esc(tsText(c.last))}</span>` },
       { k: "source", h: "Basis", f: c => `<span class="sub">${esc(BASIS[c.source] || c.source)}</span>` },
     ], () => pf, "contributions", pplLimit);
     const pn = document.getElementById("pplnote");
     pn.innerHTML = `Showing ${Math.min(pplLimit, shownPeople).toLocaleString()} of ${shownPeople.toLocaleString()} contributors` + (ppl.length !== shownPeople ? ` (filtered from ${ppl.length.toLocaleString()})` : "") +
-      (shownPeople > pplLimit ? ` · <a href="#" id="pplmore">show 200 more</a> · <a href="#" id="pplall">show all</a>` : "");
-    const more = document.getElementById("pplmore"), all = document.getElementById("pplall");
-    if (more) more.onclick = e => { e.preventDefault(); pplLimit += 200; render(); };
-    if (all) all.onclick = e => { e.preventDefault(); pplLimit = Infinity; render(); };
+      (shownPeople > TOP ? ` · <a href="#" id="pplall">${shownPeople > pplLimit ? "show all" : "show top " + TOP}</a>` : "");
+    const all = document.getElementById("pplall");
+    if (all) all.onclick = e => { e.preventDefault(); pplLimit = shownPeople > pplLimit ? Infinity : TOP; render(); };
   };
 
   document.getElementById("defn").innerHTML = "A <b>contribution</b> is any one of: " + (d.counted || []).map(k => TYPE_NAMES[k] || k).join("; ") +

@@ -19,6 +19,7 @@ repos:
   # - dsx-ai-factory/workload-map
   # Security & Confidential Computing
   # - NVIDIA/nvtrust
+  # - NVIDIA/attestation-sdk
 
   # Observability
   # - dsx-ai-factory/fleet-intelligence-agent
@@ -29,6 +30,7 @@ repos:
   - dsx-ai-factory/attribution
   # Accelerated Kubernetes
   - NVIDIA/gpu-operator
+  # - kubernetes-sigs/dra-driver-nvidia-gpu
   # - NVIDIA/k8s-device-plugin
   # - NVIDIA/nvidia-container-toolkit
   # - NVIDIA/gpu-driver-container

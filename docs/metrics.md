@@ -6,12 +6,13 @@ happened (its creation date).
 
 | Type | Counts when | Config key |
 |---|---|---|
+| Direct commit | A commit that is not part of a PR: not the squash or merge commit GitHub writes for a PR, and not a merge commit | `commit` |
 | Pull request opened | The person opens a PR, in any state (open, closed or merged) | `pr` |
 | Issue opened | The person opens an issue (PRs are not counted as issues) | `issue` |
 | Comment on a pull request | A conversation comment or an inline review comment on a PR | `pr_comment` |
 | Comment on an issue | A comment on an issue | `issue_comment` |
 
-**Contributions = PRs opened + issues opened + PR comments + issue comments**, excluding comments on your own PR or issue.
+**Contributions = direct commits + PRs opened + issues opened + PR comments + issue comments**, excluding comments on your own PR or issue.
 
 ## Time window
 
@@ -26,9 +27,12 @@ Company attribution does not depend on the window.
 
 ## Not counted
 
-- **Commits.** They are collected and shown as a reference column, but are not part of contributions. A squash-merged PR
-  produces one commit and one PR, so counting both would count the same work twice. A person who only pushes directly
-  to the default branch therefore shows 0 contributions; the commit count still shows their activity.
+- **Commits that belong to a PR.** A squash-merged PR produces one commit and one PR, so counting both would count the
+  same work twice. A commit is treated as the PR's own when its title ends in `(#123)` or starts with
+  `Merge pull request #`, when it is the commit GitHub recorded for a merged PR (`merge_commit_sha`), or when it is a
+  merge commit. Everything else is a direct commit and counts. Rebase-merged PRs leave each of their commits looking
+  direct except the last, so such repos count a little more. Data collected before these flags existed counts no
+  commits until the repo is collected again (a weekly full refresh, or `--force`).
 - **Comments on your own PR or issue.** Replying to reviewers on your own work is not engagement with someone else's.
   In the first full run about a third of human PR comments were of this kind, and individual PRs had 100+ comments.
   Set `exclude_self_comments` to `false` to count them.
@@ -52,8 +56,8 @@ share of merged PRs.
 ## Contributor tiers
 
 People are grouped by their contributions in the selected window: **Drive-by** (1 to 2), **Regular** (3 to 10) and
-**Core** (11 or more). People whose only activity is commits have no counted contribution and are shown as a separate
-**Commits only** row, so the rows always add up to all contributors. The cut-offs are in `config/metrics.yml`; they are
+**Core** (11 or more). People with activity but no counted contribution are shown as a separate
+**No counted contribution** row (it appears only when someone is in it), so the rows always add up to all contributors. The cut-offs are in `config/metrics.yml`; they are
 thresholds, not weights.
 
 ## Known caveats
@@ -68,7 +72,7 @@ thresholds, not weights.
 `config/metrics.yml` lists which types are counted:
 
 ```yaml
-counted: [pr, issue, pr_comment, issue_comment]
+counted: [commit, pr, issue, pr_comment, issue_comment]
 exclude_self_comments: true
 tiers:
   - {name: Drive-by, max: 2}
