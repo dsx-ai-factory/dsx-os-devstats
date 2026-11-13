@@ -9,11 +9,11 @@ const DevStats = require("../site/stats.js");
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
 function pulse(d) {
-  const { first, windows } = DevStats.days(d), rows = d.activity.rows, out = { generated: d.generated, as_of: d.activity.as_of || null, since: first, repos: d.repos.map(r => r.name), windows: {} };
+  const { first, windows } = DevStats.days(d), rows = d.activity.rows, merged = d.activity.merged || [], out = { generated: d.generated, as_of: d.activity.as_of || null, since: first, repos: d.repos.map(r => r.name), windows: {} };
   for (const [name, win] of Object.entries(windows)) {
-    const R = DevStats.compute(d, rows, win, null), prev = DevStats.previous(win);
+    const R = DevStats.compute(d, rows, win, null, merged), prev = DevStats.previous(win);
     out.windows[name] = { ...win, ...DevStats.kpis(d, R, null), top_external_companies: DevStats.topCompanies(R, 5), previous: null };
-    if (name !== "all" && prev.from >= first) out.windows[name].previous = { ...prev, ...DevStats.kpis(d, DevStats.compute(d, rows, prev, null), null) };  // only if it has a full period of data
+    if (name !== "all" && prev.from >= first) out.windows[name].previous = { ...prev, ...DevStats.kpis(d, DevStats.compute(d, rows, prev, null, merged), null) };  // only if it has a full period of data
   }
   return out;
 }
@@ -37,15 +37,17 @@ function repoLines(names, perLine = Math.floor(BAR / 6.6)) {
   return lines;
 }
 
-// A headline number with its label, a stacked bar and a legend. `parts` are [label, value, colour].
-function row(y, big, label, parts, total, note = "", delta = "") {
+// A headline number with its label, a stacked bar and a legend. `parts` are [label, value, colour]; `legend2` is an
+// optional second legend line. Without parts only the number, label and `note` are drawn.
+function row(y, big, label, parts, total, note = "", delta = "", legend2 = "") {
   const live = parts.filter(([, v]) => v > 0);
   let x = PAD, bar = "";
   for (const [l, v, c] of live) { const w = BAR * v / total; bar += `<rect x="${x.toFixed(1)}" y="${y + 10}" width="${w.toFixed(1)}" height="14" fill="${c}"><title>${esc(l)}: ${n0(v)}</title></rect>`; x += w; }
   const legend = parts.map(([l, v, c], i) => `<tspan${i ? ' dx="16"' : ""} fill="${c}">■</tspan> ${esc(l)} ${n0(v)} (${pct(v, total)}%)`).join("");
-  return `<text x="${PAD}" y="${y}"><tspan font-size="26" font-weight="700" fill="#1f2328">${esc(big)}</tspan><tspan dx="8" font-size="15" fill="#1f2328">${esc(label)}</tspan></text>
-<clipPath id="c${y}"><rect x="${PAD}" y="${y + 10}" width="${BAR}" height="14" rx="3"/></clipPath><g clip-path="url(#c${y})">${bar}</g>
-<text x="${PAD}" y="${y + 42}" font-size="11.5" fill="${MUTED}">${note ? esc(note) + " " : ""}${legend}</text>${delta ? `
+  return `<text x="${PAD}" y="${y}"><tspan font-size="26" font-weight="700" fill="#1f2328">${esc(big)}</tspan><tspan dx="8" font-size="15" fill="#1f2328">${esc(label)}</tspan>${!parts.length && note ? `<tspan dx="10" font-size="11.5" fill="${MUTED}">${esc(note)}</tspan>` : ""}</text>
+${parts.length ? `<clipPath id="c${y}"><rect x="${PAD}" y="${y + 10}" width="${BAR}" height="14" rx="3"/></clipPath><g clip-path="url(#c${y})">${bar}</g>
+<text x="${PAD}" y="${y + 42}" font-size="11.5" fill="${MUTED}">${note ? esc(note) + " " : ""}${legend}</text>` : ""}${legend2 ? `
+<text x="${PAD}" y="${y + 58}" font-size="11.5" fill="${MUTED}">${legend2}</text>` : ""}${delta ? `
 <text x="${W - PAD}" y="${y}" text-anchor="end" font-size="11.5" fill="${MUTED}">${delta}</text>` : ""}`;
 }
 
@@ -70,22 +72,42 @@ function topCompanies(y, list) {
   }).join("\n");
 }
 
+// "NVIDIA 52% · External 33% · Unaffiliated 15%" as coloured text, for a split from stats.js.
+const whoLegend = (prefix, g) => `${esc(prefix)} ` + [["NVIDIA", g.nvidia_pct, COLOR.nv], ["External", g.external_pct, COLOR.ext], ["Unaffiliated", g.unaffiliated_pct, COLOR.una]]
+  .map(([l, v, c], i) => `<tspan${i ? ' dx="12"' : ""} fill="${c}">■</tspan> ${l} ${v}%`).join("");
+const whoParts = g => [["NVIDIA", g.nvidia, COLOR.nv], ["External", g.external, COLOR.ext], ["Unaffiliated", g.unaffiliated, COLOR.una]];
+
+// The contributor tiers as small stacked bars: name and range, bar split by who, count.
+function tiers(y, list) {
+  const max = Math.max(1, ...list.map(t => t.total)), x0 = PAD + 150, full = BAR - 150 - 56;
+  return `<text x="${PAD}" y="${y}" font-size="15" fill="#1f2328">Contributor tiers<tspan dx="8" font-size="11.5" fill="${MUTED}">by contributions in the period</tspan></text>` + list.map((t, i) => {
+    const ty = y + 14 + i * 22, range = t.max == null ? `${t.min}+` : t.min === t.max ? `${t.min}` : `${t.min}–${t.max}`;
+    let x = x0, bar = "";
+    for (const [l, v, c] of whoParts(t)) { const w = full * v / max; if (v) bar += `<rect x="${x.toFixed(1)}" y="${ty}" width="${w.toFixed(1)}" height="12" fill="${c}"><title>${esc(t.name)}, ${l}: ${n0(v)}</title></rect>`; x += w; }
+    return `<text x="${PAD}" y="${ty + 10}" font-size="12" fill="#1f2328">${esc(t.name)} (${range})</text>${bar}<text x="${(x + 8).toFixed(1)}" y="${ty + 10}" font-size="11.5" fill="${MUTED}">${n0(t.total)}</text>`;
+  }).join("\n");
+}
+
 function card(p, window = "last_30_days") {
-  const k = p.windows[window], t = k.types, ext = k.external_contributors, lines = repoLines(p.repos);
-  const top = k.top_external_companies, prev = k.previous, days = span(k.from, k.to), y1 = 98, off = lines.length < 2 ? -16 : 0, height = 444 + off + (top.length ? 52 + top.length * 22 : 0), names = lines.map((l, i) => `<text x="${PAD}" y="${y1 + 20 + i * 16}" font-size="12" fill="${MUTED}">${esc(l)}</text>`).join("");
-  const rows = [
-    row(184 + off, n0(k.contributions), "contributions", [["PRs", t.prs, COLOR.prs], ["Issues", t.issues, COLOR.issues], ["PR comments", t.pr_comments, COLOR.pr_comments], ["Issue comments", t.issue_comments, COLOR.issue_comments]], k.contributions, "", prev ? trend(k.contributions, prev.contributions, days) : ""),
-    row(274 + off, n0(k.contributors), "contributors", [["NVIDIA", k.nvidia, COLOR.nv], ["External", ext, COLOR.ext]], k.contributors, "", prev ? trend(k.contributors, prev.contributors, days) + `<tspan fill="${MUTED}"> · external share </tspan>` + arrow(k.external_share_pct - prev.external_share_pct, `${Math.abs(k.external_share_pct - prev.external_share_pct)} pts`) + `<tspan fill="${MUTED}"> (${prev.external_share_pct}% → ${k.external_share_pct}%)</tspan>` : ""),
-    row(364 + off, n0(k.external_companies), "external companies", [["With a company", k.with_company, COLOR.ext], ["Unaffiliated", k.no_company, COLOR.una]], ext, `Of ${n0(ext)} external contributors:`, prev ? trend(k.external_companies, prev.external_companies, days) : ""),
-  ];
+  const k = p.windows[window], t = k.types, prev = k.previous, days = span(k.from, k.to), top = k.top_external_companies, lines = repoLines(p.repos);
+  const names = lines.map((l, i) => `<text x="${PAD}" y="${98 + 20 + i * 16}" font-size="12" fill="${MUTED}">${esc(l)}</text>`).join("");
+  let y = 98 + 20 + lines.length * 16 + 32;
+  const out = [], put = (svg, advance) => { out.push(svg); y += advance; };
+  const tr = (cur, before) => prev ? trend(cur, before, days) : "";
+  put(row(y, n0(k.merged_prs.total), "merged PRs", whoParts(k.merged_prs), k.merged_prs.total, "", tr(k.merged_prs.total, prev?.merged_prs.total)), 84);
+  put(row(y, n0(k.contributions.total), "contributions", [["PRs", t.prs, COLOR.prs], ["Issues", t.issues, COLOR.issues], ["PR comments", t.pr_comments, COLOR.pr_comments], ["Issue comments", t.issue_comments, COLOR.issue_comments]], k.contributions.total, "", tr(k.contributions.total, prev?.contributions.total), whoLegend("By who:", k.contributions)), 100);
+  put(row(y, n0(k.contributors.total), "contributors", whoParts(k.contributors), k.contributors.total, "", prev ? trend(k.contributors.total, prev.contributors.total, days) + `<tspan fill="${MUTED}"> · external </tspan>` + arrow(k.contributors.external_pct - prev.contributors.external_pct, `${Math.abs(k.contributors.external_pct - prev.contributors.external_pct)} pts`) : ""), 84);
+  put(row(y, n0(k.external_companies), "external companies", [], 0, "unaffiliated people not included", tr(k.external_companies, prev?.external_companies)), 44);
+  if (top.length) put(topCompanies(y, top), 14 + top.length * 22 + 26);
+  if (k.tiers.length) put(tiers(y, k.tiers), 14 + k.tiers.length * 22 + 26);
+  const height = y + 14;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${height}" viewBox="0 0 ${W} ${height}" font-family="-apple-system,Segoe UI,Helvetica,Arial,sans-serif">
 <title>DSX OS DevStats</title><rect x=".5" y=".5" width="${W - 1}" height="${height - 1}" rx="8" fill="#fff" stroke="#d0d7de"/><rect x="1" y="1" width="${W - 2}" height="6" rx="3" fill="${COLOR.nv}"/>
 <text x="${PAD}" y="40" font-size="18" font-weight="700" fill="#1f2328">DSX OS DevStats</text>
-<text x="${PAD}" y="58" font-size="12" fill="${MUTED}">${esc(WINDOW_NAMES[window])}: ${esc(k.from)} to ${esc(k.to)} (${span(k.from, k.to)} days) · refreshed ${esc(p.generated.slice(0, 10))}</text>
-<text x="${PAD}" y="${y1}"><tspan font-size="26" font-weight="700" fill="#1f2328">${n0(k.repositories)}</tspan><tspan dx="8" font-size="15" fill="#1f2328">repositories</tspan></text>
+<text x="${PAD}" y="58" font-size="12" fill="${MUTED}">${esc(WINDOW_NAMES[window])}: ${esc(k.from)} to ${esc(k.to)} (${days} days) · refreshed ${esc(p.generated.slice(0, 10))}</text>
+<text x="${PAD}" y="98"><tspan font-size="26" font-weight="700" fill="#1f2328">${n0(k.repositories)}</tspan><tspan dx="8" font-size="15" fill="#1f2328">repositories</tspan></text>
 ${names}
-${rows.join("\n")}
-${top.length ? topCompanies(450 + off, top) : ""}
+${out.join("\n")}
 <a href="${REPO_URL}"><text x="${PAD}" y="${height - 14}" font-size="11" fill="${MUTED}">Generated by DSX OS DevStats · ${REPO_URL.replace("https://", "")}</text></a>
 </svg>
 `;
@@ -99,6 +121,6 @@ if (require.main === module) {
   fs.writeFileSync(path.join(dir, "pulse.json"), JSON.stringify(p, null, 1) + "\n");
   fs.writeFileSync(path.join(dir, "pulse.svg"), card(p, window));
   const k = p.windows[window];
-  console.log(`pulse (${WINDOW_NAMES[window].toLowerCase()}): ${k.contributors} contributors (${k.external_contributors} external), ${k.external_companies} external companies -> ${dir}/pulse.json, pulse.svg`);
+  console.log(`pulse (${WINDOW_NAMES[window].toLowerCase()}): ${k.merged_prs.total} merged PRs (${k.merged_prs.external_pct}% external), ${k.contributors.total} contributors, ${k.external_companies} external companies -> ${dir}/pulse.json, pulse.svg`);
 }
 module.exports = { pulse, card, repoLines };

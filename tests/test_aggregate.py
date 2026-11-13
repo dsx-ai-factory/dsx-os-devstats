@@ -379,10 +379,12 @@ class PulseTest(unittest.TestCase):
             subprocess.run(["node", str(ROOT / "tools" / "pulse.js"), str(Path(d) / "data.json"), d, "--window", "all"], check=True, capture_output=True)
             svg_all = (Path(d) / "pulse.svg").read_text()
         k, t = pulse["windows"]["all"], out["totals"]
-        self.assertEqual(k["contributors"], t["contributors"])
-        self.assertEqual(k["with_company"], t["external_contributors"])  # the aggregator counts only people with a company as external
+        self.assertEqual(k["contributors"]["total"], t["contributors"])
+        self.assertEqual(k["contributors"]["external"], t["external_contributors"])  # external = a company other than NVIDIA identified
+        self.assertEqual(k["contributors"]["nvidia"] + k["contributors"]["external"] + k["contributors"]["unaffiliated"], t["contributors"])
         self.assertEqual(k["external_companies"], t["external_companies"])
-        self.assertEqual(k["external_contributors"], k["with_company"] + k["no_company"])
+        self.assertEqual(k["merged_prs"]["total"], sum(c["merged_prs"] for c in out["contributors"]))
+        self.assertLessEqual(sum(x["total"] for x in k["tiers"]), t["contributors"])    # people with no counted contribution are in no tier
         self.assertEqual(set(pulse["windows"]), {"all", "last_7_days", "last_30_days"})
         self.assertTrue(svg.startswith("<svg") and "DSX OS DevStats" in svg)
         self.assertIn("Last 30 days:", svg)   # the default window
@@ -392,4 +394,23 @@ class PulseTest(unittest.TestCase):
         top = pulse["windows"]["all"]["top_external_companies"]
         self.assertEqual(len(top), 3)                                                 # SUSE, Red Hat, AMD in the fixtures
         self.assertEqual([c["contributions"] for c in top], sorted((c["contributions"] for c in top), reverse=True))
-        self.assertEqual(sum(k["types"].values()), k["contributions"])  # the four types add up to the contribution total
+        self.assertEqual(sum(k["types"].values()), k["contributions"]["total"])  # the four types add up to the contribution total
+
+
+class MergedAndTiersTest(unittest.TestCase):
+    def setUp(self):
+        self.out = aggregate.aggregate(ROOT / "tests" / "fixtures" / "raw", aggregate.load_cfg(ROOT / "config" / "affiliations.yml"))
+
+    def test_merged_prs_are_listed_by_merge_day(self):
+        merged = self.out["activity"]["merged"]
+        self.assertEqual(sum(n for *_, n in merged), sum(c["merged_prs"] for c in self.out["contributors"]))
+        self.assertTrue(all(len(day) == 10 for _, _, day, _ in merged))             # a day, not a timestamp
+        self.assertTrue(all(len(ts) == 16 for _, _, ts in self.out["activity"]["merged_recent"]))
+
+    def test_tiers_default_and_validation(self):
+        self.assertEqual([(t["name"], t["min"], t["max"]) for t in self.out["tiers"]], [("Drive-by", 1, 2), ("Regular", 3, 10), ("Core", 11, None)])
+        self.assertEqual(aggregate.load_tiers(ROOT / "config" / "metrics.yml"), self.out["tiers"])
+        with self.assertRaises(SystemExit):
+            aggregate.build_tiers([{"name": "a", "max": 5}, {"name": "b", "max": 3}, {"name": "c"}])   # not ascending
+        with self.assertRaises(SystemExit):
+            aggregate.build_tiers([{"name": "a", "max": 5}])                                          # last tier needs no max

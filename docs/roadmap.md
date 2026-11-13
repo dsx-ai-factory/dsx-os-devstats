@@ -31,7 +31,7 @@ page's "Dashboards" section was empty in what we fetched, so there may be more b
 
 ## Phase 1: Live and trustworthy
 
-- Done: Pages published, nightly schedule, failure alerts (email and Slack), rate-limit handling, `pulse.json` and `pulse.svg`
+- Done: Pages published, nightly schedule, failure alerts (email and Slack), rate-limit handling, `pulse.json` and `pulse.svg`, merged PRs as the headline, external share three ways, contributor tiers
 - Enable the remaining DSX OS repos in `config/repos.yml` and time a full run
 - Map the remaining unmapped email domains and unidentified contributors; normalise profile company names (`company_aliases`)
 - Self-declared `developers_affiliations`-style file and a first-PR bot (the agreed step 2)

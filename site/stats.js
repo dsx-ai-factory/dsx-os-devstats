@@ -5,9 +5,13 @@ const DevStats = (() => {
   const FIELDS = ["commits", "prs", "issues", "pr_comments", "issue_comments"];
   const addDays = (day, n) => { const t = new Date(day + "T00:00:00Z"); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
 
+  // "nv" (NVIDIA and other internal), "ext" (a company identified) or "una" (no company identified) for a company name.
+  const kindFn = d => { const internal = new Set(d.companies.filter(c => c.internal).map(c => c.company)); return company => company === UNKNOWN ? "una" : internal.has(company) ? "nv" : "ext"; };
+
   // Everything for one window. `rows` are the daily activity rows (or the recent-event rows), `win` is {from, to},
   // `repoName` limits the numbers to one repo (the repositories list always covers every repo).
-  const compute = (d, rows, win, repoName) => {
+  // `merged` are the merged-PR entries, [contributor, repo, day, count] or, for a window of hours, [contributor, repo, timestamp].
+  const compute = (d, rows, win, repoName, merged = []) => {
     const A = d.activity, counted = new Set(d.counted || []), isCounted = A.kinds.map(k => counted.has(k));
     const internal = new Set(d.companies.filter(c => c.internal).map(c => c.company));
     const per = new Map(), repoSets = A.repos.map(() => new Set()), monthly = {}, sel = repoName ? d.repos.findIndex(r => r.name === repoName) : -1;
@@ -36,24 +40,37 @@ const DevStats = (() => {
       const who = [...repoSets[i]].map(pi => d.contributors[pi]), out = who.filter(c => !internal.has(c.company));
       return { ...r, contributors: who.length, nvidia: who.length - out.length, other_company: out.filter(c => c.company !== UNKNOWN).length, no_company: out.filter(c => c.company === UNKNOWN).length, external_companies: new Set(out.filter(c => c.company !== UNKNOWN).map(c => c.company)).size };
     });
-    return { people, companies: Object.values(companies), repos, monthly };
+    const kind = kindFn(d), mergedBy = { nv: 0, ext: 0, una: 0 };
+    for (const [pi, ri, day, n = 1] of merged) {
+      if (day < win.from || day > win.to || (sel >= 0 && ri !== sel)) continue;
+      mergedBy[kind(d.contributors[pi].company)] += n;
+    }
+    return { people, companies: Object.values(companies), repos, monthly, merged: mergedBy };
   };
 
-  // The headline numbers for a result of compute(). Percentages are whole numbers.
+  // A count split into NVIDIA, external (company identified) and unaffiliated, with whole-number percentages of the total.
+  const split = g => {
+    const total = g.nv + g.ext + g.una, pct = n => total ? Math.round(100 * n / total) : 0;
+    return { total, nvidia: g.nv, external: g.ext, unaffiliated: g.una, nvidia_pct: pct(g.nv), external_pct: pct(g.ext), unaffiliated_pct: pct(g.una) };
+  };
+
+  // The headline numbers for a result of compute(): merged PRs, contributions and contributors each split three ways,
+  // the external companies, and the contributors in each tier (by contributions in the window).
   const kpis = (d, R, repoName) => {
-    const internal = new Set(d.companies.filter(c => c.internal).map(c => c.company));
-    const ppl = R.people, kind = c => c.company === UNKNOWN ? "una" : internal.has(c.company) ? "nv" : "ext";
-    const nv = ppl.filter(c => kind(c) === "nv").length, named = ppl.filter(c => kind(c) === "ext").length, una = ppl.filter(c => kind(c) === "una").length;
-    const pct = n => ppl.length ? Math.round(100 * n / ppl.length) : 0;
+    const kind = kindFn(d), ppl = R.people, by = { contributions: { nv: 0, ext: 0, una: 0 }, contributors: { nv: 0, ext: 0, una: 0 } };
+    for (const p of ppl) { const k = kind(p.company); by.contributions[k] += p.contributions; by.contributors[k]++; }
+    const tiers = (d.tiers || []).map(t => {
+      const g = { nv: 0, ext: 0, una: 0 };
+      for (const p of ppl) if (p.contributions >= t.min && (t.max == null || p.contributions <= t.max)) g[kind(p.company)]++;
+      return { name: t.name, min: t.min, max: t.max, ...split(g) };
+    });
     const counted = new Set(d.counted || []), typeSum = (kind, f) => counted.has(kind) ? ppl.reduce((a, p) => a + p[f], 0) : 0;
     return {
       repositories: repoName ? 1 : d.repos.length,
-      contributions: ppl.reduce((a, p) => a + p.contributions, 0),
       types: { prs: typeSum("pr", "prs"), issues: typeSum("issue", "issues"), pr_comments: typeSum("pr_comment", "pr_comments"), issue_comments: typeSum("issue_comment", "issue_comments") },
-      contributors: ppl.length, nvidia: nv,
-      external_contributors: named + una, with_company: named, no_company: una,
+      merged_prs: split(R.merged), contributions: split(by.contributions), contributors: split(by.contributors),
       external_companies: R.companies.filter(c => !c.internal && c.company !== UNKNOWN).length,
-      affiliated_pct: pct(ppl.length - una), unaffiliated_pct: pct(una), external_share_pct: pct(named + una),
+      tiers,
     };
   };
 

@@ -28,18 +28,20 @@ flowchart LR
 | Pulse | `site/data.json`, `site/stats.js` | `site/pulse.json`, `site/pulse.svg` | Headline numbers for slides and other sites. Runs under Node |
 
 Python 3.11+ with one dependency, PyYAML, for the config files. `data.json` carries daily activity rows (person, repo, day,
-counts per type), which is what lets the page recompute for any date window.
+counts per type) and merged PRs by merge day (`activity.merged`), which is what lets the page recompute for any date window.
 
 ## Pulse
 
 `site/stats.js` holds the dashboard's calculation (per-window totals, companies, headline numbers). The page and
 `tools/pulse.js` both use it, so `pulse.json` always agrees with the dashboard. `pulse.json` has `windows` (`all`,
-`last_7_days`, `last_30_days`, each with the six headline numbers, the contribution split by `types`,
-`top_external_companies` and `previous`, the same numbers for the period of equal length just before it, `null` for
-all time), `repos`, `generated` and `since`.
-`pulse.svg` is a card for the last 30 days: the repos, the contribution split by type, NVIDIA vs external contributors,
-external companies and the top five, each compared with the previous period, with its date range. `node tools/pulse.js --window all` (or `last_7_days`) draws another window.
-The card's footer links to this repo. Both files are published next to the dashboard.
+`last_7_days`, `last_30_days`), `repos`, `generated` and `since`. Each window has `merged_prs`, `contributions` and
+`contributors` (each split into NVIDIA, external and unaffiliated, with counts and percentages), `types`,
+`external_companies`, `tiers`, `top_external_companies`, and `previous`, the same numbers for the period of equal
+length just before it (`null` for all time).
+`pulse.svg` is a card for the last 30 days: the repos, merged PRs, contributions, contributors, external companies, the
+top five and the contributor tiers, with trends against the previous period and its date range.
+`node tools/pulse.js --window all` (or `last_7_days`) draws another window. The card's footer links to this repo. Both
+files are published next to the dashboard.
 
 ## Which repos are tracked
 

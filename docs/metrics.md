@@ -36,7 +36,24 @@ Company attribution does not depend on the window.
 - **Bots** (`dependabot`, `renovate`, `github-actions`, `[bot]` accounts).
 - Comment text is never stored, only who commented, where and when.
 
-Also shown, but not part of the total: **Merged**, the subset of a person's PRs that were merged.
+## Merged PRs
+
+The headline number. A **merged PR** is counted on the day it was merged, for its author, so it follows the date
+window and repo filter like everything else. It is a subset of the PRs opened, not an extra contribution, and it is the
+measure least affected by volume (a comment or a typo fix is not a merged PR).
+
+## External share, three ways
+
+The dashboard splits merged PRs, contributions and contributors the same way, so the three can be compared: **NVIDIA**,
+**External** (a company other than NVIDIA was identified) and **Unaffiliated** (no company was found, so they are not
+counted as external). Many external contributors with few merged PRs shows up as a high share of contributors but a low
+share of merged PRs.
+
+## Contributor tiers
+
+People are grouped by their contributions in the selected window: **Drive-by** (1 to 2), **Regular** (3 to 10) and
+**Core** (11 or more). People with no counted contribution, for example only commits, are in no tier. The cut-offs are
+in `config/metrics.yml`; they are thresholds, not weights.
 
 ## Known caveats
 
@@ -52,6 +69,10 @@ Also shown, but not part of the total: **Merged**, the subset of a person's PRs 
 ```yaml
 counted: [pr, issue, pr_comment, issue_comment]
 exclude_self_comments: true
+tiers:
+  - {name: Drive-by, max: 2}
+  - {name: Regular, max: 10}
+  - {name: Core}
 ```
 
 Add `commit` to include commits, or remove a type to exclude it. Valid types are `commit`, `pr`, `issue`,
@@ -62,15 +83,13 @@ from the cached data. The dashboard's definition panel reads the list from the d
 
 - **NVIDIA:** company is listed in `internal_companies`.
 - **External company:** any other company that could be identified.
-- **Unaffiliated:** no company signal was found for the person. They are shown as
-  external but kept separate from confirmed companies, because some may be NVIDIA employees using private emails.
+- **Unaffiliated:** no company signal was found for the person. They are a separate bucket and are **not** counted
+  as external, because some may be NVIDIA employees using private emails.
   Each person's "Basis" shows how their company was determined; see [affiliation](affiliation.md).
-
-The "external share" KPI counts both external groups.
 
 ### Last 24 hours
 
 Everything else is counted by calendar day (UTC). "Last 24 hours" is exact: it covers the 24 hours before the data was
 refreshed (`activity.as_of` in `data.json`), down to the minute. To support it, the aggregator keeps a timestamp for every
-event in the last 48 hours (`activity.recent`, a few kilobytes); older events keep only their date. The preset is stored
+event in the last 48 hours (`activity.recent` and `activity.merged_recent`, a few kilobytes); older events keep only their date. The preset is stored
 in the URL as `?last=24h`. The window is relative to the refresh time, not to when you open the page.

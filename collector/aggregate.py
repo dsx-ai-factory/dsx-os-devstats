@@ -26,6 +26,25 @@ def load_metrics(path):
 
 
 
+DEFAULT_TIERS = [{"name": "Drive-by", "max": 2}, {"name": "Regular", "max": 10}, {"name": "Core"}]
+
+
+def build_tiers(raw, where="tiers"):
+    """[{name, min, max}] from [{name, max}] (max is None for the last tier); tiers split contributors by contributions in the window."""
+    out, low = [], 1
+    for i, t in enumerate(raw):
+        high = t.get("max")
+        if (high is None) != (i == len(raw) - 1) or (high is not None and high < low):
+            raise SystemExit(f"{where}: tiers need ascending `max` values, and only the last tier has none")
+        out.append({"name": t["name"], "min": low, "max": high})
+        low = (high or 0) + 1
+    return out
+
+
+def load_tiers(path):
+    return build_tiers((yaml.safe_load(Path(path).read_text()) or {}).get("tiers") or DEFAULT_TIERS, path)
+
+
 def load_cfg(path):
     cfg = yaml.safe_load(Path(path).read_text())
     cfg["company_aliases"] = {k.lower(): v for k, v in cfg["company_aliases"].items()}
@@ -86,7 +105,13 @@ def recent_events(events, person_idx, repo_idx, as_of, hours=RECENT_HOURS):
                   key=lambda e: e[2])
 
 
-def aggregate(raw_dir, cfg, counted=DEFAULT_COUNTED, exclude_self_comments=True):
+def recent_merged(merged, person_idx, repo_idx, as_of, hours=RECENT_HOURS):
+    """[contributor index, repo index, "YYYY-MM-DDTHH:MM"] for PRs merged within `hours` before `as_of` (ISO, UTC)."""
+    cutoff = (datetime.strptime(as_of, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc) - timedelta(hours=hours)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return sorted(([person_idx[key], repo_idx[repo], ts[:16]] for key, repo, ts in merged if ts >= cutoff), key=lambda e: e[2])
+
+
+def aggregate(raw_dir, cfg, counted=DEFAULT_COUNTED, exclude_self_comments=True, tiers=None):
     raw = Path(raw_dir)
     if not (raw / "repos.json").exists():
         raise SystemExit(f"no collected data in {raw}: run `python3 devstats.py` (or `--collect-only`) first")
@@ -96,6 +121,7 @@ def aggregate(raw_dir, cfg, counted=DEFAULT_COUNTED, exclude_self_comments=True)
     people = defaultdict(lambda: {**{f: 0 for f in FIELD.values()}, "merged_prs": 0, "repos": set(),
                                   "emails": {}, "signoffs": {}, "first": None, "last": None, "name": None, "login": None})
     events = []  # (person key, kind, repo, timestamp, merged)
+    merged_prs = []  # (author key, repo, merged_at): PRs counted by the day they were merged, not opened
     for r in repos:
         f = raw / f"{r['name']}.json"
         if not f.exists():
@@ -117,6 +143,8 @@ def aggregate(raw_dir, cfg, counted=DEFAULT_COUNTED, exclude_self_comments=True)
                 continue
             people[pr["login"]]["login"] = pr["login"]
             events.append((pr["login"], "pr", r["name"], pr["created_at"], bool(pr["merged_at"])))
+            if pr["merged_at"]:
+                merged_prs.append((pr["login"], r["name"], pr["merged_at"]))
         for i in d.get("issues", []):
             if i["login"] and not is_bot(i["login"], None, cfg):
                 people[i["login"]]["login"] = i["login"]
@@ -177,9 +205,15 @@ def aggregate(raw_dir, cfg, counted=DEFAULT_COUNTED, exclude_self_comments=True)
     meta_file = raw / "meta.json"
     window = json.loads(meta_file.read_text()) if meta_file.exists() else {}
     as_of = window.get("collected_at") or generated  # when the data was fetched; "last 24 hours" counts back from here
+    merged_daily = defaultdict(int)
+    for key, repo, ts in merged_prs:
+        merged_daily[(person_idx[key], repo_idx[repo], ts[:10])] += 1
     activity = {"kinds": list(KINDS), "repos": [r["name"] for r in repos], "as_of": as_of,
                 "rows": [[p, r, day, *n] for (p, r, day), n in sorted(daily.items(), key=lambda kv: kv[0][2])],
-                "recent": recent_events(events, person_idx, repo_idx, as_of)}
+                "recent": recent_events(events, person_idx, repo_idx, as_of),
+                # merged PRs: [contributor index, repo index, "YYYY-MM-DD", count], and the last 48 hours with the time
+                "merged": [[p, r, day, n] for (p, r, day), n in sorted(merged_daily.items(), key=lambda kv: kv[0][2])],
+                "merged_recent": recent_merged(merged_prs, person_idx, repo_idx, as_of)}
 
     company_rows = sorted(
         ({"company": k, "internal": k in internal, **{f: v[f] for f in FIELD.values()},
@@ -211,6 +245,7 @@ def aggregate(raw_dir, cfg, counted=DEFAULT_COUNTED, exclude_self_comments=True)
                 unmapped[dom] += 1
     return {"window": window, "activity": activity, "generated": generated,
             "counted": list(counted), "exclude_self_comments": exclude_self_comments,
+            "tiers": tiers or build_tiers(DEFAULT_TIERS),
             "totals": {"repos": len(repos), "contributors": len(contributors),
                        "external_contributors": sum(c["external"] for c in contributors),
                        "companies": len(known), "attribution": dict(attribution),
@@ -229,7 +264,7 @@ def main(argv=None):
     ap.add_argument("--out", default="site/data.json")
     a = ap.parse_args(argv)
     counted, no_self = load_metrics(a.metrics)
-    out = aggregate(a.raw, load_cfg(a.config), counted, no_self)
+    out = aggregate(a.raw, load_cfg(a.config), counted, no_self, load_tiers(a.metrics))
     Path(a.out).write_text(json.dumps(out))
     t = out["totals"]
     print(f"affiliation sources: {t['attribution']} (coverage {t['coverage']:.0%})")

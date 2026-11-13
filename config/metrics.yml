@@ -2,3 +2,8 @@
 # Types: commit, pr, issue, pr_comment, issue_comment
 counted: [pr, issue, pr_comment, issue_comment]
 exclude_self_comments: true
+# Contributor tiers, by contributions in the selected window. Each tier runs up to its max; the last has none.
+tiers:
+  - {name: Drive-by, max: 2}
+  - {name: Regular, max: 10}
+  - {name: Core}
