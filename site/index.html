@@ -75,7 +75,7 @@
     <div class="legend" id="glegend"></div>
     <div id="growth"></div></div>
 
-  <div class="card"><h2>Repositories</h2><p class="lede">Every DSX OS repo: how many people contribute, each bar splits them into NVIDIA, other companies and no company identified, and Companies counts the companies other than NVIDIA. Click a repository to see only its numbers.</p><div class="legend"><span><i class="nv"></i>NVIDIA</span><span><i class="ext"></i>From other companies</span><span><i class="una"></i>No company identified</span></div><table id="repos"></table></div>
+  <div class="card" id="repolist"><h2>Repositories</h2><p class="lede">Every DSX OS repo: how many people contribute, each bar splits them into NVIDIA, other companies and no company identified, and Companies counts the companies other than NVIDIA. Click a repository to see only its numbers.</p><div class="legend"><span><i class="nv"></i>NVIDIA</span><span><i class="ext"></i>From other companies</span><span><i class="una"></i>No company identified</span></div><table id="repos"></table></div>
 
   <div class="card"><h2>Contributing companies</h2>
     <div class="controls"><label><input type="checkbox" id="conv"> Include NVIDIA</label></div>
@@ -252,7 +252,7 @@ fetch("data.json").then(r => r.json()).then(d => {
     // KPIs
     const ppl = R.people, K = DevStats.kpis(d, R, repoSel), M = K.merged_prs, C = K.contributors, n0 = v => v.toLocaleString();
     document.getElementById("kpis").innerHTML = [
-      [K.repositories, repoSel || d.repos.length === 1 ? "repository" : "repositories", repoSel || ""],
+      [K.repositories, repoSel || d.repos.length === 1 ? "repository" : "repositories", repoSel || '<a href="#repolist">see the list below ↓</a>'],
       [n0(K.contributions.total), "contributions", "as defined below"],
       [n0(M.total), "merged PRs", M.external_label + " external · " + M.nvidia_label + " NVIDIA · " + M.unaffiliated_label + " unaffiliated"],
       [n0(C.total), "contributors", n0(C.nvidia) + " NVIDIA · " + n0(C.external) + " external · " + n0(C.unaffiliated) + " unaffiliated"],
