@@ -2,7 +2,8 @@
 
 [![Live dashboard](docs/live-dashboard.svg)](https://automatic-adventure-2my4nez.pages.github.io/)
 
-Refreshed every night at midnight Pacific.
+Refreshed every night at midnight Pacific. A [summary card](https://automatic-adventure-2my4nez.pages.github.io/pulse.svg)
+of the last 30 days is published alongside, for slides and status updates.
 
 A [CNCF DevStats](https://devstats.cncf.io/)-style dashboard for the DSX OS open source repositories. It shows who
 contributes (PRs, issues and comments) and which **companies** drive that activity, with NVIDIA shown separately from

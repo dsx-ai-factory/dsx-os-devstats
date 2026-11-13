@@ -37,7 +37,7 @@ counts per type), which is what lets the page recompute for any date window.
 `last_7_days`, `last_30_days`, each with the six headline numbers), `top_external_companies`, `generated` and `since`.
 `pulse.svg` is a card for the last 30 days: the repos, the contribution split by type, NVIDIA vs external contributors,
 and external companies, with its date range. `node tools/pulse.js --window all` (or `last_7_days`) draws another window.
-Both files are published next to the dashboard.
+The card's footer links to this repo. Both files are published next to the dashboard.
 
 ## Which repos are tracked
 
