@@ -276,7 +276,7 @@ fetch("data.json").then(r => r.json()).then(d => {
     const range = t => t.max == null ? `${t.min}+` : t.min === t.max ? `${t.min}` : `${t.min}–${t.max}`, maxTier = Math.max(1, ...K.tiers.map(t => t.total));
     document.getElementById("tiers").hidden = !K.tiers.length;
     document.getElementById("tiers").innerHTML = `<h2>Contributor tiers</h2>
-      <p class="lede">People grouped by how much they contributed in this window: ${K.tiers.map(t => `<b>${esc(t.name)}</b> (${range(t)})`).join(", ")} contributions. Bars are scaled to the biggest tier.</p>
+      <p class="lede">People grouped by how much they contributed in this window: ${K.tiers.filter(t => t.min > 0).map(t => `<b>${esc(t.name)}</b> (${range(t)})`).join(", ")} contributions. <b>Commits only</b> are people whose only activity is commits, which are not counted as contributions, so the rows add up to all contributors. Bars are scaled to the biggest tier.</p>
       ${K.tiers.map(t => lens(esc(t.name) + " (" + range(t) + ")", n0(t.total) + " people", t, 100 * t.total / maxTier)).join("")}`;
 
     // repositories

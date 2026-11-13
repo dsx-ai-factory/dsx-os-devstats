@@ -66,7 +66,8 @@ const DevStats = (() => {
   const kpis = (d, R, repoName) => {
     const kind = kindFn(d), ppl = R.people, by = { contributions: { nv: 0, ext: 0, una: 0 }, contributors: { nv: 0, ext: 0, una: 0 } };
     for (const p of ppl) { const k = kind(p.company); by.contributions[k] += p.contributions; by.contributors[k]++; }
-    const tiers = (d.tiers || []).map(t => {
+    // everyone is in exactly one tier: people whose only activity is commits have no counted contribution and get their own row
+    const tiers = (d.tiers ? [{ name: "Commits only", min: 0, max: 0 }, ...d.tiers] : []).map(t => {
       const g = { nv: 0, ext: 0, una: 0 };
       for (const p of ppl) if (p.contributions >= t.min && (t.max == null || p.contributions <= t.max)) g[kind(p.company)]++;
       return { name: t.name, min: t.min, max: t.max, ...split(g) };

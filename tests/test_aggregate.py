@@ -384,7 +384,8 @@ class PulseTest(unittest.TestCase):
         self.assertEqual(k["contributors"]["nvidia"] + k["contributors"]["external"] + k["contributors"]["unaffiliated"], t["contributors"])
         self.assertEqual(k["external_companies"], t["external_companies"])
         self.assertEqual(k["merged_prs"]["total"], sum(c["merged_prs"] for c in out["contributors"]))
-        self.assertLessEqual(sum(x["total"] for x in k["tiers"]), t["contributors"])    # people with no counted contribution are in no tier
+        self.assertEqual(sum(x["total"] for x in k["tiers"]), t["contributors"])        # every contributor is in a tier, commit-only people included
+        self.assertEqual(k["tiers"][0]["name"], "Commits only")
         self.assertEqual(set(pulse["windows"]), {"all", "last_7_days", "last_30_days"})
         self.assertTrue(svg.startswith("<svg") and "DSX OS DevStats" in svg)
         self.assertIn("Last 30 days:", svg)   # the default window

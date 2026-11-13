@@ -52,8 +52,9 @@ share of merged PRs.
 ## Contributor tiers
 
 People are grouped by their contributions in the selected window: **Drive-by** (1 to 2), **Regular** (3 to 10) and
-**Core** (11 or more). People with no counted contribution, for example only commits, are in no tier. The cut-offs are
-in `config/metrics.yml`; they are thresholds, not weights.
+**Core** (11 or more). People whose only activity is commits have no counted contribution and are shown as a separate
+**Commits only** row, so the rows always add up to all contributors. The cut-offs are in `config/metrics.yml`; they are
+thresholds, not weights.
 
 ## Known caveats
 
