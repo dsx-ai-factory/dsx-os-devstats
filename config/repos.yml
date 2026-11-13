@@ -2,9 +2,10 @@
 # Grouped by layer as in oss-scorecard config/batch/dsx-os-all.yml.
 repos:
 
-  # Tracked now (community and nvkr are not in dsx-os-all.yml)
+  # Tracked now (community, nvkr and nvke are not in dsx-os-all.yml)
   - dsx-ai-factory/community
   - dsx-ai-factory/nvkr
+  - dsx-ai-factory/nvke
   - NVIDIA/aicr
 
   # Model Serving
@@ -51,7 +52,7 @@ repos:
   # - NVIDIA/nodewright-packages
 
   # Infrastructure Operations
-  # - dsx-ai-factory/infra-controller
+  - dsx-ai-factory/infra-controller
   # - dsx-ai-factory/cluster-api-provider-nico
   # - NVIDIA/doca-platform
   # - dsx-ai-factory/nv-rms
