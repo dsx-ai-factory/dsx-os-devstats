@@ -426,3 +426,16 @@ class PercentLabelTest(unittest.TestCase):
         js = "const S = require(process.argv[1]); console.log(JSON.stringify([[9, 2156], [0, 50], [50, 50], [1999, 2000], [1, 3]].map(a => S.pctLabel(...a))))"
         out = subprocess.run(["node", "-e", js, str(ROOT / "site" / "stats.js")], check=True, capture_output=True, text=True).stdout
         self.assertEqual(json.loads(out), ["<1%", "0%", "100%", ">99%", "33%"])
+
+
+class ExcludedAccountsTest(unittest.TestCase):
+    def test_excluded_accounts_are_listed_with_their_kind_and_counts(self):
+        cfg = aggregate.load_cfg(ROOT / "config" / "affiliations.yml")
+        out = aggregate.aggregate(ROOT / "tests" / "fixtures" / "raw", cfg)
+        by = {e["login"]: e for e in out["excluded"]}
+        self.assertEqual({"dependabot[bot]", "renovate[bot]"} & set(by), {"dependabot[bot]", "renovate[bot]"})
+        self.assertTrue(all(e["kind"] == "bot" for e in by.values()))
+        self.assertTrue(all(c["login"] not in by for c in out["contributors"]))     # excluded accounts are not contributors
+        self.assertEqual(aggregate.excluded_kind("circleci-runai", cfg), "service account")
+        self.assertEqual(aggregate.excluded_kind("ghost", cfg), "deleted account")
+        self.assertTrue(aggregate.is_bot("circleci-runai", None, cfg) and aggregate.is_bot("ghost", None, cfg))

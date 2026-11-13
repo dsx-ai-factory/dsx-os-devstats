@@ -23,6 +23,20 @@ email_domains:
   coreweave.com: CoreWeave
   vcluster.com: Loft Labs
   loft.sh: Loft Labs
+  together.ai: Together AI
+  crusoe.ai: Crusoe
+  mirantis.com: Mirantis
+  mistral.ai: Mistral AI
+  lambdal.com: Lambda
+  vessl.ai: VESSL AI
+  daocloud.io: DaoCloud
+  ucsb.edu: UC Santa Barbara
+  seas.upenn.edu: University of Pennsylvania
+  sktelecom.com: SK Telecom
+  reflection.ai: Reflection AI
+  reflectionai.com: Reflection AI
+  kanzhun.com: Kanzhun
+  mundiapolis.ma: Mundiapolis University
 company_aliases:
   '@nvidia': NVIDIA
   nvidia corporation: NVIDIA
@@ -36,6 +50,8 @@ login_overrides:
   pthiara-svg: NVIDIA
   cdxvy30: OtterScale
   shraavb: Amphenol Communications Solutions  # Shraavasti Bhat
+  joeleggnv: NVIDIA  # NVIDIA email domain
+  deepak-poornachandra: NVIDIA
   tridev-tej: Lumian
   firmus-gmariyala: Firmus  # Gopi Kishan Mariyala
   njtran: NVIDIA  # Nick Tran
@@ -61,6 +77,12 @@ bots:
 - renovate
 - github-actions
 - copilot
+# Not people, but with ordinary-looking names (CI accounts); left out of every number like bots
+service_accounts:
+- circleci-runai
+# GitHub's placeholder for deleted accounts: real people did the work, but we cannot tell who
+deleted_accounts:
+- ghost
 org_companies:
   nvidia: NVIDIA
   suse: SUSE
@@ -78,6 +100,9 @@ org_companies:
   vmware: Broadcom
   loft-sh: Loft Labs
 free_email_domains:
+- ymail.com
+- sina.com
+- privaterelay.appleid.com
 - gmail.com
 - googlemail.com
 - outlook.com

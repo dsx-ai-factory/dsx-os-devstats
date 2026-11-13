@@ -50,6 +50,10 @@ def load_cfg(path):
     cfg["company_aliases"] = {k.lower(): v for k, v in cfg["company_aliases"].items()}
     cfg["org_companies"] = {k.lower(): v for k, v in cfg.get("org_companies", {}).items()}
     cfg.setdefault("free_email_domains", [])
+    # accounts that are not people, by lowercase login: bots, CI/service accounts with ordinary-looking names, deleted accounts
+    cfg["excluded"] = {**{b.lower(): "bot" for b in cfg.get("bots", [])},
+                       **{b.lower(): "service account" for b in cfg.get("service_accounts", [])},
+                       **{b.lower(): "deleted account" for b in cfg.get("deleted_accounts", [])}}
     names = [*cfg["internal_companies"], *cfg["email_domains"].values(), *cfg["org_companies"].values(), *cfg["company_aliases"].values()]
     cfg["canonical"] = {n.lower(): n for n in names}  # "Nvidia" / "NVIDIA " in a profile -> "NVIDIA"
     return cfg
@@ -57,7 +61,12 @@ def load_cfg(path):
 
 def is_bot(login, name, cfg):
     s = (login or name or "").lower()
-    return s.endswith("[bot]") or s.removesuffix("[bot]") in cfg["bots"]
+    return s.endswith("[bot]") or s.removesuffix("[bot]") in cfg["excluded"]
+
+
+def excluded_kind(login, cfg):
+    s = login.lower()
+    return "bot" if s.endswith("[bot]") else cfg["excluded"].get(s, "bot")
 
 
 def _domain_company(emails, cfg):
@@ -122,6 +131,13 @@ def aggregate(raw_dir, cfg, counted=DEFAULT_COUNTED, exclude_self_comments=True,
                                   "emails": {}, "signoffs": {}, "first": None, "last": None, "name": None, "login": None})
     events = []  # (person key, kind, repo, timestamp, merged)
     merged_prs = []  # (author key, repo, merged_at): PRs counted by the day they were merged, not opened
+    excluded = defaultdict(lambda: {"commits": 0, "prs": 0, "merged_prs": 0, "issues": 0, "comments": 0, "repos": set()})  # accounts that are not people
+
+    def note_excluded(login, field, repo, merged=False):
+        e = excluded[login]
+        e[field] += 1
+        e["merged_prs"] += merged
+        e["repos"].add(repo)
     for r in repos:
         f = raw / f"{r['name']}.json"
         if not f.exists():
@@ -129,6 +145,7 @@ def aggregate(raw_dir, cfg, counted=DEFAULT_COUNTED, exclude_self_comments=True,
         d = json.loads(f.read_text())
         for c in d["commits"]:
             if is_bot(c["login"], c["name"], cfg):
+                note_excluded(c["login"] or c["name"], "commits", r["name"])
                 continue
             key = c["login"] or c["email"] or c["name"]
             p = people[key]
@@ -139,14 +156,19 @@ def aggregate(raw_dir, cfg, counted=DEFAULT_COUNTED, exclude_self_comments=True,
                     p[bucket][e.lower()] = max(p[bucket].get(e.lower(), ""), c["date"])
             events.append((key, "commit", r["name"], c["date"], False))
         for pr in d["prs"]:
-            if not pr["login"] or is_bot(pr["login"], None, cfg):
+            if not pr["login"]:
+                continue
+            if is_bot(pr["login"], None, cfg):
+                note_excluded(pr["login"], "prs", r["name"], bool(pr["merged_at"]))
                 continue
             people[pr["login"]]["login"] = pr["login"]
             events.append((pr["login"], "pr", r["name"], pr["created_at"], bool(pr["merged_at"])))
             if pr["merged_at"]:
                 merged_prs.append((pr["login"], r["name"], pr["merged_at"]))
         for i in d.get("issues", []):
-            if i["login"] and not is_bot(i["login"], None, cfg):
+            if i["login"] and is_bot(i["login"], None, cfg):
+                note_excluded(i["login"], "issues", r["name"])
+            elif i["login"]:
                 people[i["login"]]["login"] = i["login"]
                 events.append((i["login"], "issue", r["name"], i["created_at"], False))
         author = {("pr", p["number"]): p["login"] for p in d["prs"]}
@@ -154,7 +176,9 @@ def aggregate(raw_dir, cfg, counted=DEFAULT_COUNTED, exclude_self_comments=True,
         for c in d.get("comments", []):
             if exclude_self_comments and author.get((c["target"], c["number"])) == c["login"]:
                 continue  # replying on your own PR/issue is not engagement with someone else's work
-            if c["login"] and not is_bot(c["login"], None, cfg):
+            if c["login"] and is_bot(c["login"], None, cfg):
+                note_excluded(c["login"], "comments", r["name"])
+            elif c["login"]:
                 people[c["login"]]["login"] = c["login"]
                 events.append((c["login"], c["target"] + "_comment", r["name"], c["created_at"], False))
 
@@ -245,6 +269,9 @@ def aggregate(raw_dir, cfg, counted=DEFAULT_COUNTED, exclude_self_comments=True,
                 unmapped[dom] += 1
     return {"window": window, "activity": activity, "generated": generated,
             "counted": list(counted), "exclude_self_comments": exclude_self_comments,
+            # accounts left out of every number above, all-time: bots, service accounts and deleted accounts
+            "excluded": sorted(({"login": k, "kind": excluded_kind(k, cfg), **{f: v[f] for f in ("commits", "prs", "merged_prs", "issues", "comments")}, "repos": sorted(v["repos"])}
+                                for k, v in excluded.items()), key=lambda e: -(e["prs"] + e["issues"] + e["comments"] + e["commits"])),
             "tiers": tiers or build_tiers(DEFAULT_TIERS),
             "totals": {"repos": len(repos), "contributors": len(contributors),
                        "external_contributors": sum(c["external"] for c in contributors),

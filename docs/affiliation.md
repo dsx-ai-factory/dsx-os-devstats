@@ -14,7 +14,7 @@ Each contributor gets a company **and the signal that decided it** (shown as "Ba
 `Co-authored-by:` trailers are intentionally not used: they name other people, so they can't be tied to a login.
 PR-only contributors have no commit email, so they can only be attributed by signals 4-6 or the manual mapping.
 
-Bots (`dependabot`, `renovate`, `github-actions`, `[bot]` accounts) are excluded.
+Bots, service accounts and deleted accounts are excluded and listed on the dashboard (see [metrics](metrics.md#not-counted)).
 
 ## Improving accuracy
 
