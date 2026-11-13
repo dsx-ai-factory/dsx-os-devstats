@@ -10,6 +10,7 @@ import argparse
 import functools
 import http.server
 import shutil
+import subprocess
 import sys
 from pathlib import Path
 
@@ -37,6 +38,10 @@ def main():
     shutil.copyfile(ROOT / "config/repos.yml", ROOT / "site/repos.yml")  # the page links to the repo list it was built from
     if args.no_serve:
         return 0
+    if shutil.which("node"):  # the page links to the summary card
+        subprocess.run(["node", str(ROOT / "tools/pulse.js")], cwd=ROOT, check=False)
+    else:
+        print("node not found: skipping the summary card (site/pulse.svg)", file=sys.stderr)
     handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(ROOT / "site"))
     print(f"serving http://localhost:{args.port}  (Ctrl+C to stop)")
     try:
