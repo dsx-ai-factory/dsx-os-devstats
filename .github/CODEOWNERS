@@ -1,0 +1,4 @@
+# CODEOWNERS: the last matching rule wins. Keep in step with MAINTAINERS.md.
+
+# Default owner for everything
+* @arun-gupta
