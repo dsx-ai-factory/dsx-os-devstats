@@ -21,6 +21,7 @@ uses a repository secret instead (see [publishing](publishing.md)).
 ```bash
 python3 devstats.py              # collect (skipped if under 24h old, otherwise only what changed) + aggregate + serve on :8000
 python3 devstats.py --no-collect # reuse cached data/raw: fast loop when tuning config/affiliations.yml
+node tools/pulse.js              # write site/pulse.json and site/pulse.svg from site/data.json
 python3 devstats.py --collect-only # fetch into data/raw and stop (the slow, rate-limited step)
 python3 devstats.py --force        # fetch everything in full, ignoring the cache rules
 python3 devstats.py --no-serve   # collect + aggregate without serving

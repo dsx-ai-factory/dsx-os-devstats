@@ -97,16 +97,15 @@
     <p>Bots are excluded, and comment text is never stored. Commits are shown for reference but are <b>not</b> added to contributions unless listed above: a squash-merged PR produces both a commit and a PR, so counting both would double count it. Review approvals without a comment are not counted.</p>
     <p><b>External</b> means anyone whose company is not NVIDIA. <b>Unaffiliated</b> people are those we found no company for; some may be NVIDIA employees using private emails. Each person's "Basis" column shows how their company was determined.</p></details></div>
 </main>
+<script src="stats.js"></script>
 <script>
-const UNKNOWN = "Unaffiliated / Unknown", UNA_LABEL = "Unaffiliated";
+const { UNKNOWN, FIELDS, addDays } = DevStats, UNA_LABEL = "Unaffiliated";
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const label = c => c === UNKNOWN ? UNA_LABEL : c;
 const BASIS = {manual:"manual mapping", email:"author email", signoff:"Signed-off-by email", event_email:"email in other public commits", org:"public org membership", profile:"GitHub profile (self-declared)", unknown:"no signal"};
 const TYPE_NAMES = {commit:"commits", pr:"pull requests opened", issue:"issues opened", pr_comment:"comments on pull requests (conversation and review comments)", issue_comment:"comments on issues"};
 
-const addDays = (day, n) => { const t = new Date(day + "T00:00:00Z"); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
 const daysBetween = (a, b) => Math.round((new Date(b + "T00:00:00Z") - new Date(a + "T00:00:00Z")) / 864e5) + 1;
-const FIELDS = ["commits", "prs", "issues", "pr_comments", "issue_comments"];
 
 fetch("data.json").then(r => r.json()).then(d => {
   const A = d.activity, counted = new Set(d.counted || []);
@@ -157,36 +156,8 @@ fetch("data.json").then(r => r.json()).then(d => {
   };
   fromEl.onchange = toEl.onchange = () => setWindow(fromEl.value, toEl.value);
 
-  // ---- derive everything for the current window from the daily rows
-  const compute = () => {
-    const per = new Map(), repoSets = A.repos.map(() => new Set()), monthly = {}, sel = repoSel ? selIdx() : -1;
-    for (const [pi, ri, day, ...n] of rowsNow()) {
-      if (day < win.from || day > win.to) continue;
-      repoSets[ri].add(pi);                  // the repositories table always lists every repo
-      if (sel >= 0 && ri !== sel) continue;  // everything else follows the selected repo
-      let p = per.get(pi); if (!p) per.set(pi, p = { n: [0, 0, 0, 0, 0], repos: new Set(), last: "", rc: new Map() });
-      n.forEach((v, i) => p.n[i] += v); p.repos.add(ri);
-      // weight for "top repo": counted contributions first, other activity breaks ties
-      p.rc.set(ri, (p.rc.get(ri) || 0) + n.reduce((a, v, i) => a + (isCounted[i] ? 1000 * v : v), 0));
-      if (day > p.last) p.last = day;
-      const contrib = n.reduce((a, v, i) => a + (isCounted[i] ? v : 0), 0), co = d.contributors[pi].company, mo = day.slice(0, 7);
-      ((monthly[co] ??= {})[mo] ??= 0); monthly[co][mo] += contrib;
-    }
-    const people = [...per].map(([pi, p]) => {
-      const base = d.contributors[pi], o = { ...base, idx: pi, nrepos: p.repos.size, last: p.last, toprepo: d.repos[[...p.rc].sort((a, b) => b[1] - a[1])[0][0]].name };
-      FIELDS.forEach((f, i) => o[f] = p.n[i]); o.contributions = p.n.reduce((a, v, i) => a + (isCounted[i] ? v : 0), 0); return o;
-    });
-    const companies = {};
-    for (const p of people) {
-      const c = companies[p.company] ??= { company: p.company, internal: internal.has(p.company), people: 0, contributions: 0, commits: 0, prs: 0, issues: 0, pr_comments: 0, issue_comments: 0 };
-      c.people++; c.contributions += p.contributions; FIELDS.forEach(f => c[f] += p[f]);
-    }
-    const repos = d.repos.map((r, i) => {
-      const who = [...repoSets[i]].map(pi => d.contributors[pi]), out = who.filter(c => !internal.has(c.company));
-      return { ...r, contributors: who.length, nvidia: who.length - out.length, other_company: out.filter(c => c.company !== UNKNOWN).length, no_company: out.filter(c => c.company === UNKNOWN).length, external_companies: new Set(out.filter(c => c.company !== UNKNOWN).map(c => c.company)).size };
-    });
-    return { people, companies: Object.values(companies), repos, monthly };
-  };
+  // ---- derive everything for the current window from the daily rows (the calculation lives in stats.js)
+  const compute = () => DevStats.compute(d, rowsNow(), win, repoSel);
 
   const label = c => c === UNKNOWN ? UNA_LABEL : c;
   const cls = o => kind(o.company);
@@ -265,15 +236,14 @@ fetch("data.json").then(r => r.json()).then(d => {
     if (rp) document.getElementById("clearrepo").onclick = e => { e.preventDefault(); setRepo(repoSel); };
 
     // KPIs
-    const ppl = R.people, nv = ppl.filter(c => kind(c.company) === "nv").length, named = ppl.filter(c => kind(c.company) === "ext").length, una = ppl.filter(c => kind(c.company) === "una").length;
-    const extCos = R.companies.filter(c => !c.internal && c.company !== UNKNOWN).length, pct = n => ppl.length ? Math.round(100 * n / ppl.length) + "%" : "0%";
+    const ppl = R.people, K = DevStats.kpis(d, R, repoSel);
     document.getElementById("kpis").innerHTML = [
-      [repoSel ? 1 : d.repos.length, repoSel || d.repos.length === 1 ? "repository" : "repositories", repoSel || ""],
-      [ppl.reduce((a, p) => a + p.contributions, 0).toLocaleString(), "contributions", "as defined below"],
-      [ppl.length, "contributors", nv + " NVIDIA"],
-      [named + una, "external contributors", named + " with a company · " + una + " no company identified"],
-      [extCos, "external companies", pct(ppl.length - una) + " affiliated · " + pct(una) + " unaffiliated"],
-      [pct(named + una), "external share", "of all contributors"],
+      [K.repositories, repoSel || d.repos.length === 1 ? "repository" : "repositories", repoSel || ""],
+      [K.contributions.toLocaleString(), "contributions", "as defined below"],
+      [K.contributors, "contributors", K.nvidia + " NVIDIA"],
+      [K.external_contributors, "external contributors", K.with_company + " with a company · " + K.no_company + " no company identified"],
+      [K.external_companies, "external companies", K.affiliated_pct + "% affiliated · " + K.unaffiliated_pct + "% unaffiliated"],
+      [K.external_share_pct + "%", "external share", "of all contributors"],
     ].map(([v, l, sub]) => `<div class="card kpi"><b>${v}</b><em>${l}</em>${sub ? `<span>${sub}</span>` : ""}</div>`).join("");
 
     // repositories

@@ -3,3 +3,5 @@ __pycache__/
 .env
 site/data.json
 site/repos.yml
+site/pulse.json
+site/pulse.svg

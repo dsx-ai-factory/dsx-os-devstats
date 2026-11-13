@@ -31,12 +31,11 @@ page's "Dashboards" section was empty in what we fetched, so there may be more b
 
 ## Phase 1: Live and trustworthy
 
-- Done: Pages published, nightly schedule, failure alerts (email and Slack), rate-limit handling
+- Done: Pages published, nightly schedule, failure alerts (email and Slack), rate-limit handling, `pulse.json` and `pulse.svg`
 - Enable the remaining DSX OS repos in `config/repos.yml` and time a full run
 - Map the remaining unmapped email domains and unidentified contributors; normalise profile company names (`company_aliases`)
 - Self-declared `developers_affiliations`-style file and a first-PR bot (the agreed step 2)
 - Done: incremental collection (see [architecture](architecture.md#incremental-collection-and-the-cache-rules)), so refreshes stay fast and inside rate limits
-- Publish a stable `pulse.json` summary next to `data.json` for slides and websites to consume
 
 ## Phase 2: Trends and growth signals (Dynamo parity)
 

@@ -358,3 +358,28 @@ class UnknownRepoTest(unittest.TestCase):
             with self.assertRaises(SystemExit) as cm:
                 collect.main(["--out", d, "--repos", "not-a-real-repo"])
             self.assertIn("not-a-real-repo", str(cm.exception))
+
+
+class PulseTest(unittest.TestCase):
+    """tools/pulse.js uses the dashboard's calculation (site/stats.js); check it against the Python aggregator's totals."""
+
+    def test_pulse_numbers_match_the_aggregator(self):
+        import json
+        import shutil
+        import subprocess
+        import tempfile
+        if not shutil.which("node"):
+            self.skipTest("node is not installed")
+        out = aggregate.aggregate(ROOT / "tests" / "fixtures" / "raw", aggregate.load_cfg(ROOT / "config" / "affiliations.yml"))
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / "data.json").write_text(json.dumps(out))
+            subprocess.run(["node", str(ROOT / "tools" / "pulse.js"), str(Path(d) / "data.json"), d], check=True, capture_output=True)
+            pulse = json.loads((Path(d) / "pulse.json").read_text())
+            svg = (Path(d) / "pulse.svg").read_text()
+        k, t = pulse["windows"]["all"], out["totals"]
+        self.assertEqual(k["contributors"], t["contributors"])
+        self.assertEqual(k["with_company"], t["external_contributors"])  # the aggregator counts only people with a company as external
+        self.assertEqual(k["external_companies"], t["external_companies"])
+        self.assertEqual(k["external_contributors"], k["with_company"] + k["no_company"])
+        self.assertEqual(set(pulse["windows"]), {"all", "last_7_days", "last_30_days"})
+        self.assertTrue(svg.startswith("<svg") and "DSX OS DevStats" in svg)

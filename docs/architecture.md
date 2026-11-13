@@ -1,6 +1,7 @@
 # Architecture
 
-Three steps, each reading the output of the one before. `python3 devstats.py` runs all of them.
+Three steps, each reading the output of the one before. `python3 devstats.py` runs all of them. A small fourth step, Pulse,
+summarises the result.
 
 ```mermaid
 flowchart LR
@@ -11,17 +12,30 @@ flowchart LR
     AF["config/affiliations.yml<br/>config/metrics.yml<br/>who works where, what counts"] --> A
     A --> D[("site/data.json")]
     D --> S["3. Dashboard<br/>site/index.html"]
+    ST["site/stats.js<br/>the calculation"] --> S
+    ST --> PU["4. Pulse<br/>tools/pulse.js"]
+    D --> PU
+    PU --> PJ[("pulse.json<br/>pulse.svg")]
     S --> P["GitHub Pages<br/>(Actions, daily)"]
+    PJ --> P
 ```
 
 | Step | Reads | Writes | Notes |
 |---|---|---|---|
 | Collect | `config/repos.yml`, GitHub API, `GITHUB_TOKEN` | `data/raw/` (git-ignored) | Slow and rate-limited. Comment text is never stored |
 | Aggregate | `data/raw/`, `config/affiliations.yml`, `config/metrics.yml` | `site/data.json` | Takes seconds, so affiliation or metric changes re-run offline without re-fetching |
-| Dashboard | `site/data.json` | nothing | Static page, no server logic. Recomputes every number in the browser for the selected date window |
+| Dashboard | `site/data.json`, `site/stats.js` | nothing | Static page, no server logic. Recomputes every number in the browser for the selected date window |
+| Pulse | `site/data.json`, `site/stats.js` | `site/pulse.json`, `site/pulse.svg` | Headline numbers for slides and other sites. Runs under Node |
 
 Python 3.11+ with one dependency, PyYAML, for the config files. `data.json` carries daily activity rows (person, repo, day,
 counts per type), which is what lets the page recompute for any date window.
+
+## Pulse
+
+`site/stats.js` holds the dashboard's calculation (per-window totals, companies, headline numbers). The page and
+`tools/pulse.js` both use it, so `pulse.json` always agrees with the dashboard. `pulse.json` has `windows` (`all`,
+`last_7_days`, `last_30_days`, each with the six headline numbers), `top_external_companies`, `generated` and `since`.
+`pulse.svg` is a card with the all-time numbers. Both are published next to the dashboard.
 
 ## Which repos are tracked
 
