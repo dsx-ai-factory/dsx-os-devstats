@@ -97,6 +97,7 @@ bots:
 - renovate
 - github-actions
 - copilot
+- devops-runai
 # Not people, but with ordinary-looking names (CI accounts); left out of every number like bots
 service_accounts:
 - circleci-runai
