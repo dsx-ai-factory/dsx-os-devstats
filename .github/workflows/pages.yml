@@ -67,3 +67,16 @@ jobs:
           path: public
       - id: deploy
         uses: actions/deploy-pages@v4
+  # Optional secret SLACK_WEBHOOK_URL: posts a message when the run fails. Without it this job does nothing.
+  notify:
+    needs: [gate, publish]
+    if: failure()
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          [ -n "$SLACK_WEBHOOK_URL" ] || { echo "SLACK_WEBHOOK_URL not set: no message sent"; exit 0; }
+          curl -fsS -X POST -H 'Content-Type: application/json' \
+            -d "{\"text\":\"DSX OS DevStats refresh failed: $RUN_URL\"}" "$SLACK_WEBHOOK_URL"
