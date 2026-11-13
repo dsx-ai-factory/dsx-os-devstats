@@ -25,12 +25,12 @@ repos:
 
   # Health & Resilience
   # - NVIDIA/cluster-readiness-engine
-  # - NVIDIA/NVSentinel
+  - NVIDIA/NVSentinel
   # - dsx-ai-factory/health-validation
   # - dsx-ai-factory/attribution
 
   # Accelerated Kubernetes
-  # - NVIDIA/gpu-operator
+  - NVIDIA/gpu-operator
   # - NVIDIA/k8s-device-plugin
   # - NVIDIA/nvidia-container-toolkit
   # - NVIDIA/gpu-driver-container
