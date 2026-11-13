@@ -2,7 +2,7 @@
 # Grouped by layer as in oss-scorecard config/batch/dsx-os-all.yml.
 repos:
 
-  # Tracked now (community, nvkr and nvke are not in dsx-os-all.yml)
+  # Anchor repos, on by default (community, nvkr and nvke are not in dsx-os-all.yml)
   - dsx-ai-factory/community
   - dsx-ai-factory/nvkr
   # - dsx-ai-factory/nvke
