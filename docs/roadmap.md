@@ -41,7 +41,7 @@ page's "Dashboards" section was empty in what we fetched, so there may be more b
 ## Phase 2: Trends and growth signals (Dynamo parity)
 
 - Done: date window with presets and start/end dates, applied to the whole dashboard and kept in the URL
-- A draggable sliding window and a trend graph of PRs, issues and comments (issue #1)
+- A draggable sliding window and a trend graph of PRs, issues and comments
 - **First-time contributors**: first activity per person, so new contributors per week/month, and new *external*
   contributors. Needs no extra API calls. Caveat: "first seen" is limited by the collection start date
 - Weekly PRs vs external PRs, and the external share over time
@@ -69,8 +69,8 @@ page's "Dashboards" section was empty in what we fetched, so there may be more b
 
 ## Risks
 
-- **Attribution accuracy** limits every company number: coverage is about 72% on the two repos tested. The
+- **Attribution accuracy** limits every company number: coverage is 87% on the 3 repos enabled. The
   affiliations file and bot are the durable fix
-- **Rate limits**: comment feeds are the heaviest part of collection and a full run has not been timed
+- **Run time**: a full run over all repos has not been timed (3 repos take about 12 minutes cold)
 - **Metric skew**: raw comment counts reward heavy reviewers (see [metrics](metrics.md))
-- **Public comment text** is not stored today; the Activity panel needs a decision on that (issue #1)
+- **Public comment text** is not stored today; a future Activity panel needs a decision on that
