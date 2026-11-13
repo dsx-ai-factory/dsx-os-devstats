@@ -5,17 +5,17 @@ repos:
   # Tracked now (community, nvkr and nvke are not in dsx-os-all.yml)
   - dsx-ai-factory/community
   - dsx-ai-factory/nvkr
-  - dsx-ai-factory/nvke
+  # - dsx-ai-factory/nvke
   # - dsx-ai-factory/nvke-telemetry-pipeline
   - NVIDIA/aicr
 
   # Model Serving
   # - ai-dynamo/grove
-  - dsx-ai-factory/model-streamer
+  # - dsx-ai-factory/model-streamer
   # Workload & GPU Orchestration
-  - dsx-ai-factory/run-ai
+  # - dsx-ai-factory/run-ai
   # - kai-scheduler/KAI-Scheduler
-  - dsx-ai-factory/nvcf
+  # - dsx-ai-factory/nvcf
   # - dsx-ai-factory/workload-map
   # Security & Confidential Computing
   # - NVIDIA/nvtrust
@@ -24,11 +24,11 @@ repos:
   # - dsx-ai-factory/fleet-intelligence-agent
   # Health & Resilience
   # - NVIDIA/cluster-readiness-engine
-  - NVIDIA/NVSentinel
-  - dsx-ai-factory/health-validation
-  - dsx-ai-factory/attribution
+  # - NVIDIA/NVSentinel
+  # - dsx-ai-factory/health-validation
+  # - dsx-ai-factory/attribution
   # Accelerated Kubernetes
-  - NVIDIA/gpu-operator
+  # - NVIDIA/gpu-operator
   # - NVIDIA/k8s-device-plugin
   # - NVIDIA/nvidia-container-toolkit
   # - NVIDIA/gpu-driver-container
@@ -44,13 +44,13 @@ repos:
   # - NVIDIA/kubevirt-gpu-device-plugin
   # - NVIDIA/sandbox-device-plugin
   # - Mellanox/network-operator
-  - dsx-ai-factory/topograph
+  # - dsx-ai-factory/topograph
   # - NVIDIA/nodewright
   # - NVIDIA/nodewright-packages
 
   # Infrastructure Operations
-  - dsx-ai-factory/infra-controller
-  - dsx-ai-factory/cluster-api-provider-nico
+  # - dsx-ai-factory/infra-controller
+  # - dsx-ai-factory/cluster-api-provider-nico
   # - NVIDIA/doca-platform
   # - dsx-ai-factory/nv-rms
   # - dsx-ai-factory/nv-rms-client
@@ -72,5 +72,5 @@ repos:
 
   # Other public repos in the dsx-ai-factory org
   # - dsx-ai-factory/fleet-intelligence-oob-collector
-  - dsx-ai-factory/NVIDIA-Recovery
+  # - dsx-ai-factory/NVIDIA-Recovery
   # - dsx-ai-factory/ovn-kubernetes
