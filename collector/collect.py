@@ -12,6 +12,7 @@ import sys
 import time
 import urllib.error
 import urllib.request
+from collections import Counter
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -123,18 +124,40 @@ def collect_repo(full_name, token, since, wm, old, max_pages=None):
             "comments": merge(base["comments"], comments, lambda c: c["url"] or c["id"])}  # ids of issue and review comments can collide
 
 
+MAX_WAIT = 3900      # seconds a single rate-limit wait may last; the primary limit resets within an hour
+MAX_WAITS = 12       # rate-limit waits allowed in one request before giving up
+
+
+def wait_seconds(headers, now=None):
+    """Seconds to wait before retrying a 403/429, or None if the response is not a rate limit."""
+    retry = headers.get("Retry-After")  # secondary (abuse) limits
+    if retry and retry.isdigit():
+        return int(retry) + 1
+    if headers.get("X-RateLimit-Remaining") == "0":
+        reset = headers.get("X-RateLimit-Reset")
+        return max(0, int(reset) - int(now or time.time())) + 5 if reset and reset.isdigit() else 60
+    return None
+
+
 def get(url, token, retries=4):
     headers = {"Accept": "application/vnd.github+json", "User-Agent": "dsx-os-devstats"}
     if token:
         headers["Authorization"] = f"Bearer {token}"
-    for attempt in range(retries):
+    attempt = waits = 0
+    while True:
         last = attempt == retries - 1
         try:
             with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=60) as r:
                 return json.load(r), r.headers.get("Link", "")
         except urllib.error.HTTPError as e:
-            if e.code in (403, 429) and e.headers.get("X-RateLimit-Remaining") == "0":
-                raise RateLimited(f"rate limit hit; resets at {e.headers.get('X-RateLimit-Reset')}")
+            wait = wait_seconds(e.headers) if e.code in (403, 429) else None
+            if wait is not None:
+                waits += 1
+                if wait > MAX_WAIT or waits > MAX_WAITS:
+                    raise RateLimited(f"rate limit hit; resets in {wait}s")
+                print(f"  rate limit hit: waiting {wait}s", file=sys.stderr)
+                time.sleep(wait)
+                continue  # waiting does not use up a retry
             if e.code == 409:  # empty repository
                 return [], ""
             if e.code < 500 or last:
@@ -144,6 +167,7 @@ def get(url, token, retries=4):
                 raise
             print(f"  retrying after {type(e).__name__}: {url}", file=sys.stderr)
         time.sleep(2 ** attempt)
+        attempt += 1
 
 
 def paginate(path, token, params="", max_pages=None, stop=None):
@@ -209,6 +233,26 @@ def fetch_user(login, token):
             "orgs": sorted(o["login"] for o in orgs), "event_emails": sorted(emails)}
 
 
+def profiles_to_fetch(users, counts, now, limit):
+    """Logins whose profile is missing or older than PROFILE_DAYS, most active first and missing before stale, at most
+    `limit` of them; also the number left for a later run. Entries from older runs are stamped, not refetched."""
+    missing, stale = [], []
+    for login in counts:
+        u = users.get(login)
+        if login.endswith("[bot]"):
+            continue
+        if u and "orgs" in u:  # entries from older runs lack orgs/event_emails and are refetched
+            u.setdefault("fetched_at", now.strftime(ISO))  # stamp old entries rather than refetching them all at once
+            if now - parse_ts(u["fetched_at"]) < timedelta(days=PROFILE_DAYS):
+                continue
+            stale.append(login)
+        else:
+            missing.append(login)
+    by_activity = lambda l: (-counts[l], l)  # noqa: E731
+    todo = sorted(missing, key=by_activity) + sorted(stale, key=by_activity)
+    return todo[:limit], max(0, len(todo) - limit)
+
+
 def slim_pr(p):
     return {
         "number": p["number"],
@@ -260,6 +304,8 @@ def main(argv=None):
     ap.add_argument("--force", action="store_true", help="refetch everything, ignoring recent data and per-repo watermarks")
     ap.add_argument("--full-every-days", type=float, default=7, help="refetch a repo in full this often (default 7); in between only changes are fetched")
     ap.add_argument("--max-age-hours", type=float, default=24, help="reuse data/raw if it is younger than this (default 24)")
+    ap.add_argument("--max-profiles", type=int, default=300, help="look up at most this many contributor profiles per run, most active first (default 300; the rest wait for the next run)")
+    ap.add_argument("--max-wait-minutes", type=float, default=65, help="wait this long at most for a rate limit to reset before stopping (default 65)")
     args = ap.parse_args(argv)
 
     load_dotenv()
@@ -271,7 +317,13 @@ def main(argv=None):
     out.mkdir(parents=True, exist_ok=True)
     since = args.since
 
-    names = [full for full in load_repos() if not args.repos or full.split("/")[1] in args.repos]
+    all_names = load_repos()
+    names = [full for full in all_names if not args.repos or full.split("/")[1] in args.repos]
+    unknown = sorted(set(args.repos or []) - {full.split("/")[1] for full in all_names})
+    if unknown:
+        raise SystemExit(f"error: not in config/repos.yml: {', '.join(unknown)}")
+    global MAX_WAIT
+    MAX_WAIT = int(args.max_wait_minutes * 60)
     cached = None if args.force else fresh_cache(out, names, since, args.max_age_hours)
     if cached:
         print(f"using data collected at {cached} (under {args.max_age_hours:g}h old, same repos); use --force to refetch")
@@ -291,7 +343,7 @@ def main(argv=None):
         meta = {"since": since, "collected_at": started, "repos": names, "repo_state": state,
                 "max_pages": args.max_pages, "skip_users": args.skip_users, "complete": False}
         (out / "meta.json").write_text(json.dumps(meta))  # marked complete only after everything below succeeded
-        logins = set()
+        counts = Counter()
         for r in repos:
             name = r["name"]
             repo_started = time.strftime(ISO, time.gmtime())
@@ -311,25 +363,21 @@ def main(argv=None):
                 state[name] = {"since": since, "collected_at": repo_started,
                                "full_at": state[name]["full_at"] if wm else repo_started}
             (out / "meta.json").write_text(json.dumps(meta))  # a run that stops part-way keeps the repos it finished
-            logins |= {x["login"] for x in sum(data.values(), []) if x["login"]}
+            counts.update(x["login"] for x in sum(data.values(), []) if x["login"])
         if not args.skip_users:
             users_file = out / "users.json"
             users = json.loads(users_file.read_text()) if users_file.exists() else {}
             now = datetime.now(timezone.utc)
-            for login in sorted(logins):
-                u = users.get(login)
-                if login.endswith("[bot]"):
-                    continue
-                if u and "orgs" in u:  # entries from older runs lack orgs/event_emails and are refetched
-                    u.setdefault("fetched_at", now.strftime(ISO))  # stamp old entries rather than refetching them all at once
-                    if now - parse_ts(u["fetched_at"]) < timedelta(days=PROFILE_DAYS):
-                        continue
+            todo, deferred = profiles_to_fetch(users, counts, now, args.max_profiles)
+            if deferred:
+                print(f"looking up {len(todo)} profiles; {deferred} more wait for the next run (--max-profiles {args.max_profiles})", file=sys.stderr)
+            for login in todo:
                 users[login] = {**fetch_user(login, token), "fetched_at": now.strftime(ISO)}
                 users_file.write_text(json.dumps(users, indent=1))
             users_file.write_text(json.dumps(users, indent=1))
         (out / "meta.json").write_text(json.dumps({**meta, "complete": True}))
     except RateLimited as e:
-        print(f"error: {e}. Re-run later (cached users are kept) or set GITHUB_TOKEN.", file=sys.stderr)
+        print(f"error: {e}. Re-run later (finished repos and cached users are kept) or set GITHUB_TOKEN.", file=sys.stderr)
         return 1
     return 0
 

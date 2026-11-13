@@ -50,8 +50,14 @@ Collecting is the slow, rate-limited step, so it avoids refetching what it alrea
    data by their ids. A repo that is new to the list, or was collected with a different `--since`, is fetched in full.
 3. **Weekly full refresh:** every 7 days a repo is fetched in full anyway, which also drops anything deleted on GitHub.
 4. **`--force`** fetches everything in full and ignores the rules above.
-5. **Profiles:** each contributor's GitHub profile is cached for 30 days.
+5. **Profiles:** each contributor's GitHub profile is cached for 30 days. At most `--max-profiles` (default 300) are
+   looked up per run, the most active contributors first and missing ones before stale ones; the rest wait for the next
+   run, so a first run over many repos does not spend its whole API budget on profiles.
+6. **Rate limit:** when GitHub says the limit is used up, the collector waits for it to reset (up to
+   `--max-wait-minutes`, default 65) and carries on, instead of failing. Past that it stops with an error and keeps
+   what it finished.
 
 State is kept per repo in `meta.json` (`repo_state`), so a run that stops part-way (for example at the rate limit) keeps
 the repos it finished and carries on from there next time. In CI, `data/raw` is kept between runs with the Actions cache,
-so the nightly run is incremental too. A first or evicted run is a full fetch.
+so the nightly run is incremental too. The cache is saved even when collecting fails part-way, so the next run does not
+start over. A first or evicted run is a full fetch.

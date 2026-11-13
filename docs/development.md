@@ -32,6 +32,8 @@ CI runs the two steps separately (`--collect-only`, then `--no-collect --no-serv
 runs. The individual steps still work on their own: `collector/collect.py`, `collector/aggregate.py`, and serving `site/`.
 
 The token is only needed for rate limits: the repos are public. Each contributor costs three extra API calls for profile, org
-and event lookups; results are cached in `data/raw/users.json`, and `--skip-users` skips them.
+and event lookups; results are cached in `data/raw/users.json`, and `--skip-users` skips them. `--max-profiles N` limits
+how many are looked up per run (default 300), and `--max-wait-minutes N` how long to wait for a rate limit to reset
+(default 65). `--repos` takes repo names from `config/repos.yml`; an unknown name is an error.
 
 Tests live in `tests/` and run against the fixtures in `tests/fixtures/raw/`.

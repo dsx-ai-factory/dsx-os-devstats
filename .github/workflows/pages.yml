@@ -48,16 +48,23 @@ jobs:
       - run: pip install -r requirements.txt
       - run: python -m unittest discover -s tests
       # Keep the collected data between runs so each night only fetches what changed (see docs/architecture.md).
-      - uses: actions/cache@v4
+      - uses: actions/cache/restore@v4
         with:
           path: data/raw
           key: raw-${{ github.run_id }}
           restore-keys: raw-
       - name: Collect
+        id: collect
         env:
           GITHUB_TOKEN: ${{ secrets.DEVSTATS_GITHUB_TOKEN || github.token }}
           DEVSTATS_ARGS: ${{ inputs.args }}
         run: python devstats.py --collect-only $DEVSTATS_ARGS
+      # Save even when Collect stops part-way, so the repos it finished are not fetched again next time.
+      - uses: actions/cache/save@v4
+        if: always() && steps.collect.conclusion != 'skipped'
+        with:
+          path: data/raw
+          key: raw-${{ github.run_id }}
       - name: Aggregate
         run: python devstats.py --no-collect --no-serve
       - run: mkdir -p public && cp site/index.html site/data.json site/repos.yml public/

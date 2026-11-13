@@ -286,3 +286,75 @@ class IncrementalTest(unittest.TestCase):
         self.assertEqual(sorted((p["number"], p["state"]) for p in out["prs"]), [(1, "closed"), (2, "open")])  # #1 refreshed, #2 added, #9 never read
         self.assertEqual([c["target"] for c in out["comments"]], ["pr"])
         self.assertTrue(all("since=2026-11-12T06:00:00Z" in params for kind, params in calls if kind in ("commits", "issues", "comments")))
+
+
+class RateLimitTest(unittest.TestCase):
+    def test_wait_seconds(self):
+        self.assertEqual(collect.wait_seconds({"X-RateLimit-Remaining": "0", "X-RateLimit-Reset": "1100"}, now=1000), 105)
+        self.assertEqual(collect.wait_seconds({"Retry-After": "30"}), 31)               # secondary limit
+        self.assertIsNone(collect.wait_seconds({"X-RateLimit-Remaining": "42"}))        # a plain 403 is not a rate limit
+
+    def _http_error(self, code, headers):
+        import urllib.error
+        from email.message import Message
+        m = Message()
+        for k, v in headers.items():
+            m[k] = v
+        return urllib.error.HTTPError("u", code, "x", m, None)
+
+    def _run(self, responses, max_wait=3900):
+        import io
+        import json
+        import urllib.request
+        waited = []
+        it = iter(responses)
+
+        def fake_urlopen(req, timeout=None):
+            r = next(it)
+            if isinstance(r, Exception):
+                raise r
+            return _Resp(json.dumps(r))
+
+        class _Resp(io.StringIO):
+            headers = {}
+            def __enter__(self): return self
+            def __exit__(self, *a): return False
+
+        real = (urllib.request.urlopen, collect.time.sleep, collect.MAX_WAIT)
+        urllib.request.urlopen, collect.time.sleep, collect.MAX_WAIT = fake_urlopen, waited.append, max_wait
+        try:
+            return collect.get("https://api.github.com/x", None), waited
+        finally:
+            urllib.request.urlopen, collect.time.sleep, collect.MAX_WAIT = real
+
+    def test_waits_out_a_rate_limit_then_succeeds(self):
+        limited = self._http_error(403, {"X-RateLimit-Remaining": "0", "X-RateLimit-Reset": "1"})
+        (data, _), waited = self._run([limited, [{"ok": 1}]])
+        self.assertEqual(data, [{"ok": 1}])
+        self.assertEqual(len(waited), 1)
+
+    def test_gives_up_when_the_reset_is_too_far_away(self):
+        limited = self._http_error(403, {"X-RateLimit-Remaining": "0", "X-RateLimit-Reset": "9999999999"})
+        with self.assertRaises(collect.RateLimited):
+            self._run([limited], max_wait=60)
+
+
+class ProfileCapTest(unittest.TestCase):
+    def test_most_active_missing_first_and_capped(self):
+        from datetime import datetime, timezone
+        now = datetime(2026, 11, 12, tzinfo=timezone.utc)
+        users = {"old": {"orgs": [], "fetched_at": "2026-01-01T00:00:00Z"},      # stale
+                 "fresh": {"orgs": [], "fetched_at": "2026-11-10T00:00:00Z"}}    # recent: skipped
+        counts = {"small": 1, "big": 50, "old": 99, "fresh": 99, "ci[bot]": 99}
+        todo, deferred = collect.profiles_to_fetch(users, counts, now, 2)
+        self.assertEqual(todo, ["big", "small"])      # missing before stale, busiest first; bots and fresh profiles skipped
+        self.assertEqual(deferred, 1)                 # "old" waits for the next run
+
+
+class UnknownRepoTest(unittest.TestCase):
+    def test_unknown_repo_name_is_an_error_not_an_empty_run(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            with self.assertRaises(SystemExit) as cm:
+                collect.main(["--out", d, "--repos", "not-a-real-repo"])
+            self.assertIn("not-a-real-repo", str(cm.exception))
