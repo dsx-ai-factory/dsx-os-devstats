@@ -245,7 +245,7 @@ fetch("data.json").then(r => r.json()).then(d => {
       [K.repositories, repoSel || d.repos.length === 1 ? "repository" : "repositories", repoSel || ""],
       [n0(K.contributions.total), "contributions", "as defined below"],
       [n0(C.total), "contributors", n0(C.nvidia) + " NVIDIA · " + n0(C.external) + " external · " + n0(C.unaffiliated) + " unaffiliated"],
-      [K.external_companies, "external companies", "people with no company identified are not included"],
+      [K.external_companies, "external companies", "employing the " + n0(C.external) + " external contributors; unaffiliated people are not included"],
     ].map(([v, l, sub]) => `<div class="card kpi"><b>${v}</b><em>${l}</em>${sub ? `<span>${sub}</span>` : ""}</div>`).join("");
 
     // external share, three ways, and the contributor tiers: each bar splits NVIDIA / external (company identified) / unaffiliated
