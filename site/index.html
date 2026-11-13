@@ -23,6 +23,7 @@
   .legend i { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:5px; }
   .nv { background:var(--nv); } .ext { background:var(--ext); } .una { background:var(--una); }
   table { width:100%; border-collapse:collapse; font-size:13px; } th,td { padding:6px 8px; border-bottom:1px solid var(--line); text-align:left; vertical-align:middle; }
+  .scroll { max-height:360px; overflow:auto; } #pscroll { max-height:380px; } .scroll th { position:sticky; top:0; background:var(--card); z-index:1; }
   th { color:var(--muted); font-weight:600; cursor:pointer; user-select:none; white-space:nowrap; } td.n,th.n { text-align:right; font-variant-numeric:tabular-nums; }
   tr.co { cursor:pointer; } tr.co:hover { background:var(--hover); } tr.sub-row td { background:var(--hover); padding-left:28px; }
   .caret { display:inline-block; width:14px; color:var(--muted); } .barcell { width:30%; } .bar { height:12px; border-radius:3px; min-width:2px; } .dot { display:inline-block; width:10px; height:10px; border-radius:2px; } .ctl { display:inline-block; min-width:44px; font-size:12px; color:var(--muted); font-weight:600; text-transform:uppercase; }
@@ -82,7 +83,7 @@
     <p class="lede" id="coLede"></p>
     <div class="legend"><span><i style="background:var(--t-commit)"></i>Direct commits</span><span><i style="background:var(--t-pr)"></i>PRs</span><span><i style="background:var(--t-issue)"></i>Issues</span><span><i style="background:var(--t-comment)"></i>Comments</span><span style="margin-left:16px"><i class="nv"></i>NVIDIA</span><span><i class="ext"></i>External company</span><span><i class="una"></i>Unaffiliated (no company identified)</span></div>
     <p class="sub" id="cocount"></p>
-    <table id="companies"></table></details></div>
+    <div class="scroll"><table id="companies"></table></div></details></div>
 
   <div class="card"><h2>Who contributes most, by month</h2>
     <p class="lede">Contributions per company per month. Darker means more.</p>
@@ -95,7 +96,7 @@
     <div class="legend"><span><i style="background:var(--t-pr)"></i>PRs</span><span><i style="background:var(--t-issue)"></i>Issues</span><span><i style="background:var(--t-prc)"></i>PR comments</span><span><i style="background:var(--t-ic)"></i>Issue comments</span></div>
     <div class="controls"><input type="search" id="q" placeholder="Filter by name, login, company"><label><input type="checkbox" id="extonly"> External only</label></div>
     <p class="sub" id="pplnote"></p>
-    <table id="people"></table></details></div>
+    <div class="scroll" id="pscroll"><table id="people"></table></div></details></div>
 
   <div class="card" id="excluded" hidden><details><summary id="exsum">Excluded accounts</summary>
     <p class="lede">Accounts that are not people, left out of every number on this page. These are all-time totals and do not follow the selected dates. A <b>bot</b> is an app such as dependabot, a <b>service account</b> is a CI account with an ordinary name, and a <b>deleted account</b> is GitHub's placeholder (<code>ghost</code>): real people did that work, but we cannot tell who.</p>
@@ -238,11 +239,9 @@ fetch("data.json").then(r => r.json()).then(d => {
     el.innerHTML = svg + "</svg>";
   };
   const q = document.getElementById("q"), ex = document.getElementById("extonly"), heatnv = document.getElementById("heatnv"), conv = document.getElementById("conv"), coq = document.getElementById("coq");
-  const TOP = 10;  // rows shown before "show all"
-  let pplLimit = TOP, coLimit = TOP;
-  q.oninput = ex.onchange = () => { pplLimit = TOP; render(); };
+  q.oninput = ex.onchange = () => render();
   heatnv.onchange = () => render();
-  conv.onchange = coq.oninput = () => { coLimit = TOP; render(); };
+  conv.onchange = coq.oninput = () => render();
 
   const render = () => {
     const R = compute(), days = win.hours ? 1 : daysBetween(win.from, win.to);
@@ -299,7 +298,7 @@ fetch("data.json").then(r => r.json()).then(d => {
     const showNv = incNv || !!cq;  // searching also looks at NVIDIA, so a search for an NVIDIA person finds them
     const ext = R.companies.filter(c => (showNv || !c.internal) && matches(c)).sort((a, b) => (a.company === UNKNOWN) - (b.company === UNKNOWN) || b.contributions - a.contributions);
     const maxExt = Math.max(1, ...ext.map(c => c.contributions)), cm = p => p.pr_comments + p.issue_comments;
-    const rows = ext.slice(0, coLimit).map((c, ci) => {
+    const rows = ext.map((c, ci) => {
       const kids = open.has(c.company) ? ppl.filter(p => p.company === c.company).sort((a, b) => b.contributions - a.contributions).map(p => `<tr class="sub-row"><td></td><td>
         ${p.login ? `<a href="https://github.com/${esc(p.login)}">${esc(p.name || p.login)}</a> <span class="sub">@${esc(p.login)}</span>` : esc(p.name)}</td><td></td>
         <td class="barcell"><span class="sub">${p.contributions} · ${p.commits} commits, ${p.prs} PRs, ${p.issues} issues, ${cm(p)} comments · ${esc(BASIS[p.source] || p.source)}</span></td></tr>`).join("") : "";
@@ -307,10 +306,7 @@ fetch("data.json").then(r => r.json()).then(d => {
         <td class="n">${c.people}</td><td class="barcell"><div style="display:flex;align-items:center;gap:8px"><div class="stack" style="width:${100 * c.contributions / maxExt}%">${[...(counted.has("commit") ? [["Direct commits", c.commits, "commit"]] : []), ["PRs", c.prs, "pr"], ["Issues", c.issues, "issue"], ["Comments", cm(c), "comment"]].map(([n, v, t]) => v ? `<i title="${n}: ${v}" style="flex:${v};background:var(--t-${t})"></i>` : "").join("")}</div><b>${c.contributions}</b></div></td></tr>${kids}`;
     }).join("");
     const cc = document.getElementById("cocount");
-    cc.innerHTML = `Showing ${Math.min(coLimit, ext.length).toLocaleString()} of ${ext.length.toLocaleString()} companies` + (cq ? ` (matching, out of ${R.companies.filter(c => showNv || !c.internal).length.toLocaleString()})` : "") + (cq && !incNv ? " (NVIDIA included while searching)" : "")
-      + (ext.length > TOP ? ` · <a href="#" id="comore">${ext.length > coLimit ? "show all" : "show top " + TOP}</a>` : "");
-    const cmore = document.getElementById("comore");
-    if (cmore) cmore.onclick = e => { e.preventDefault(); coLimit = ext.length > coLimit ? Infinity : TOP; render(); };
+    cc.innerHTML = `${ext.length.toLocaleString()} ${ext.length === 1 ? "company" : "companies"}` + (cq ? ` (matching, out of ${R.companies.filter(c => showNv || !c.internal).length.toLocaleString()})` : "") + (cq && !incNv ? " (NVIDIA included while searching)" : "");
     document.getElementById("companies").innerHTML = `<thead><tr><th class="n">#</th><th>Company</th><th class="n">Contributors</th><th>Contributions</th></tr></thead><tbody>${rows || '<tr><td colspan="4" class="sub">' + (cq ? "No company or person matches." : "No contributors in this window.") + '</td></tr>'}</tbody>`;
     document.querySelectorAll("#companies tr.co").forEach(tr => tr.onclick = () => { const c = tr.dataset.co; open.has(c) ? open.delete(c) : open.add(c); render(); });
 
@@ -347,12 +343,9 @@ fetch("data.json").then(r => r.json()).then(d => {
       { k: "toprepo", h: "<span title='The repository where this person contributes most in this window'>Top repo</span>", f: c => esc(c.toprepo) + (c.nrepos > 1 ? ` <span class="sub">+${c.nrepos - 1} more</span>` : "") },
       { k: "last", h: "Last active", f: c => `<span style="white-space:nowrap">${esc(tsText(c.last))}</span>` },
       { k: "source", h: "Basis", f: c => `<span class="sub">${esc(BASIS[c.source] || c.source)}</span>` },
-    ], () => pf, "contributions", pplLimit);
+    ], () => pf, "contributions");
     const pn = document.getElementById("pplnote");
-    pn.innerHTML = `Showing ${Math.min(pplLimit, shownPeople).toLocaleString()} of ${shownPeople.toLocaleString()} contributors` + (ppl.length !== shownPeople ? ` (filtered from ${ppl.length.toLocaleString()})` : "") +
-      (shownPeople > TOP ? ` · <a href="#" id="pplall">${shownPeople > pplLimit ? "show all" : "show top " + TOP}</a>` : "");
-    const all = document.getElementById("pplall");
-    if (all) all.onclick = e => { e.preventDefault(); pplLimit = shownPeople > pplLimit ? Infinity : TOP; render(); };
+    pn.innerHTML = `${shownPeople.toLocaleString()} ${shownPeople === 1 ? "contributor" : "contributors"}` + (ppl.length !== shownPeople ? ` (filtered from ${ppl.length.toLocaleString()})` : "");
   };
 
   document.getElementById("defn").innerHTML = "A <b>contribution</b> is any one of: " + (d.counted || []).map(k => TYPE_NAMES[k] || k).join("; ") +
