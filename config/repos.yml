@@ -6,6 +6,7 @@ repos:
   - dsx-ai-factory/community
   - dsx-ai-factory/nvkr
   - dsx-ai-factory/nvke
+  # - dsx-ai-factory/nvke-telemetry-pipeline
   - NVIDIA/aicr
 
   # Model Serving
