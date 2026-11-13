@@ -8,7 +8,7 @@ const DevStats = require("../site/stats.js");
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
 function pulse(d) {
-  const { first, windows } = DevStats.days(d), rows = d.activity.rows, out = { generated: d.generated, as_of: d.activity.as_of || null, since: first, windows: {} };
+  const { first, windows } = DevStats.days(d), rows = d.activity.rows, out = { generated: d.generated, as_of: d.activity.as_of || null, since: first, repos: d.repos.map(r => r.name), windows: {} };
   let all;
   for (const [name, win] of Object.entries(windows)) {
     const R = DevStats.compute(d, rows, win, null);
@@ -20,23 +20,53 @@ function pulse(d) {
   return out;
 }
 
-function card(p) {
-  const k = p.windows.all;
-  const tiles = [
-    [k.repositories, "repositories", ""], [k.contributions.toLocaleString("en-US"), "contributions", ""], [k.contributors, "contributors", `${k.nvidia} NVIDIA`],
-    [k.external_contributors, "external contributors", `${k.with_company} with a company`], [k.external_companies, "external companies", `${k.affiliated_pct}% affiliated`],
-    [`${k.external_share_pct}%`, "external share", "of all contributors"],
+const W = 680, PAD = 24, BAR = W - 2 * PAD, MUTED = "#656d76";
+const COLOR = { nv: "#76b900", ext: "#2563eb", una: "#d97706", prs: "#7c3aed", issues: "#0d9488", pr_comments: "#0ea5e9", issue_comments: "#e11d48" };
+const n0 = v => v.toLocaleString("en-US"), pct = (v, total) => total ? Math.round(100 * v / total) : 0;
+
+// Repo names as up to two lines of text, ending in "+N more" when they do not all fit.
+function repoLines(names, perLine = Math.floor(BAR / 6.6)) {
+  const lines = [""];
+  for (let i = 0; i < names.length; i++) {
+    const cur = lines[lines.length - 1], add = (cur ? ", " : "") + names[i];
+    const limit = lines.length < 2 || i === names.length - 1 ? perLine : perLine - 12;  // leave room for ", +NN more"
+    if (cur.length + add.length <= limit) lines[lines.length - 1] += add;
+    else if (lines.length < 2) lines.push(names[i]);
+    else { lines[1] += `, +${names.length - i} more`; break; }
+  }
+  return lines;
+}
+
+// A headline number with its label, a stacked bar and a legend. `parts` are [label, value, colour].
+function row(y, big, label, parts, total, note = "") {
+  const live = parts.filter(([, v]) => v > 0);
+  let x = PAD, bar = "";
+  for (const [l, v, c] of live) { const w = BAR * v / total; bar += `<rect x="${x.toFixed(1)}" y="${y + 10}" width="${w.toFixed(1)}" height="14" fill="${c}"><title>${esc(l)}: ${n0(v)}</title></rect>`; x += w; }
+  const legend = parts.map(([l, v, c], i) => `<tspan${i ? ' dx="16"' : ""} fill="${c}">■</tspan> ${esc(l)} ${n0(v)} (${pct(v, total)}%)`).join("");
+  return `<text x="${PAD}" y="${y}"><tspan font-size="26" font-weight="700" fill="#1f2328">${esc(big)}</tspan><tspan dx="8" font-size="15" fill="#1f2328">${esc(label)}</tspan></text>
+<clipPath id="c${y}"><rect x="${PAD}" y="${y + 10}" width="${BAR}" height="14" rx="3"/></clipPath><g clip-path="url(#c${y})">${bar}</g>
+<text x="${PAD}" y="${y + 42}" font-size="11.5" fill="${MUTED}">${note ? esc(note) + " " : ""}${legend}</text>`;
+}
+
+const WINDOW_NAMES = { all: "All time", last_7_days: "Last 7 days", last_30_days: "Last 30 days" };
+const FILES = { all: "pulse.svg", last_30_days: "pulse-30d.svg", last_7_days: "pulse-7d.svg" };
+const span = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5) + 1;
+
+function card(p, window = "all") {
+  const k = p.windows[window], t = k.types, ext = k.external_contributors, lines = repoLines(p.repos);
+  const y1 = 98, off = lines.length < 2 ? -16 : 0, height = 420 + off, names = lines.map((l, i) => `<text x="${PAD}" y="${y1 + 20 + i * 16}" font-size="12" fill="${MUTED}">${esc(l)}</text>`).join("");
+  const rows = [
+    row(184 + off, n0(k.contributions), "contributions", [["PRs", t.prs, COLOR.prs], ["Issues", t.issues, COLOR.issues], ["PR comments", t.pr_comments, COLOR.pr_comments], ["Issue comments", t.issue_comments, COLOR.issue_comments]], k.contributions),
+    row(274 + off, n0(k.contributors), "contributors", [["NVIDIA", k.nvidia, COLOR.nv], ["External", ext, COLOR.ext]], k.contributors),
+    row(364 + off, n0(k.external_companies), "external companies", [["With a company", k.with_company, COLOR.ext], ["Unaffiliated", k.no_company, COLOR.una]], ext, `Of ${n0(ext)} external contributors:`),
   ];
-  const cell = ([v, l, sub], i) => {
-    const x = 24 + (i % 3) * 200, y = 96 + Math.floor(i / 3) * 78;
-    return `<text x="${x}" y="${y}" font-size="30" font-weight="700" fill="#1f2328">${esc(v)}</text><text x="${x}" y="${y + 20}" font-size="13" fill="#1f2328">${esc(l)}</text>` +
-      (sub ? `<text x="${x}" y="${y + 36}" font-size="11" fill="#656d76">${esc(sub)}</text>` : "");
-  };
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="624" height="270" viewBox="0 0 624 270" font-family="-apple-system,Segoe UI,Helvetica,Arial,sans-serif">
-<title>DSX OS DevStats</title><rect x=".5" y=".5" width="623" height="269" rx="8" fill="#fff" stroke="#d0d7de"/><rect x="1" y="1" width="622" height="6" rx="3" fill="#76b900"/>
-<text x="24" y="40" font-size="18" font-weight="700" fill="#1f2328">DSX OS DevStats</text>
-<text x="24" y="58" font-size="12" fill="#656d76">Contributions since ${esc(p.since)}, refreshed ${esc(p.generated.slice(0, 10))}</text>
-${tiles.map(cell).join("\n")}
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${height}" viewBox="0 0 ${W} ${height}" font-family="-apple-system,Segoe UI,Helvetica,Arial,sans-serif">
+<title>DSX OS DevStats</title><rect x=".5" y=".5" width="${W - 1}" height="${height - 1}" rx="8" fill="#fff" stroke="#d0d7de"/><rect x="1" y="1" width="${W - 2}" height="6" rx="3" fill="${COLOR.nv}"/>
+<text x="${PAD}" y="40" font-size="18" font-weight="700" fill="#1f2328">DSX OS DevStats</text>
+<text x="${PAD}" y="58" font-size="12" fill="${MUTED}">${esc(WINDOW_NAMES[window])}: ${esc(k.from)} to ${esc(k.to)} (${span(k.from, k.to)} days) · refreshed ${esc(p.generated.slice(0, 10))}</text>
+<text x="${PAD}" y="${y1}"><tspan font-size="26" font-weight="700" fill="#1f2328">${n0(k.repositories)}</tspan><tspan dx="8" font-size="15" fill="#1f2328">repositories</tspan></text>
+${names}
+${rows.join("\n")}
 </svg>
 `;
 }
@@ -45,8 +75,8 @@ if (require.main === module) {
   const [input = "site/data.json", dir = "site"] = process.argv.slice(2);
   const p = pulse(JSON.parse(fs.readFileSync(input, "utf8")));
   fs.writeFileSync(path.join(dir, "pulse.json"), JSON.stringify(p, null, 1) + "\n");
-  fs.writeFileSync(path.join(dir, "pulse.svg"), card(p));
+  for (const [window, file] of Object.entries(FILES)) fs.writeFileSync(path.join(dir, file), card(p, window));
   const k = p.windows.all;
-  console.log(`pulse: ${k.contributors} contributors (${k.external_contributors} external), ${k.external_companies} external companies -> ${dir}/pulse.json, pulse.svg`);
+  console.log(`pulse: ${k.contributors} contributors (${k.external_contributors} external), ${k.external_companies} external companies -> ${dir}/pulse.json and ${Object.values(FILES).join(", ")}`);
 }
-module.exports = { pulse, card };
+module.exports = { pulse, card, repoLines };

@@ -45,9 +45,11 @@ const DevStats = (() => {
     const ppl = R.people, kind = c => c.company === UNKNOWN ? "una" : internal.has(c.company) ? "nv" : "ext";
     const nv = ppl.filter(c => kind(c) === "nv").length, named = ppl.filter(c => kind(c) === "ext").length, una = ppl.filter(c => kind(c) === "una").length;
     const pct = n => ppl.length ? Math.round(100 * n / ppl.length) : 0;
+    const counted = new Set(d.counted || []), typeSum = (kind, f) => counted.has(kind) ? ppl.reduce((a, p) => a + p[f], 0) : 0;
     return {
       repositories: repoName ? 1 : d.repos.length,
       contributions: ppl.reduce((a, p) => a + p.contributions, 0),
+      types: { prs: typeSum("pr", "prs"), issues: typeSum("issue", "issues"), pr_comments: typeSum("pr_comment", "pr_comments"), issue_comments: typeSum("issue_comment", "issue_comments") },
       contributors: ppl.length, nvidia: nv,
       external_contributors: named + una, with_company: named, no_company: una,
       external_companies: R.companies.filter(c => !c.internal && c.company !== UNKNOWN).length,
