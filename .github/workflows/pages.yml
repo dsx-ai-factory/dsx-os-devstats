@@ -69,7 +69,7 @@ jobs:
         run: python devstats.py --no-collect --no-serve
       - name: Pulse
         run: node tools/pulse.js
-      - run: mkdir -p public && cp site/index.html site/stats.js site/data.json site/repos.yml site/pulse.json site/pulse*.svg public/
+      - run: mkdir -p public && cp site/index.html site/stats.js site/data.json site/repos.yml site/pulse.json site/pulse.svg public/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

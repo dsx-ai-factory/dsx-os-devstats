@@ -376,7 +376,8 @@ class PulseTest(unittest.TestCase):
             subprocess.run(["node", str(ROOT / "tools" / "pulse.js"), str(Path(d) / "data.json"), d], check=True, capture_output=True)
             pulse = json.loads((Path(d) / "pulse.json").read_text())
             svg = (Path(d) / "pulse.svg").read_text()
-            svg30 = (Path(d) / "pulse-30d.svg").read_text()
+            subprocess.run(["node", str(ROOT / "tools" / "pulse.js"), str(Path(d) / "data.json"), d, "--window", "all"], check=True, capture_output=True)
+            svg_all = (Path(d) / "pulse.svg").read_text()
         k, t = pulse["windows"]["all"], out["totals"]
         self.assertEqual(k["contributors"], t["contributors"])
         self.assertEqual(k["with_company"], t["external_contributors"])  # the aggregator counts only people with a company as external
@@ -384,6 +385,6 @@ class PulseTest(unittest.TestCase):
         self.assertEqual(k["external_contributors"], k["with_company"] + k["no_company"])
         self.assertEqual(set(pulse["windows"]), {"all", "last_7_days", "last_30_days"})
         self.assertTrue(svg.startswith("<svg") and "DSX OS DevStats" in svg)
-        self.assertIn("All time:", svg)
-        self.assertIn("Last 30 days:", svg30)
+        self.assertIn("Last 30 days:", svg)   # the default window
+        self.assertIn("All time:", svg_all)
         self.assertEqual(sum(k["types"].values()), k["contributions"])  # the four types add up to the contribution total

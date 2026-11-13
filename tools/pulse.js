@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Writes pulse.json (headline numbers) and pulse.svg (a card of them) from site/data.json, using the same
-// calculation as the dashboard (site/stats.js). Usage: node tools/pulse.js [data.json] [output dir]
+// calculation as the dashboard (site/stats.js). The card shows the last 30 days unless --window says otherwise.
+// Usage: node tools/pulse.js [data.json] [output dir] [--window all|last_7_days|last_30_days]
 const fs = require("fs");
 const path = require("path");
 const DevStats = require("../site/stats.js");
@@ -49,10 +50,9 @@ function row(y, big, label, parts, total, note = "") {
 }
 
 const WINDOW_NAMES = { all: "All time", last_7_days: "Last 7 days", last_30_days: "Last 30 days" };
-const FILES = { all: "pulse.svg", last_30_days: "pulse-30d.svg", last_7_days: "pulse-7d.svg" };
 const span = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5) + 1;
 
-function card(p, window = "all") {
+function card(p, window = "last_30_days") {
   const k = p.windows[window], t = k.types, ext = k.external_contributors, lines = repoLines(p.repos);
   const y1 = 98, off = lines.length < 2 ? -16 : 0, height = 420 + off, names = lines.map((l, i) => `<text x="${PAD}" y="${y1 + 20 + i * 16}" font-size="12" fill="${MUTED}">${esc(l)}</text>`).join("");
   const rows = [
@@ -72,11 +72,13 @@ ${rows.join("\n")}
 }
 
 if (require.main === module) {
-  const [input = "site/data.json", dir = "site"] = process.argv.slice(2);
+  const args = process.argv.slice(2), i = args.indexOf("--window"), window = i < 0 ? "last_30_days" : args.splice(i, 2)[1];
+  if (!WINDOW_NAMES[window]) { console.error(`error: --window must be one of ${Object.keys(WINDOW_NAMES).join(", ")}`); process.exit(2); }
+  const [input = "site/data.json", dir = "site"] = args;
   const p = pulse(JSON.parse(fs.readFileSync(input, "utf8")));
   fs.writeFileSync(path.join(dir, "pulse.json"), JSON.stringify(p, null, 1) + "\n");
-  for (const [window, file] of Object.entries(FILES)) fs.writeFileSync(path.join(dir, file), card(p, window));
-  const k = p.windows.all;
-  console.log(`pulse: ${k.contributors} contributors (${k.external_contributors} external), ${k.external_companies} external companies -> ${dir}/pulse.json and ${Object.values(FILES).join(", ")}`);
+  fs.writeFileSync(path.join(dir, "pulse.svg"), card(p, window));
+  const k = p.windows[window];
+  console.log(`pulse (${WINDOW_NAMES[window].toLowerCase()}): ${k.contributors} contributors (${k.external_contributors} external), ${k.external_companies} external companies -> ${dir}/pulse.json, pulse.svg`);
 }
 module.exports = { pulse, card, repoLines };

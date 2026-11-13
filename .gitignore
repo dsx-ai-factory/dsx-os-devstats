@@ -4,4 +4,4 @@ __pycache__/
 site/data.json
 site/repos.yml
 site/pulse.json
-site/pulse*.svg
+site/pulse.svg
