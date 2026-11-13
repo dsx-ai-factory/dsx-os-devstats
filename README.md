@@ -1,6 +1,6 @@
 # DSX OS DevStats
 
-[![Live dashboard](docs/live-dashboard.svg)](https://miniature-adventure-vo6jjjn.pages.github.io/)
+[![Live dashboard](docs/live-dashboard.svg)](https://automatic-adventure-2my4nez.pages.github.io/)
 
 Refreshed every night at midnight Pacific.
 
