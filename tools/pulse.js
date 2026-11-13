@@ -22,7 +22,7 @@ const REPO_URL = "https://github.com/dsx-ai-factory/dsx-os-devstats";
 const W = 680, PAD = 24, BAR = W - 2 * PAD, MUTED = "#656d76";
 const COLOR = { nv: "#76b900", ext: "#2563eb", una: "#d97706", prs: "#7c3aed", issues: "#0d9488", pr_comments: "#0ea5e9", issue_comments: "#e11d48" };
 const UP = "#1a7f37", DOWN = "#cf222e";
-const n0 = v => v.toLocaleString("en-US"), pct = (v, total) => total ? Math.round(100 * v / total) : 0;
+const n0 = v => v.toLocaleString("en-US");
 
 // Repo names as up to two lines of text, ending in "+N more" when they do not all fit.
 function repoLines(names, perLine = Math.floor(BAR / 6.6)) {
@@ -43,7 +43,7 @@ function row(y, big, label, parts, total, note = "", delta = "", legend2 = "") {
   const live = parts.filter(([, v]) => v > 0);
   let x = PAD, bar = "";
   for (const [l, v, c] of live) { const w = BAR * v / total; bar += `<rect x="${x.toFixed(1)}" y="${y + 10}" width="${w.toFixed(1)}" height="14" fill="${c}"><title>${esc(l)}: ${n0(v)}</title></rect>`; x += w; }
-  const legend = parts.map(([l, v, c], i) => `<tspan${i ? ' dx="16"' : ""} fill="${c}">■</tspan> ${esc(l)} ${n0(v)} (${pct(v, total)}%)`).join("");
+  const legend = parts.map(([l, v, c], i) => `<tspan${i ? ' dx="16"' : ""} fill="${c}">■</tspan> ${esc(l)} ${n0(v)} (${DevStats.pctLabel(v, total)})`).join("");
   return `<text x="${PAD}" y="${y}"><tspan font-size="26" font-weight="700" fill="#1f2328">${esc(big)}</tspan><tspan dx="8" font-size="15" fill="#1f2328">${esc(label)}</tspan>${!parts.length && note ? `<tspan dx="10" font-size="11.5" fill="${MUTED}">${esc(note)}</tspan>` : ""}</text>
 ${parts.length ? `<clipPath id="c${y}"><rect x="${PAD}" y="${y + 10}" width="${BAR}" height="14" rx="3"/></clipPath><g clip-path="url(#c${y})">${bar}</g>
 <text x="${PAD}" y="${y + 42}" font-size="11.5" fill="${MUTED}">${note ? esc(note) + " " : ""}${legend}</text>` : ""}${legend2 ? `
@@ -73,8 +73,8 @@ function topCompanies(y, list) {
 }
 
 // "NVIDIA 52% · External 33% · Unaffiliated 15%" as coloured text, for a split from stats.js.
-const whoLegend = (prefix, g) => `${esc(prefix)} ` + [["NVIDIA", g.nvidia_pct, COLOR.nv], ["External", g.external_pct, COLOR.ext], ["Unaffiliated", g.unaffiliated_pct, COLOR.una]]
-  .map(([l, v, c], i) => `<tspan${i ? ' dx="12"' : ""} fill="${c}">■</tspan> ${l} ${v}%`).join("");
+const whoLegend = (prefix, g) => `${esc(prefix)} ` + [["NVIDIA", g.nvidia_label, COLOR.nv], ["External", g.external_label, COLOR.ext], ["Unaffiliated", g.unaffiliated_label, COLOR.una]]
+  .map(([l, v, c], i) => `<tspan${i ? ' dx="12"' : ""} fill="${c}">■</tspan> ${l} ${v}`).join("");
 const whoParts = g => [["NVIDIA", g.nvidia, COLOR.nv], ["External", g.external, COLOR.ext], ["Unaffiliated", g.unaffiliated, COLOR.una]];
 
 // The contributor tiers as small stacked bars: name and range, bar split by who, count.

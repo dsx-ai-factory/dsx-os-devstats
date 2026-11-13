@@ -414,3 +414,15 @@ class MergedAndTiersTest(unittest.TestCase):
             aggregate.build_tiers([{"name": "a", "max": 5}, {"name": "b", "max": 3}, {"name": "c"}])   # not ascending
         with self.assertRaises(SystemExit):
             aggregate.build_tiers([{"name": "a", "max": 5}])                                          # last tier needs no max
+
+
+class PercentLabelTest(unittest.TestCase):
+    def test_a_small_nonzero_share_is_not_shown_as_zero(self):
+        import json
+        import shutil
+        import subprocess
+        if not shutil.which("node"):
+            self.skipTest("node is not installed")
+        js = "const S = require(process.argv[1]); console.log(JSON.stringify([[9, 2156], [0, 50], [50, 50], [1999, 2000], [1, 3]].map(a => S.pctLabel(...a))))"
+        out = subprocess.run(["node", "-e", js, str(ROOT / "site" / "stats.js")], check=True, capture_output=True, text=True).stdout
+        self.assertEqual(json.loads(out), ["<1%", "0%", "100%", ">99%", "33%"])

@@ -48,10 +48,17 @@ const DevStats = (() => {
     return { people, companies: Object.values(companies), repos, monthly, merged: mergedBy };
   };
 
+  // "12%" for display. A count above zero never shows as "0%" ("<1%"), and one short of the total never as "100%" (">99%").
+  const pctLabel = (n, total) => {
+    const p = total ? Math.round(100 * n / total) : 0;
+    return n > 0 && p === 0 ? "<1%" : n < total && p === 100 ? ">99%" : p + "%";
+  };
+
   // A count split into NVIDIA, external (company identified) and unaffiliated, with whole-number percentages of the total.
   const split = g => {
     const total = g.nv + g.ext + g.una, pct = n => total ? Math.round(100 * n / total) : 0;
-    return { total, nvidia: g.nv, external: g.ext, unaffiliated: g.una, nvidia_pct: pct(g.nv), external_pct: pct(g.ext), unaffiliated_pct: pct(g.una) };
+    return { total, nvidia: g.nv, external: g.ext, unaffiliated: g.una, nvidia_pct: pct(g.nv), external_pct: pct(g.ext), unaffiliated_pct: pct(g.una),
+             nvidia_label: pctLabel(g.nv, total), external_label: pctLabel(g.ext, total), unaffiliated_label: pctLabel(g.una, total) };
   };
 
   // The headline numbers for a result of compute(): merged PRs, contributions and contributors each split three ways,
@@ -90,6 +97,6 @@ const DevStats = (() => {
   const topCompanies = (R, n) => R.companies.filter(c => !c.internal && c.company !== UNKNOWN)
     .sort((a, b) => b.contributions - a.contributions).slice(0, n).map(c => ({ company: c.company, contributors: c.people, contributions: c.contributions }));
 
-  return { UNKNOWN, FIELDS, addDays, compute, kpis, days, previous, topCompanies };
+  return { UNKNOWN, FIELDS, addDays, compute, kpis, days, previous, topCompanies, pctLabel };
 })();
 if (typeof module !== "undefined") module.exports = DevStats;

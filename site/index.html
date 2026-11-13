@@ -241,7 +241,7 @@ fetch("data.json").then(r => r.json()).then(d => {
     // KPIs
     const ppl = R.people, K = DevStats.kpis(d, R, repoSel), M = K.merged_prs, C = K.contributors, n0 = v => v.toLocaleString();
     document.getElementById("kpis").innerHTML = [
-      [n0(M.total), "merged PRs", M.external_pct + "% external · " + M.nvidia_pct + "% NVIDIA · " + M.unaffiliated_pct + "% unaffiliated"],
+      [n0(M.total), "merged PRs", M.external_label + " external · " + M.nvidia_label + " NVIDIA · " + M.unaffiliated_label + " unaffiliated"],
       [K.repositories, repoSel || d.repos.length === 1 ? "repository" : "repositories", repoSel || ""],
       [n0(K.contributions.total), "contributions", "as defined below"],
       [n0(C.total), "contributors", n0(C.nvidia) + " NVIDIA · " + n0(C.external) + " external · " + n0(C.unaffiliated) + " unaffiliated"],
@@ -252,7 +252,7 @@ fetch("data.json").then(r => r.json()).then(d => {
     const SPLIT = [["nvidia", "NVIDIA", "nv"], ["external", "External", "ext"], ["unaffiliated", "Unaffiliated", "una"]];
     const lens = (label, note, g, scale = 100) => `<div class="lens"><b>${label}</b> <span class="sub">${note}</span>
       <div class="stack" style="width:${scale}%;margin-top:6px">${SPLIT.map(([k, n, c]) => g[k] ? `<i class="${c}" title="${n}: ${n0(g[k])}" style="flex:${g[k]}"></i>` : "").join("")}</div>
-      <div class="legend">${SPLIT.map(([k, n, c]) => `<span><i class="${c}"></i>${n} ${g[k + "_pct"]}% (${n0(g[k])})</span>`).join("")}</div></div>`;
+      <div class="legend">${SPLIT.map(([k, n, c]) => `<span><i class="${c}"></i>${n} ${g[k + "_label"]} (${n0(g[k])})</span>`).join("")}</div></div>`;
     document.getElementById("share").innerHTML = `<h2>External share, three ways</h2>
       <p class="lede">The same split by who contributes, measured three ways. <b>External</b> means a company other than NVIDIA was identified; <b>unaffiliated</b> means none was, so those people are not counted as external. Merged PRs is the hardest to inflate; contributors counts people however small their contribution.</p>
       ${lens("Merged PRs", n0(M.total) + " merged in this window", M)}${lens("Contributions", n0(K.contributions.total) + " as defined below", K.contributions)}${lens("Contributors", n0(C.total) + " people", C)}`;
