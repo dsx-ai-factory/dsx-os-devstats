@@ -241,9 +241,9 @@ fetch("data.json").then(r => r.json()).then(d => {
     // KPIs
     const ppl = R.people, K = DevStats.kpis(d, R, repoSel), M = K.merged_prs, C = K.contributors, n0 = v => v.toLocaleString();
     document.getElementById("kpis").innerHTML = [
-      [n0(M.total), "merged PRs", M.external_label + " external · " + M.nvidia_label + " NVIDIA · " + M.unaffiliated_label + " unaffiliated"],
       [K.repositories, repoSel || d.repos.length === 1 ? "repository" : "repositories", repoSel || ""],
       [n0(K.contributions.total), "contributions", "as defined below"],
+      [n0(M.total), "merged PRs", M.external_label + " external · " + M.nvidia_label + " NVIDIA · " + M.unaffiliated_label + " unaffiliated"],
       [n0(C.total), "contributors", n0(C.nvidia) + " NVIDIA · " + n0(C.external) + " external · " + n0(C.unaffiliated) + " unaffiliated"],
       [K.external_companies, "external companies", "employing the " + n0(C.external) + " external contributors; unaffiliated people are not included"],
     ].map(([v, l, sub]) => `<div class="card kpi"><b>${v}</b><em>${l}</em>${sub ? `<span>${sub}</span>` : ""}</div>`).join("");
@@ -255,7 +255,7 @@ fetch("data.json").then(r => r.json()).then(d => {
       <div class="legend">${SPLIT.map(([k, n, c]) => `<span><i class="${c}"></i>${n} ${g[k + "_label"]} (${n0(g[k])})</span>`).join("")}</div></div>`;
     document.getElementById("share").innerHTML = `<h2>External share, three ways</h2>
       <p class="lede">The same split by who contributes, measured three ways. <b>External</b> means a company other than NVIDIA was identified; <b>unaffiliated</b> means none was, so those people are not counted as external. Merged PRs is the hardest to inflate; contributors counts people however small their contribution.</p>
-      ${lens("Merged PRs", n0(M.total) + " merged in this window", M)}${lens("Contributions", n0(K.contributions.total) + " as defined below", K.contributions)}${lens("Contributors", n0(C.total) + " people", C)}`;
+      ${lens("Contributions", n0(K.contributions.total) + " as defined below", K.contributions)}${lens("Merged PRs", n0(M.total) + " merged in this window", M)}${lens("Contributors", n0(C.total) + " people", C)}`;
     const range = t => t.max == null ? `${t.min}+` : t.min === t.max ? `${t.min}` : `${t.min}–${t.max}`, maxTier = Math.max(1, ...K.tiers.map(t => t.total));
     document.getElementById("tiers").hidden = !K.tiers.length;
     document.getElementById("tiers").innerHTML = `<h2>Contributor tiers</h2>
