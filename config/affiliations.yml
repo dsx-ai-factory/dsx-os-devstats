@@ -62,6 +62,7 @@ login_overrides:
   brdavidsonNvidia: NVIDIA  # Brian Davidson
   oferbaratz: NVIDIA
   setaati1: NVIDIA
+  CloneOfAlex: QASolver  # Alex Markevich
   tridev-tej: Lumian
   firmus-gmariyala: Firmus  # Gopi Kishan Mariyala
   njtran: NVIDIA  # Nick Tran
