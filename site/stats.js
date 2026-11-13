@@ -63,6 +63,16 @@ const DevStats = (() => {
     return { first, last, windows: { all: { from: first, to: last }, last_7_days: { from: addDays(last, -6), to: last }, last_30_days: { from: addDays(last, -29), to: last } } };
   };
 
-  return { UNKNOWN, FIELDS, addDays, compute, kpis, days };
+  // The window of the same length that ends the day before `win` starts.
+  const previous = win => {
+    const n = Math.round((new Date(win.to + "T00:00:00Z") - new Date(win.from + "T00:00:00Z")) / 864e5) + 1;
+    return { from: addDays(win.from, -n), to: addDays(win.from, -1) };
+  };
+
+  // The `n` external companies (not NVIDIA, not "unaffiliated") with the most contributions in a result of compute().
+  const topCompanies = (R, n) => R.companies.filter(c => !c.internal && c.company !== UNKNOWN)
+    .sort((a, b) => b.contributions - a.contributions).slice(0, n).map(c => ({ company: c.company, contributors: c.people, contributions: c.contributions }));
+
+  return { UNKNOWN, FIELDS, addDays, compute, kpis, days, previous, topCompanies };
 })();
 if (typeof module !== "undefined") module.exports = DevStats;

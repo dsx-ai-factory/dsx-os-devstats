@@ -34,9 +34,11 @@ counts per type), which is what lets the page recompute for any date window.
 
 `site/stats.js` holds the dashboard's calculation (per-window totals, companies, headline numbers). The page and
 `tools/pulse.js` both use it, so `pulse.json` always agrees with the dashboard. `pulse.json` has `windows` (`all`,
-`last_7_days`, `last_30_days`, each with the six headline numbers), `top_external_companies`, `generated` and `since`.
+`last_7_days`, `last_30_days`, each with the six headline numbers, the contribution split by `types`,
+`top_external_companies` and `previous`, the same numbers for the period of equal length just before it, `null` for
+all time), `repos`, `generated` and `since`.
 `pulse.svg` is a card for the last 30 days: the repos, the contribution split by type, NVIDIA vs external contributors,
-and external companies, with its date range. `node tools/pulse.js --window all` (or `last_7_days`) draws another window.
+external companies and the top five, each compared with the previous period, with its date range. `node tools/pulse.js --window all` (or `last_7_days`) draws another window.
 The card's footer links to this repo. Both files are published next to the dashboard.
 
 ## Which repos are tracked

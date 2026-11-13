@@ -387,4 +387,9 @@ class PulseTest(unittest.TestCase):
         self.assertTrue(svg.startswith("<svg") and "DSX OS DevStats" in svg)
         self.assertIn("Last 30 days:", svg)   # the default window
         self.assertIn("All time:", svg_all)
+        self.assertIn("Top external companies", svg_all)
+        self.assertIsNone(pulse["windows"]["all"]["previous"])                       # nothing precedes all time
+        top = pulse["windows"]["all"]["top_external_companies"]
+        self.assertEqual(len(top), 3)                                                 # SUSE, Red Hat, AMD in the fixtures
+        self.assertEqual([c["contributions"] for c in top], sorted((c["contributions"] for c in top), reverse=True))
         self.assertEqual(sum(k["types"].values()), k["contributions"])  # the four types add up to the contribution total
