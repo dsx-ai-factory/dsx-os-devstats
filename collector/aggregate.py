@@ -2,7 +2,8 @@
 """Turn raw GitHub data (data/raw) into site/data.json with per-company and per-contributor stats."""
 import argparse
 import json
-from collections import defaultdict
+import re
+from collections import Counter, defaultdict
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -56,7 +57,54 @@ def load_cfg(path):
                        **{b.lower(): "deleted account" for b in cfg.get("deleted_accounts", [])}}
     names = [*cfg["internal_companies"], *cfg["email_domains"].values(), *cfg["org_companies"].values(), *cfg["company_aliases"].values()]
     cfg["canonical"] = {n.lower(): n for n in names}  # "Nvidia" / "NVIDIA " in a profile -> "NVIDIA"
+    # profile text that says what someone does or did, not who employs them ("Unemployed", "Independent", "Formerly @x")
+    cfg["non_company_re"] = re.compile("|".join(f"(?:{p})" for p in cfg.get("non_companies", [])), re.I) if cfg.get("non_companies") else None
     return cfg
+
+
+LEGAL_FORMS = {"inc", "incorporated", "llc", "ltd", "limited", "corp", "corporation", "co", "company", "gmbh", "plc", "pvt", "ag", "bv", "sa", "srl", "lp"}
+
+
+def company_key(name):
+    """What two spellings of one company have in common: "Red Hat, Inc." and "red hat" both give "red hat"."""
+    words = [w for w in re.sub(r"[\W_]+", " ", name.casefold()).split() if w not in LEGAL_FORMS]  # \W keeps letters and digits of any script
+    return " ".join(words) or name.casefold()
+
+
+def configured_names(cfg):
+    """{company key: the name the config uses}. If the config spells one company two ways, an internal company wins, then the first alphabetically."""
+    internal, by_key = set(cfg["internal_companies"]), {}
+    for name in sorted(set(cfg["canonical"].values()), key=lambda n: (n not in internal, n)):
+        by_key.setdefault(company_key(name), name)
+    return by_key
+
+
+def apply_alias(company, cfg):
+    """The brand spelling `company_aliases` gives for a company name, whichever signal it came from. An alias written
+    with the leading @ ("@nvidia") is tried first, then the name without it, as for a profile."""
+    aliases = cfg["company_aliases"]
+    text = company.strip()
+    return aliases.get(text.lower()) or aliases.get(text.lstrip("@").strip().lower()) or company
+
+
+def merge_variants(counts, cfg):
+    """{spelling: spelling to use} for companies written several ways, from a Counter of how many people use each spelling.
+    A name the config uses wins, even when nobody writes it that way and even when only one variant is seen;
+    otherwise the most common spelling, then the first mixed-case one alphabetically."""
+    groups, config = defaultdict(list), configured_names(cfg)
+    for name in counts:
+        if name != UNKNOWN:
+            groups[company_key(name)].append(name)
+    rename = {}
+    for key, names in groups.items():
+        if key in config:
+            best = config[key]
+        elif len(names) > 1:
+            best = min(names, key=lambda n: (-counts[n], n == n.lower() or n == n.upper(), n))
+        else:
+            continue
+        rename.update({n: best for n in names if n != best})
+    return rename
 
 
 def is_bot(login, name, cfg):
@@ -96,9 +144,9 @@ def resolve_company(login, p, profile, cfg):
         if company:
             return company, "org"
     c = (profile.get("company") or "").strip()
-    if c:
+    if c and not (cfg.get("non_company_re") and cfg["non_company_re"].search(c)):
         key = c.lstrip("@").strip().lower()
-        name = cfg["company_aliases"].get(c.lower()) or cfg["canonical"].get(key) or c.lstrip("@").strip()
+        name = cfg["company_aliases"].get(c.lower()) or cfg["company_aliases"].get(key) or cfg["canonical"].get(key) or c.lstrip("@").strip()
         if name:
             return name, "profile"
     return UNKNOWN, "unknown"
@@ -208,10 +256,16 @@ def aggregate(raw_dir, cfg, counted=DEFAULT_COUNTED, exclude_self_comments=True,
     internal = set(cfg["internal_companies"])
     contributors = []
     companies = defaultdict(lambda: {**{f: 0 for f in FIELD.values()}, "merged_prs": 0, "contributions": 0, "people": 0, "repos": set()})
+    resolved = {}
+    for key, p in people.items():
+        company, source = resolve_company(p["login"], p, users.get(p["login"] or "", {}), cfg)
+        resolved[key] = (apply_alias(company, cfg), source)  # brand spellings apply to every signal, not only the profile
+    rename = merge_variants(Counter(company for company, _ in resolved.values()), cfg)  # "AWS" and "aws" become one company
     for key, p in people.items():
         login = p["login"]
         profile = users.get(login or "", {})
-        p["company"], p["source"] = resolve_company(login, p, profile, cfg)
+        company, p["source"] = resolved[key]
+        p["company"] = rename.get(company, company)
         contributors.append({
             "id": key, "login": login, "name": profile.get("name") or p["name"],
             "company": p["company"], "source": p["source"], "external": p["company"] not in internal and p["company"] != UNKNOWN,
