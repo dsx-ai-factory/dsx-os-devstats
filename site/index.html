@@ -13,6 +13,8 @@
   * { box-sizing: border-box; }
   body { margin:0; font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--fg); }
   header { padding:20px 24px 4px; } h1 { margin:0; font-size:22px; display:flex; align-items:center; justify-content:space-between; } .sub { color:var(--muted); font-size:12px; } .gh { margin-left:auto; color:var(--text,inherit); vertical-align:middle; display:inline-flex; } .gh:hover { opacity:.7; }
+  #secnav { position:sticky; top:0; z-index:5; display:flex; gap:18px; padding:8px 0; margin:0 0 10px; background:var(--bg); border-bottom:1px solid var(--line); font-size:13px; overflow-x:auto; white-space:nowrap; }
+  .card, .kpis, .pair { scroll-margin-top:48px; }
   .pair { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:12px; } .pair .card { margin:0; min-width:0; }
   @media (max-width:1000px) { .pair { grid-template-columns:1fr; } }
   main { padding:12px 24px 40px; max-width:1200px; margin:0 auto; }
@@ -56,6 +58,7 @@
   <div class="sub">Contributors across <a href="repos.yml">DSX OS repos</a> · <a href="pulse.svg">Summary card</a> · <span id="gen"></span></div>
 </header>
 <main>
+  <nav id="secnav" aria-label="Sections"><a href="#windowcard">Overview</a><a href="#who">Who</a><a href="#overtime">Over time</a><a href="#repolist">Repositories</a><a href="#cocard">Companies</a><a href="#pcard">Contributors</a></nav>
   <div class="card" id="windowcard">
     <p class="winlabel" id="winlabel"></p>
     <p class="lede" id="winnote"></p>
@@ -68,21 +71,26 @@
   </div>
   <div class="card" id="repobar" hidden></div>
   <div class="kpis" id="kpis"></div>
-  <div class="pair"><div class="card" id="share"></div><div class="card" id="tiers"></div></div>
+  <div class="pair" id="who"><div class="card" id="share"></div><div class="card" id="tiers"></div></div>
 
-  <div class="card"><h2>Growth in contributions</h2>
-    <p class="lede">Running total of contributions (not people or companies) over the selected dates. Choose which kinds of contribution to count, and whose.</p>
-    <div class="controls" id="gtypes"></div>
-    <div class="controls" id="gsers"></div>
-    <div class="controls" id="gmode"></div>
+  <div class="card" id="overtime"><h2>Contributions over time</h2>
+    <p class="lede" id="tlede"></p>
+    <div class="controls" id="tview"></div>
+    <details id="gcustom"><summary id="gsum"></summary>
+      <div class="controls" id="gtypes"></div>
+      <div class="controls" id="gsers"></div>
+      <div class="controls" id="gmode"></div>
+    </details>
     <div class="legend" id="glegend"></div>
-    <div id="growth"></div></div>
+    <div id="growth"></div>
+    <div id="permonth" hidden>
+      <div class="legend"><span><i class="nv"></i>NVIDIA</span><span><i class="ext"></i>External company</span><span><i class="una"></i>Unaffiliated (no company identified)</span></div>
+      <div id="trend"></div>
+    </div></div>
 
-  <div class="card"><h2>Monthly activity by contributor type</h2><div id="trend"></div></div>
+  <div class="card" id="repolist"><h2>Repositories</h2><p class="lede">Contributors per repo, split by NVIDIA, other companies and no company identified. Click a repository to filter the page to it.</p><div class="legend"><span><i class="nv"></i>NVIDIA</span><span><i class="ext"></i>From other companies</span><span><i class="una"></i>No company identified</span></div><table id="repos"></table></div>
 
-  <div class="card" id="repolist"><h2>Repositories</h2><p class="lede">Every DSX OS repo: how many people contribute, each bar splits them into NVIDIA, other companies and no company identified, and Companies counts the companies other than NVIDIA. Click a repository to see only its numbers.</p><div class="legend"><span><i class="nv"></i>NVIDIA</span><span><i class="ext"></i>From other companies</span><span><i class="una"></i>No company identified</span></div><table id="repos"></table></div>
-
-  <div class="card"><details open id="codetails"><summary><h2>Contributing companies</h2></summary>
+  <div class="card" id="cocard"><details open id="codetails"><summary><h2>Contributing companies</h2></summary>
     <div class="controls"><input type="search" id="coq" placeholder="Search companies or people"><label><input type="checkbox" id="conv"> Include NVIDIA</label><label><input type="checkbox" id="corepos"> Show repositories</label></div>
     <p class="lede" id="coLede"></p>
     <div class="legend"><span><i style="background:var(--t-commit)"></i>Direct commits</span><span><i style="background:var(--t-pr)"></i>PRs</span><span><i style="background:var(--t-issue)"></i>Issues</span><span><i style="background:var(--t-comment)"></i>Comments</span><span style="margin-left:16px"><i class="nv"></i>NVIDIA</span><span><i class="ext"></i>External company</span><span><i class="una"></i>Unaffiliated (no company identified)</span></div>
@@ -90,12 +98,12 @@
     <div class="scroll"><table id="companies"></table></div></details></div>
 
   <div class="card"><h2>Who contributes most, by month</h2>
-    <p class="lede">Contributions per company per month. Darker means more.</p>
+    <p class="lede">Contributions per company per month; darker is more.</p>
     <div class="controls"><label><input type="checkbox" id="heatnv"> Include NVIDIA</label></div>
     <div id="heat"></div></div>
 
 
-  <div class="card"><details open id="pdetails"><summary><h2>All contributors</h2></summary>
+  <div class="card" id="pcard"><details open id="pdetails"><summary><h2>All contributors</h2></summary>
     <div class="legend"><span><i style="background:var(--t-pr)"></i>PRs</span><span><i style="background:var(--t-issue)"></i>Issues</span><span><i style="background:var(--t-prc)"></i>PR comments</span><span><i style="background:var(--t-ic)"></i>Issue comments</span></div>
     <div class="controls"><input type="search" id="q" placeholder="Filter by name, login, company"><label><input type="checkbox" id="extonly"> External only</label></div>
     <p class="sub" id="pplnote"></p>
@@ -216,6 +224,15 @@ fetch("data.json").then(r => r.json()).then(d => {
   gmBox.querySelectorAll("input").forEach(i => i.onchange = () => { gMode = i.value; render(); });
   const TCOL = { commit: "commit", pr: "pr", issue: "issue", pr_comment: "prc", issue_comment: "ic" }, TEND = { commit: "direct commits", pr: "PRs", issue: "issues", pr_comment: "PR comments", issue_comment: "issue comments" };
   const lineColor = c => c === "all" ? "var(--fg)" : TCOL[c] ? `var(--t-${TCOL[c]})` : color(c);
+  let tView = "total";  // "total" is the running total, "month" is the activity in each month
+  const tvBox = document.getElementById("tview");
+  tvBox.innerHTML = '<b class="ctl">View</b>' + [["total", "Running total"], ["month", "Per month"]].map(([v, n]) => `<label><input type="radio" name="tview" value="${v}"${v === tView ? " checked" : ""}> ${n}</label>`).join("");
+  tvBox.querySelectorAll("input").forEach(i => i.onchange = () => { tView = i.value; render(); });
+  const showView = () => {
+    document.getElementById("growth").hidden = document.getElementById("gcustom").hidden = tView !== "total";
+    document.getElementById("permonth").hidden = tView !== "month";
+    document.getElementById("tlede").textContent = tView === "total" ? "Running total of contributions over the selected dates. Customize what is counted and whose." : "Contributions in each month, split by NVIDIA, external companies and unaffiliated.";
+  };
   const growth = () => {
     const sel = GTYPES.filter(t => gOn.has(t[0])).map(t => t[2]), sIdx = repoSel ? selIdx() : -1, span = win.hours ? 1 : daysBetween(win.from, win.to);
     const bucket = day => win.hours ? day.slice(0, 13) + ":00" : span > 90 ? addDays(day, -((new Date(day + "T00:00:00Z").getUTCDay() + 6) % 7)) : day;  // weeks starting Monday
@@ -234,6 +251,8 @@ fetch("data.json").then(r => r.json()).then(d => {
     for (const k of keys) { const b = by.get(k); for (const c in cum) cum[c] += b[c]; pts.push({ day: k < win.from ? win.from : k, ...cum, all: gMode === "who" ? GSER.reduce((a, [c]) => a + (gS.has(c) ? cum[c] : 0), 0) : GTYPES.reduce((a, [k]) => a + (gOn.has(k) ? cum[k] : 0), 0) }); }
     pts.push({ ...pts[pts.length - 1], day: win.to });
     document.getElementById("glegend").innerHTML = "";
+    document.getElementById("gsum").textContent = `Customize: ${gOn.size} of ${GTYPES.length} kinds counted · ${gS.size} of ${GSER.length} groups · lines ${gMode === "who" ? "by who" : "by type"}`;
+    showView();
     const el = document.getElementById("growth");
     if (!sel.length || !gS.size || pts[pts.length - 1].all === 0) { el.innerHTML = '<p class="sub">No contributions of the selected types in this window.</p>'; return; }
     const W = 1000, H = 240, L = 44, B = 22, T = 12, R = 270, top = pts[pts.length - 1].all, start = win.hours ? win.from : addDays(keys[0] < win.from ? win.from : keys[0], -1), t0 = ms(start < win.from ? win.from : start), t1 = Math.max(ms(win.to), t0 + 864e5);
@@ -260,7 +279,7 @@ fetch("data.json").then(r => r.json()).then(d => {
     const R = compute(), days = win.hours ? 1 : daysBetween(win.from, win.to);
     fromEl.value = win.from.slice(0, 10); toEl.value = win.to.slice(0, 10);
     document.getElementById("winlabel").textContent = win.hours ? `Contributions in the last 24 hours (${tsText(win.from)} to ${tsText(win.to)} UTC)` : `Contributions from ${win.from} to ${win.to} (${days} day${days === 1 ? "" : "s"})`;
-    document.getElementById("winnote").textContent = win.hours ? `Everything below is recalculated for the 24 hours before the data was refreshed (${tsText(AS_OF)} UTC), counted by the minute.` : `Everything below is recalculated for this window. Data covers activity since ${firstDay}; the earliest date you can pick is ${firstDay}.`;
+    document.getElementById("winnote").textContent = win.hours ? `Everything below covers the 24 hours before the data was refreshed (${tsText(AS_OF)} UTC), by the minute.` : `Everything below follows this window. Data starts ${firstDay}, the earliest date you can pick.`;
     const pr = document.getElementById("presets"); pr.innerHTML = "";
     PRESETS.forEach(([name, f, t, tip, hrs]) => { const b = document.createElement("button"); b.textContent = name; if (tip) b.title = tip; b.className = hrs ? (win.hours ? "on" : "") : (!win.hours && f === win.from && t === win.to ? "on" : ""); b.onclick = () => hrs ? setHours() : setWindow(f, t); pr.appendChild(b); });
 
@@ -285,12 +304,12 @@ fetch("data.json").then(r => r.json()).then(d => {
       <div class="stack" style="width:${scale}%;margin-top:6px">${SPLIT.map(([k, n, c]) => g[k] ? `<i class="${c}" title="${n}: ${n0(g[k])}" style="flex:${g[k]}"></i>` : "").join("")}</div>
       <div class="legend">${SPLIT.map(([k, n, c]) => `<span><i class="${c}"></i>${n} ${g[k + "_label"]} (${n0(g[k])})</span>`).join("")}</div></div>`;
     document.getElementById("share").innerHTML = `<h2>External share, three ways</h2>
-      <p class="lede">The same split by who contributes, measured three ways. <b>External</b> means a company other than NVIDIA was identified; <b>unaffiliated</b> means none was, so those people are not counted as external. Merged PRs is the hardest to inflate; contributors counts people however small their contribution.</p>
+      <p class="lede">Who contributes, measured three ways. <b>External</b> is a company other than NVIDIA; <b>unaffiliated</b> means none was identified, so it is not counted as external.</p>
       ${lens("Contributions", n0(K.contributions.total) + " as defined below", K.contributions)}${lens("Merged PRs", n0(M.total) + " merged in this window", M)}${lens("Contributors", n0(C.total) + " people", C)}`;
     const range = t => t.max == null ? `${t.min}+` : t.min === t.max ? `${t.min}` : `${t.min}–${t.max}`, maxTier = Math.max(1, ...K.tiers.map(t => t.total));
     document.getElementById("tiers").hidden = !K.tiers.length;
     document.getElementById("tiers").innerHTML = `<h2>Contributor tiers</h2>
-      <p class="lede">People grouped by how much they contributed in this window: ${K.tiers.filter(t => t.min > 0).map(t => `<b>${esc(t.name)}</b> (${range(t)})`).join(", ")} contributions. ${K.tiers.some(t => t.min === 0) ? "<b>No counted contribution</b> are people whose activity is not counted (for example commits that belong to PRs), so the rows add up to all contributors. " : ""}Bars are scaled to the biggest tier.</p>
+      <p class="lede">People by contributions in this window: ${K.tiers.filter(t => t.min > 0).map(t => `<b>${esc(t.name)}</b> (${range(t)})`).join(", ")}. ${K.tiers.some(t => t.min === 0) ? "Rows add up to all contributors. " : ""}Bars are scaled to the biggest tier.</p>
       ${K.tiers.map(t => lens(esc(t.name) + " (" + range(t) + ")", n0(t.total) + " people", t, 100 * t.total / maxTier)).join("")}`;
 
     // repositories
@@ -304,7 +323,7 @@ fetch("data.json").then(r => r.json()).then(d => {
 
     // external companies with drilldown
     const incNv = conv.checked;
-    document.getElementById("coLede").innerHTML = (incNv ? "All companies, including NVIDIA, ranked by " : "Companies other than NVIDIA, ranked by ") + '<a href="#definition">contributions</a>. Click a company to see its contributors.';
+    document.getElementById("coLede").innerHTML = (incNv ? "All companies, including NVIDIA, ranked by " : "Companies other than NVIDIA, ranked by ") + '<a href="#definition">contributions</a>. Click a company for its contributors.';
     const cq = coq.value.trim().toLowerCase(), who = new Map();  // company -> the names and logins of its people, to search them too
     if (cq) for (const p of ppl) who.set(p.company, (who.get(p.company) || "") + " " + [p.name, p.login].join(" ").toLowerCase());
     const matches = c => !cq || label(c.company).toLowerCase().includes(cq) || (who.get(c.company) || "").includes(cq);
