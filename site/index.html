@@ -24,6 +24,7 @@
   .kpis .card { margin:0; } .kpi b { display:block; font-size:26px; line-height:1.2; } .kpi em { font-style:normal; font-size:13px; display:block; } .kpi span { color:var(--muted); font-size:12px; display:block; }
   h2 { font-size:15px; margin:0 0 4px; } .lede { color:var(--muted); font-size:12px; margin:0 0 10px; }
   .legend { display:flex; gap:14px; font-size:12px; color:var(--muted); margin:4px 0 12px; flex-wrap:wrap; }
+  .legend.groups { gap:6px 28px; } .legend .lg { display:flex; gap:14px; flex-wrap:wrap; align-items:center; } .legend .lg + .lg { border-left:1px solid var(--line); padding-left:28px; } .legend .ctl { min-width:0; }
   .legend i { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:5px; }
   .nv { background:var(--nv); } .ext { background:var(--ext); } .una { background:var(--una); }
   table { width:100%; border-collapse:collapse; font-size:13px; } th,td { padding:6px 8px; border-bottom:1px solid var(--line); text-align:left; vertical-align:middle; }
@@ -93,7 +94,10 @@
   <div class="card" id="cocard"><details open id="codetails"><summary><h2>Contributing companies</h2></summary>
     <div class="controls"><input type="search" id="coq" placeholder="Search companies or people"><label><input type="checkbox" id="conv"> Include NVIDIA</label><label><input type="checkbox" id="corepos"> Show repositories</label></div>
     <p class="lede" id="coLede"></p>
-    <div class="legend"><span><i style="background:var(--t-commit)"></i>Direct commits</span><span><i style="background:var(--t-pr)"></i>PRs</span><span><i style="background:var(--t-issue)"></i>Issues</span><span><i style="background:var(--t-comment)"></i>Comments</span><span style="margin-left:16px"><i class="nv"></i>NVIDIA</span><span><i class="ext"></i>External company</span><span><i class="una"></i>Unaffiliated (no company identified)</span></div>
+    <div class="legend groups">
+      <span class="lg"><b class="ctl">Bar</b><span><i style="background:var(--t-commit)"></i>Direct commits</span><span><i style="background:var(--t-pr)"></i>PRs</span><span><i style="background:var(--t-issue)"></i>Issues</span><span><i style="background:var(--t-comment)"></i>Comments</span></span>
+      <span class="lg"><b class="ctl">Company</b><span><i class="nv"></i>NVIDIA</span><span><i class="ext"></i>External company</span><span><i class="una"></i>Unaffiliated (no company identified)</span></span>
+    </div>
     <p class="sub" id="cocount"></p>
     <div class="scroll"><table id="companies"></table></div></details></div>
 
