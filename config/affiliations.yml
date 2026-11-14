@@ -122,6 +122,7 @@ bots:
 # Not people, but with ordinary-looking names (CI accounts); left out of every number like bots
 service_accounts:
 - circleci-runai
+- coveralls  # Coveralls (coveralls.io), a code-coverage service: 567 PR comments, no commits or PRs
 # GitHub's placeholder for deleted accounts: real people did the work, but we cannot tell who
 deleted_accounts:
 - ghost
