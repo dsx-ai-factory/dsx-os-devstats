@@ -205,12 +205,35 @@ class NormalizeCompaniesTest(unittest.TestCase):
         counts = aggregate.Counter({"Red Hat Inc.": 5, "Red Hat": 1})
         self.assertEqual(aggregate.merge_variants(counts, self.cfg), {"Red Hat Inc.": "Red Hat"})
 
+    def test_a_configured_name_wins_even_if_nobody_writes_it_that_way(self):
+        counts = aggregate.Counter({"Red Hat Inc.": 5, "RED HAT LTD": 1})
+        self.assertEqual(aggregate.merge_variants(counts, self.cfg), {"Red Hat Inc.": "Red Hat", "RED HAT LTD": "Red Hat"})
+
+    def test_a_single_variant_of_a_configured_name_is_renamed(self):
+        self.assertEqual(aggregate.merge_variants(aggregate.Counter({"Red Hat Inc.": 1}), self.cfg), {"Red Hat Inc.": "Red Hat"})
+        self.assertEqual(aggregate.merge_variants(aggregate.Counter({"Red Hat": 1}), self.cfg), {})
+
+    def test_configured_names_that_share_a_key_resolve_to_one(self):
+        cfg = {"internal_companies": ["Acme Inc"], "canonical": {"acme": "Acme", "acme inc": "Acme Inc"}}
+        self.assertEqual(aggregate.configured_names(cfg), {"acme": "Acme Inc"})  # an internal company wins
+        cfg["internal_companies"] = []
+        self.assertEqual(aggregate.configured_names(cfg), {"acme": "Acme"})      # otherwise the first alphabetically
+
     def test_unaffiliated_and_different_companies_are_not_merged(self):
         counts = aggregate.Counter({aggregate.UNKNOWN: 4, "Weave": 1, "Weaviate": 1})
         self.assertEqual(aggregate.merge_variants(counts, self.cfg), {})
 
     def test_aliases_fix_brand_spellings(self):
         self.assertEqual([self.profile(x) for x in ("aws", "Aws", "VMWARE", "vmware", "Lambda.ai")], ["AWS", "AWS", "VMware", "VMware", "Lambda"])
+
+    def test_aliases_apply_after_the_profile_prefix_is_removed(self):
+        self.assertEqual([self.profile(x) for x in ("@Lambda.ai", " @Mistral ", "@AWS")], ["Lambda", "Mistral AI", "AWS"])
+
+    def test_aliases_apply_to_every_signal(self):
+        cfg = aggregate.load_cfg(ROOT / "config" / "affiliations.yml")
+        cfg["login_overrides"]["nvdev"] = "Mistral"  # a manual mapping, not a profile
+        out = aggregate.aggregate(ROOT / "tests" / "fixtures" / "raw", cfg)
+        self.assertEqual({c["login"]: c for c in out["contributors"]}["nvdev"]["company"], "Mistral AI")
 
     def test_profile_text_that_is_not_an_employer_is_unaffiliated(self):
         for text in ("Unemployed (open for work)", "Independent Consultant", "Self-employed Contractor", "Available for Hire!", "Formerly @RekkaLabs", "Funemployed"):

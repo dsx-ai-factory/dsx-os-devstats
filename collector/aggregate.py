@@ -71,19 +71,36 @@ def company_key(name):
     return " ".join(words) or name.casefold()
 
 
+def configured_names(cfg):
+    """{company key: the name the config uses}. If the config spells one company two ways, an internal company wins, then the first alphabetically."""
+    internal, by_key = set(cfg["internal_companies"]), {}
+    for name in sorted(set(cfg["canonical"].values()), key=lambda n: (n not in internal, n)):
+        by_key.setdefault(company_key(name), name)
+    return by_key
+
+
+def apply_alias(company, cfg):
+    """The brand spelling `company_aliases` gives for a company name, whichever signal it came from."""
+    return cfg["company_aliases"].get(company.lower(), company)
+
+
 def merge_variants(counts, cfg):
     """{spelling: spelling to use} for companies written several ways, from a Counter of how many people use each spelling.
-    The spelling used is one the config names, else the most common, else the first mixed-case one alphabetically."""
-    groups = defaultdict(list)
+    A name the config uses wins, even when nobody writes it that way and even when only one variant is seen;
+    otherwise the most common spelling, then the first mixed-case one alphabetically."""
+    groups, config = defaultdict(list), configured_names(cfg)
     for name in counts:
         if name != UNKNOWN:
             groups[company_key(name)].append(name)
-    known = set(cfg["canonical"].values())
     rename = {}
-    for names in groups.values():
-        if len(names) > 1:
-            best = min(names, key=lambda n: (n not in known, -counts[n], n == n.lower() or n == n.upper(), n))
-            rename.update({n: best for n in names if n != best})
+    for key, names in groups.items():
+        if key in config:
+            best = config[key]
+        elif len(names) > 1:
+            best = min(names, key=lambda n: (-counts[n], n == n.lower() or n == n.upper(), n))
+        else:
+            continue
+        rename.update({n: best for n in names if n != best})
     return rename
 
 
@@ -126,7 +143,7 @@ def resolve_company(login, p, profile, cfg):
     c = (profile.get("company") or "").strip()
     if c and not (cfg.get("non_company_re") and cfg["non_company_re"].search(c)):
         key = c.lstrip("@").strip().lower()
-        name = cfg["company_aliases"].get(c.lower()) or cfg["canonical"].get(key) or c.lstrip("@").strip()
+        name = cfg["company_aliases"].get(c.lower()) or cfg["company_aliases"].get(key) or cfg["canonical"].get(key) or c.lstrip("@").strip()
         if name:
             return name, "profile"
     return UNKNOWN, "unknown"
@@ -236,7 +253,10 @@ def aggregate(raw_dir, cfg, counted=DEFAULT_COUNTED, exclude_self_comments=True,
     internal = set(cfg["internal_companies"])
     contributors = []
     companies = defaultdict(lambda: {**{f: 0 for f in FIELD.values()}, "merged_prs": 0, "contributions": 0, "people": 0, "repos": set()})
-    resolved = {key: resolve_company(p["login"], p, users.get(p["login"] or "", {}), cfg) for key, p in people.items()}
+    resolved = {}
+    for key, p in people.items():
+        company, source = resolve_company(p["login"], p, users.get(p["login"] or "", {}), cfg)
+        resolved[key] = (apply_alias(company, cfg), source)  # brand spellings apply to every signal, not only the profile
     rename = merge_variants(Counter(company for company, _ in resolved.values()), cfg)  # "AWS" and "aws" become one company
     for key, p in people.items():
         login = p["login"]
