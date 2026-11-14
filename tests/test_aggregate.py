@@ -189,6 +189,14 @@ class NormalizeCompaniesTest(unittest.TestCase):
         self.assertNotEqual(key("Together AI"), key("Together Labs"))
         self.assertEqual(key("Inc."), "inc.")  # a name that is only a legal form is kept as it is
 
+    def test_company_key_keeps_letters_of_every_script(self):
+        key = aggregate.company_key
+        self.assertNotEqual(key("東京 Labs"), key("大阪 Labs"))
+        self.assertNotEqual(key("Яндекс"), key("Сбер"))
+        self.assertEqual(key("Café Inc."), key("CAFÉ"))
+        counts = aggregate.Counter({"東京 Labs": 1, "大阪 Labs": 1})
+        self.assertEqual(aggregate.merge_variants(counts, self.cfg), {})
+
     def test_variants_merge_into_the_most_common_spelling(self):
         counts = aggregate.Counter({"Acme": 3, "ACME Inc.": 1, "acme corp": 1, "Other": 2})
         self.assertEqual(aggregate.merge_variants(counts, self.cfg), {"ACME Inc.": "Acme", "acme corp": "Acme"})

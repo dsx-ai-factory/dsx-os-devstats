@@ -67,8 +67,8 @@ LEGAL_FORMS = {"inc", "incorporated", "llc", "ltd", "limited", "corp", "corporat
 
 def company_key(name):
     """What two spellings of one company have in common: "Red Hat, Inc." and "red hat" both give "red hat"."""
-    words = [w for w in re.sub(r"[^a-z0-9]+", " ", name.lower()).split() if w not in LEGAL_FORMS]
-    return " ".join(words) or name.lower()
+    words = [w for w in re.sub(r"[\W_]+", " ", name.casefold()).split() if w not in LEGAL_FORMS]  # \W keeps letters and digits of any script
+    return " ".join(words) or name.casefold()
 
 
 def merge_variants(counts, cfg):
