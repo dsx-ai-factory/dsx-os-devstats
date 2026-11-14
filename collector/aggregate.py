@@ -80,8 +80,11 @@ def configured_names(cfg):
 
 
 def apply_alias(company, cfg):
-    """The brand spelling `company_aliases` gives for a company name, whichever signal it came from."""
-    return cfg["company_aliases"].get(company.lower(), company)
+    """The brand spelling `company_aliases` gives for a company name, whichever signal it came from. An alias written
+    with the leading @ ("@nvidia") is tried first, then the name without it, as for a profile."""
+    aliases = cfg["company_aliases"]
+    text = company.strip()
+    return aliases.get(text.lower()) or aliases.get(text.lstrip("@").strip().lower()) or company
 
 
 def merge_variants(counts, cfg):

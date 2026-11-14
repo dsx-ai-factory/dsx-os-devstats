@@ -235,6 +235,14 @@ class NormalizeCompaniesTest(unittest.TestCase):
         out = aggregate.aggregate(ROOT / "tests" / "fixtures" / "raw", cfg)
         self.assertEqual({c["login"]: c for c in out["contributors"]}["nvdev"]["company"], "Mistral AI")
 
+    def test_aliases_apply_to_a_manual_mapping_with_a_leading_at(self):
+        for text, want in (("@Mistral", "Mistral AI"), (" @Lambda.ai ", "Lambda"), ("@nvidia", "NVIDIA"), ("@Unlisted Co", "@Unlisted Co")):
+            self.assertEqual(aggregate.apply_alias(text, self.cfg), want, text)
+        cfg = aggregate.load_cfg(ROOT / "config" / "affiliations.yml")
+        cfg["login_overrides"]["nvdev"] = "@Mistral"
+        out = aggregate.aggregate(ROOT / "tests" / "fixtures" / "raw", cfg)
+        self.assertEqual({c["login"]: c for c in out["contributors"]}["nvdev"]["company"], "Mistral AI")
+
     def test_profile_text_that_is_not_an_employer_is_unaffiliated(self):
         for text in ("Unemployed (open for work)", "Independent Consultant", "Self-employed Contractor", "Available for Hire!", "Formerly @RekkaLabs", "Funemployed"):
             self.assertEqual(self.profile(text), aggregate.UNKNOWN, text)
