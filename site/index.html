@@ -13,6 +13,8 @@
   * { box-sizing: border-box; }
   body { margin:0; font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--fg); }
   header { padding:20px 24px 4px; } h1 { margin:0; font-size:22px; display:flex; align-items:center; justify-content:space-between; } .sub { color:var(--muted); font-size:12px; } .gh { margin-left:auto; color:var(--text,inherit); vertical-align:middle; display:inline-flex; } .gh:hover { opacity:.7; }
+  .pair { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:12px; } .pair .card { margin:0; min-width:0; }
+  @media (max-width:1000px) { .pair { grid-template-columns:1fr; } }
   main { padding:12px 24px 40px; max-width:1200px; margin:0 auto; }
   .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin:12px 0; }
   .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px 16px; margin-bottom:12px; overflow-x:auto; }
@@ -66,8 +68,7 @@
   </div>
   <div class="card" id="repobar" hidden></div>
   <div class="kpis" id="kpis"></div>
-  <div class="card" id="share"></div>
-  <div class="card" id="tiers"></div>
+  <div class="pair"><div class="card" id="share"></div><div class="card" id="tiers"></div></div>
 
   <div class="card"><h2>Growth in contributions</h2>
     <p class="lede">Running total of contributions (not people or companies) over the selected dates. Choose which kinds of contribution to count, and whose.</p>
@@ -76,6 +77,8 @@
     <div class="controls" id="gmode"></div>
     <div class="legend" id="glegend"></div>
     <div id="growth"></div></div>
+
+  <div class="card"><h2>Monthly activity by contributor type</h2><div id="trend"></div></div>
 
   <div class="card" id="repolist"><h2>Repositories</h2><p class="lede">Every DSX OS repo: how many people contribute, each bar splits them into NVIDIA, other companies and no company identified, and Companies counts the companies other than NVIDIA. Click a repository to see only its numbers.</p><div class="legend"><span><i class="nv"></i>NVIDIA</span><span><i class="ext"></i>From other companies</span><span><i class="una"></i>No company identified</span></div><table id="repos"></table></div>
 
@@ -91,7 +94,6 @@
     <div class="controls"><label><input type="checkbox" id="heatnv"> Include NVIDIA</label></div>
     <div id="heat"></div></div>
 
-  <div class="card"><h2>Monthly activity by contributor type</h2><div id="trend"></div></div>
 
   <div class="card"><details open id="pdetails"><summary><h2>All contributors</h2></summary>
     <div class="legend"><span><i style="background:var(--t-pr)"></i>PRs</span><span><i style="background:var(--t-issue)"></i>Issues</span><span><i style="background:var(--t-prc)"></i>PR comments</span><span><i style="background:var(--t-ic)"></i>Issue comments</span></div>
@@ -103,7 +105,7 @@
     <p class="lede">Accounts that are not people, left out of every number on this page. These are all-time totals and do not follow the selected dates. A <b>bot</b> is an app such as dependabot, a <b>service account</b> is a CI account with an ordinary name, and a <b>deleted account</b> is GitHub's placeholder (<code>ghost</code>): real people did that work, but we cannot tell who.</p>
     <table id="extable"></table></details></div>
 
-  <div class="card" id="definition"><details open><summary>What counts as a contribution</summary>
+  <div class="card" id="definition"><details><summary>What counts as a contribution</summary>
     <p id="defn"></p>
     <p>Bots are excluded, and comment text is never stored. A <b>direct commit</b> is one that is not the squash or merge commit of a pull request, so a PR is never counted twice (once as the PR and once as its commit). Merge commits are not counted. Review approvals without a comment are not counted.</p>
     <p><b>Merged PRs</b> are counted on the day they were merged, for their author; they are part of the PRs opened, not extra contributions. <b>External</b> means a company other than NVIDIA was identified. <b>Unaffiliated</b> people are those we found no company for; they are not counted as external, because some may be NVIDIA employees using private emails. Each person's "Basis" column shows how their company was determined. <b>Tiers</b> group people by contributions in the window.</p></details></div>
@@ -359,6 +361,8 @@ fetch("data.json").then(r => r.json()).then(d => {
     pn.innerHTML = `${shownPeople.toLocaleString()} ${shownPeople === 1 ? "contributor" : "contributors"}` + (ppl.length !== shownPeople ? ` (filtered from ${ppl.length.toLocaleString()})` : "");
   };
 
+  // the definition starts collapsed, so a link to it opens it
+  document.addEventListener("click", e => { if (e.target.closest('a[href="#definition"]')) document.querySelector("#definition details").open = true; });
   document.getElementById("defn").innerHTML = "A <b>contribution</b> is any one of: " + (d.counted || []).map(k => TYPE_NAMES[k] || k).join("; ") +
     ". Every individual item counts separately, so three comments on one pull request are three contributions. Each is dated when it happened and counted only if that date falls inside the selected window." + (d.exclude_self_comments ? " Comments on your own pull request or issue are not counted." : "");
   render();
