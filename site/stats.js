@@ -14,21 +14,26 @@ const DevStats = (() => {
   const compute = (d, rows, win, repoName, merged = []) => {
     const A = d.activity, counted = new Set(d.counted || []), isCounted = A.kinds.map(k => counted.has(k));
     const internal = new Set(d.companies.filter(c => c.internal).map(c => c.company));
-    const per = new Map(), repoSets = A.repos.map(() => new Set()), monthly = {}, sel = repoName ? d.repos.findIndex(r => r.name === repoName) : -1;
+    const coRepos = {}, per = new Map(), repoSets = A.repos.map(() => new Set()), monthly = {}, sel = repoName ? d.repos.findIndex(r => r.name === repoName) : -1;
     for (const [pi, ri, day, ...n] of rows) {
       if (day < win.from || day > win.to) continue;
       repoSets[ri].add(pi);                  // the repositories table always lists every repo
       if (sel >= 0 && ri !== sel) continue;  // everything else follows the selected repo
-      let p = per.get(pi); if (!p) per.set(pi, p = { n: [0, 0, 0, 0, 0], repos: new Set(), last: "", rc: new Map() });
+      let p = per.get(pi); if (!p) per.set(pi, p = { n: [0, 0, 0, 0, 0], repos: new Set(), last: "", rc: new Map(), byRepo: new Map() });
       n.forEach((v, i) => p.n[i] += v); p.repos.add(ri);
       // weight for "top repo": counted contributions first, other activity breaks ties
       p.rc.set(ri, (p.rc.get(ri) || 0) + n.reduce((a, v, i) => a + (isCounted[i] ? 1000 * v : v), 0));
       if (day > p.last) p.last = day;
-      const contrib = n.reduce((a, v, i) => a + (isCounted[i] ? v : 0), 0), co = d.contributors[pi].company, mo = day.slice(0, 7);
+      const contrib = n.reduce((a, v, i) => a + (isCounted[i] ? v : 0), 0);
+      p.byRepo.set(ri, (p.byRepo.get(ri) || 0) + contrib);  // counted contributions in each repo, for the repos list
+      const co = d.contributors[pi].company, mo = day.slice(0, 7);
       ((monthly[co] ??= {})[mo] ??= 0); monthly[co][mo] += contrib;
+      const cr = (coRepos[co] ??= new Map()).get(ri) || { contributions: 0, people: new Set() };  // what each company does in each repo
+      cr.contributions += contrib; cr.people.add(pi); coRepos[co].set(ri, cr);
     }
     const people = [...per].map(([pi, p]) => {
       const base = d.contributors[pi], o = { ...base, idx: pi, nrepos: p.repos.size, last: p.last, toprepo: d.repos[[...p.rc].sort((a, b) => b[1] - a[1])[0][0]].name };
+      o.repos = [...p.byRepo].map(([ri, v]) => ({ name: d.repos[ri].name, contributions: v })).sort((a, b) => b.contributions - a.contributions);
       FIELDS.forEach((f, i) => o[f] = p.n[i]); o.contributions = p.n.reduce((a, v, i) => a + (isCounted[i] ? v : 0), 0); return o;
     });
     const companies = {};
@@ -36,6 +41,7 @@ const DevStats = (() => {
       const c = companies[p.company] ??= { company: p.company, internal: internal.has(p.company), people: 0, contributions: 0, commits: 0, prs: 0, issues: 0, pr_comments: 0, issue_comments: 0 };
       c.people++; c.contributions += p.contributions; FIELDS.forEach(f => c[f] += p[f]);
     }
+    for (const c of Object.values(companies)) c.repos = [...(coRepos[c.company] || [])].map(([ri, v]) => ({ name: d.repos[ri].name, contributions: v.contributions, people: v.people.size })).sort((a, b) => b.contributions - a.contributions);
     const repos = d.repos.map((r, i) => {
       const who = [...repoSets[i]].map(pi => d.contributors[pi]), out = who.filter(c => !internal.has(c.company));
       return { ...r, contributors: who.length, nvidia: who.length - out.length, other_company: out.filter(c => c.company !== UNKNOWN).length, no_company: out.filter(c => c.company === UNKNOWN).length, external_companies: new Set(out.filter(c => c.company !== UNKNOWN).map(c => c.company)).size };
