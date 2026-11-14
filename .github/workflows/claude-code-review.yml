@@ -38,7 +38,15 @@ jobs:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           plugin_marketplaces: 'https://github.com/anthropics/claude-code.git'
           plugins: 'code-review@claude-code-plugins'
-          prompt: '/code-review:code-review --comment ${{ github.repository }}/pull/${{ github.event.pull_request.number }}'
+          # The plugin stops when Claude has already commented on the pull request, which would skip every push after the first.
+          # So the prompt asks for a review of this head commit, and treats a comment as "already reviewed" only if it names this commit.
+          prompt: |
+            /code-review:code-review --comment ${{ github.repository }}/pull/${{ github.event.pull_request.number }}
+
+            Review the pull request at its current head commit, ${{ github.event.pull_request.head.sha }}.
+            For the "Claude has already commented" check, count only a Claude comment that names this exact commit
+            as "Reviewed commit <sha>". Comments from earlier commits do not count, so review again.
+            Start the comment you post with "Reviewed commit ${{ github.event.pull_request.head.sha }}".
           claude_args: '--allowedTools "mcp__github_inline_comment__create_inline_comment"'
           # See https://github.com/anthropics/claude-code-action/blob/main/docs/usage.md
           # or https://code.claude.com/docs/en/cli-reference for available options
