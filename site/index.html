@@ -79,7 +79,7 @@
   <div class="card" id="repolist"><h2>Repositories</h2><p class="lede">Every DSX OS repo: how many people contribute, each bar splits them into NVIDIA, other companies and no company identified, and Companies counts the companies other than NVIDIA. Click a repository to see only its numbers.</p><div class="legend"><span><i class="nv"></i>NVIDIA</span><span><i class="ext"></i>From other companies</span><span><i class="una"></i>No company identified</span></div><table id="repos"></table></div>
 
   <div class="card"><details open id="codetails"><summary><h2>Contributing companies</h2></summary>
-    <div class="controls"><input type="search" id="coq" placeholder="Search companies or people"><label><input type="checkbox" id="conv"> Include NVIDIA</label></div>
+    <div class="controls"><input type="search" id="coq" placeholder="Search companies or people"><label><input type="checkbox" id="conv"> Include NVIDIA</label><label><input type="checkbox" id="corepos"> Show repositories</label></div>
     <p class="lede" id="coLede"></p>
     <div class="legend"><span><i style="background:var(--t-commit)"></i>Direct commits</span><span><i style="background:var(--t-pr)"></i>PRs</span><span><i style="background:var(--t-issue)"></i>Issues</span><span><i style="background:var(--t-comment)"></i>Comments</span><span style="margin-left:16px"><i class="nv"></i>NVIDIA</span><span><i class="ext"></i>External company</span><span><i class="una"></i>Unaffiliated (no company identified)</span></div>
     <p class="sub" id="cocount"></p>
@@ -241,7 +241,7 @@ fetch("data.json").then(r => r.json()).then(d => {
   const q = document.getElementById("q"), ex = document.getElementById("extonly"), heatnv = document.getElementById("heatnv"), conv = document.getElementById("conv"), coq = document.getElementById("coq");
   q.oninput = ex.onchange = () => render();
   heatnv.onchange = () => render();
-  conv.onchange = coq.oninput = () => render();
+  conv.onchange = coq.oninput = document.getElementById("corepos").onchange = () => render();
 
   const render = () => {
     const R = compute(), days = win.hours ? 1 : daysBetween(win.from, win.to);
@@ -297,18 +297,19 @@ fetch("data.json").then(r => r.json()).then(d => {
     const matches = c => !cq || label(c.company).toLowerCase().includes(cq) || (who.get(c.company) || "").includes(cq);
     const showNv = incNv || !!cq;  // searching also looks at NVIDIA, so a search for an NVIDIA person finds them
     const ext = R.companies.filter(c => (showNv || !c.internal) && matches(c)).sort((a, b) => (a.company === UNKNOWN) - (b.company === UNKNOWN) || b.contributions - a.contributions);
+    const showRepos = document.getElementById("corepos").checked, ncol = showRepos ? 5 : 4;
     const maxExt = Math.max(1, ...ext.map(c => c.contributions)), cm = p => p.pr_comments + p.issue_comments;
     const rows = ext.map((c, ci) => {
-      const repoRow = open.has(c.company) ? `<tr class="sub-row"><td></td><td colspan="3"><span class="sub"><b>Repositories</b> (contributions): ${c.repos.map(r => `${esc(r.name)} ${r.contributions}`).join(" · ")}</span></td><td></td></tr>` : "";
+      const repoRow = showRepos && open.has(c.company) ? `<tr class="sub-row"><td></td><td colspan="3"><span class="sub"><b>Repositories</b> (contributions): ${c.repos.map(r => `${esc(r.name)} ${r.contributions}`).join(" · ")}</span></td><td></td></tr>` : "";
       const kids = repoRow + (open.has(c.company) ? ppl.filter(p => p.company === c.company).sort((a, b) => b.contributions - a.contributions).map(p => `<tr class="sub-row"><td></td><td>
-        ${p.login ? `<a href="https://github.com/${esc(p.login)}">${esc(p.name || p.login)}</a> <span class="sub">@${esc(p.login)}</span>` : esc(p.name)}</td><td></td><td></td>
+        ${p.login ? `<a href="https://github.com/${esc(p.login)}">${esc(p.name || p.login)}</a> <span class="sub">@${esc(p.login)}</span>` : esc(p.name)}</td><td></td>${showRepos ? "<td></td>" : ""}
         <td class="barcell"><span class="sub">${p.contributions} · ${p.commits} commits, ${p.prs} PRs, ${p.issues} issues, ${cm(p)} comments · ${esc(BASIS[p.source] || p.source)}</span></td></tr>`).join("") : "");
       return `<tr class="co" data-co="${esc(c.company)}"><td class="n"><span class="sub">${ci + 1}</span></td><td><span class="caret">${open.has(c.company) ? "▾" : "▸"}</span><span class="tag ${kind(c.company)}">${esc(label(c.company))}</span></td>
-        <td class="n">${c.people}</td><td class="sub" title="${esc(c.repos.map(r => r.name).join(", "))}">${c.repos.length} ${c.repos.length === 1 ? "repo" : "repos"}: ${esc(c.repos.slice(0, 2).map(r => r.name).join(", "))}${c.repos.length > 2 ? ` +${c.repos.length - 2}` : ""}</td><td class="barcell"><div style="display:flex;align-items:center;gap:8px"><div class="stack" style="width:${100 * c.contributions / maxExt}%">${[...(counted.has("commit") ? [["Direct commits", c.commits, "commit"]] : []), ["PRs", c.prs, "pr"], ["Issues", c.issues, "issue"], ["Comments", cm(c), "comment"]].map(([n, v, t]) => v ? `<i title="${n}: ${v}" style="flex:${v};background:var(--t-${t})"></i>` : "").join("")}</div><b>${c.contributions}</b></div></td></tr>${kids}`;
+        <td class="n">${c.people}</td>${!showRepos ? "" : `<td class="sub" title="${esc(c.repos.map(r => r.name).join(", "))}">${c.repos.length} ${c.repos.length === 1 ? "repo" : "repos"}: ${esc(c.repos.slice(0, 2).map(r => r.name).join(", "))}${c.repos.length > 2 ? ` +${c.repos.length - 2}` : ""}</td>`}<td class="barcell"><div style="display:flex;align-items:center;gap:8px"><div class="stack" style="width:${100 * c.contributions / maxExt}%">${[...(counted.has("commit") ? [["Direct commits", c.commits, "commit"]] : []), ["PRs", c.prs, "pr"], ["Issues", c.issues, "issue"], ["Comments", cm(c), "comment"]].map(([n, v, t]) => v ? `<i title="${n}: ${v}" style="flex:${v};background:var(--t-${t})"></i>` : "").join("")}</div><b>${c.contributions}</b></div></td></tr>${kids}`;
     }).join("");
     const cc = document.getElementById("cocount");
     cc.innerHTML = `${ext.length.toLocaleString()} ${ext.length === 1 ? "company" : "companies"}` + (cq ? ` (matching, out of ${R.companies.filter(c => showNv || !c.internal).length.toLocaleString()})` : "") + (cq && !incNv ? " (NVIDIA included while searching)" : "");
-    document.getElementById("companies").innerHTML = `<thead><tr><th class="n">#</th><th>Company</th><th class="n">Contributors</th><th>Repositories</th><th>Contributions</th></tr></thead><tbody>${rows || '<tr><td colspan="5" class="sub">' + (cq ? "No company or person matches." : "No contributors in this window.") + '</td></tr>'}</tbody>`;
+    document.getElementById("companies").innerHTML = `<thead><tr><th class="n">#</th><th>Company</th><th class="n">Contributors</th>${showRepos ? "<th>Repositories</th>" : ""}<th>Contributions</th></tr></thead><tbody>${rows || '<tr><td colspan="' + ncol + '" class="sub">' + (cq ? "No company or person matches." : "No contributors in this window.") + '</td></tr>'}</tbody>`;
     document.querySelectorAll("#companies tr.co").forEach(tr => tr.onclick = () => { const c = tr.dataset.co; open.has(c) ? open.delete(c) : open.add(c); render(); });
 
     // heatmap
