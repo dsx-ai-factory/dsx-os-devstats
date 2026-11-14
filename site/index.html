@@ -24,6 +24,7 @@
   .nv { background:var(--nv); } .ext { background:var(--ext); } .una { background:var(--una); }
   table { width:100%; border-collapse:collapse; font-size:13px; } th,td { padding:6px 8px; border-bottom:1px solid var(--line); text-align:left; vertical-align:middle; }
   .scroll { max-height:360px; overflow:auto; } #pscroll { max-height:380px; } .scroll th { position:sticky; top:0; background:var(--card); z-index:1; }
+  th button { font:inherit; color:inherit; cursor:pointer; padding:0; margin:0; border:0; background:none; text-align:inherit; }
   th { color:var(--muted); font-weight:600; cursor:pointer; user-select:none; white-space:nowrap; } td.n,th.n { text-align:right; font-variant-numeric:tabular-nums; }
   tr.co { cursor:pointer; } tr.co:hover { background:var(--hover); } tr.sub-row td { background:var(--hover); padding-left:28px; }
   .caret { display:inline-block; width:14px; color:var(--muted); } .barcell { width:30%; } .bar { height:12px; border-radius:3px; min-width:2px; } .dot { display:inline-block; width:10px; height:10px; border-radius:2px; } .ctl { display:inline-block; min-width:44px; font-size:12px; color:var(--muted); font-weight:600; text-transform:uppercase; }
@@ -183,9 +184,14 @@ fetch("data.json").then(r => r.json()).then(d => {
     const el = document.getElementById(id), st = sortState[id] ??= { key: defSort, desc: true };
     let r = rows(); if (st.key) r = [...r].sort((a, b) => (st.desc ? -1 : 1) * ((a[st.key] > b[st.key]) - (a[st.key] < b[st.key])));
     const total = r.length; r = r.slice(0, limit);  // the limit applies after sorting, so the rows shown are the top ones
-    el.innerHTML = "<thead><tr>" + cols.map(c => `<th class="${c.n ? "n" : ""}" data-k="${c.k}">${c.h}</th>`).join("") + "</tr></thead><tbody>" +
+    el.innerHTML = "<thead><tr>" + cols.map(c => `<th class="${c.n ? "n" : ""}" data-k="${c.k}"${st.key === c.k ? ` aria-sort="${st.desc ? "descending" : "ascending"}"` : ""}><button type="button">${c.h}</button></th>`).join("") + "</tr></thead><tbody>" +
       (r.map((x, i) => "<tr>" + cols.map(c => `<td class="${c.n ? "n" : ""}">${c.f ? c.f(x, i) : esc(x[c.k])}</td>`).join("") + "</tr>").join("") || `<tr><td colspan="${cols.length}" class="sub">No activity in this window.</td></tr>`) + "</tbody>";
-    el.querySelectorAll("th").forEach(th => th.onclick = () => { const k = th.dataset.k; if (k === "#") return; st.desc = st.key === k ? !st.desc : true; st.key = k; render(); });
+    // Each header holds a native button, so it keeps its header role and works from the keyboard. A click anywhere in the cell sorts;
+    // render() rebuilds the headers, so a keyboard sort (a click with detail 0) puts focus back on its button.
+    el.querySelectorAll("th").forEach(th => th.onclick = e => {
+      const k = th.dataset.k; st.desc = st.key === k ? !st.desc : k !== "rank"; st.key = k; render();
+      if (e.detail === 0) el.querySelector(`th[data-k="${k}"] button`)?.focus();
+    });
     return total;
   };
   const GTYPES = [["commit", "Direct commits", 0], ["pr", "PRs", 1], ["issue", "Issues", 2], ["pr_comment", "PR comments", 3], ["issue_comment", "Issue comments", 4]];
@@ -299,11 +305,14 @@ fetch("data.json").then(r => r.json()).then(d => {
     const ext = R.companies.filter(c => (showNv || !c.internal) && matches(c)).sort((a, b) => (a.company === UNKNOWN) - (b.company === UNKNOWN) || b.contributions - a.contributions);
     const showRepos = document.getElementById("corepos").checked, ncol = showRepos ? 5 : 4;
     const maxExt = Math.max(1, ...ext.map(c => c.contributions)), cm = p => p.pr_comments + p.issue_comments;
-    const rows = ext.map((c, ci) => {
+    // a company's rank is its place among all companies in the view, so a search does not renumber it (ties share a rank; unaffiliated is last)
+    const rankAmong = list => { const m = new Map(); [...list].sort((a, b) => (a.company === UNKNOWN) - (b.company === UNKNOWN) || b.contributions - a.contributions).forEach((c, i, all) => m.set(c.company, i && c.contributions === all[i - 1].contributions && (c.company === UNKNOWN) === (all[i - 1].company === UNKNOWN) ? m.get(all[i - 1].company) : i + 1)); return m; };
+    const rankView = rankAmong(R.companies.filter(c => incNv || !c.internal)), rankAll = rankAmong(R.companies);  // rankAll covers an NVIDIA company found by a search while "Include NVIDIA" is off
+    const rows = ext.map(c => {
       const kids = (open.has(c.company) ? ppl.filter(p => p.company === c.company).sort((a, b) => b.contributions - a.contributions).map(p => `<tr class="sub-row"><td></td><td>
         ${p.login ? `<a href="https://github.com/${esc(p.login)}">${esc(p.name || p.login)}</a> <span class="sub">@${esc(p.login)}</span>` : esc(p.name)}</td><td></td>${showRepos ? `<td class="sub">${p.repos.map(r => `${esc(r.name)} ${r.contributions}`).join(" · ")}</td>` : ""}
         <td class="barcell"><span class="sub">${p.contributions} · ${p.commits} commits, ${p.prs} PRs, ${p.issues} issues, ${cm(p)} comments · ${esc(BASIS[p.source] || p.source)}</span></td></tr>`).join("") : "");
-      return `<tr class="co" data-co="${esc(c.company)}"><td class="n"><span class="sub">${ci + 1}</span></td><td><span class="caret">${open.has(c.company) ? "▾" : "▸"}</span><span class="tag ${kind(c.company)}">${esc(label(c.company))}</span></td>
+      return `<tr class="co" data-co="${esc(c.company)}"><td class="n"><span class="sub">${rankView.get(c.company) ?? rankAll.get(c.company)}</span></td><td><span class="caret">${open.has(c.company) ? "▾" : "▸"}</span><span class="tag ${kind(c.company)}">${esc(label(c.company))}</span></td>
         <td class="n">${c.people}</td>${!showRepos ? "" : `<td class="sub" title="${esc(c.repos.map(r => r.name).join(", "))}">${c.repos.length} ${c.repos.length === 1 ? "repo" : "repos"}: ${esc(c.repos.slice(0, 2).map(r => r.name).join(", "))}${c.repos.length > 2 ? ` +${c.repos.length - 2}` : ""}</td>`}<td class="barcell"><div style="display:flex;align-items:center;gap:8px"><div class="stack" style="width:${100 * c.contributions / maxExt}%">${[...(counted.has("commit") ? [["Direct commits", c.commits, "commit"]] : []), ["PRs", c.prs, "pr"], ["Issues", c.issues, "issue"], ["Comments", cm(c), "comment"]].map(([n, v, t]) => v ? `<i title="${n}: ${v}" style="flex:${v};background:var(--t-${t})"></i>` : "").join("")}</div><b>${c.contributions}</b></div></td></tr>${kids}`;
     }).join("");
     const cc = document.getElementById("cocount");
@@ -336,8 +345,9 @@ fetch("data.json").then(r => r.json()).then(d => {
     // all contributors
     const maxPerson = Math.max(1, ...ppl.map(c => c.contributions));
     const pq = q.value.trim().toLowerCase(), pf = ppl.filter(c => (!ex.checked || kind(c.company) !== "nv") && (!pq || [c.name, c.login, label(c.company)].join(" ").toLowerCase().includes(pq)));
+    [...ppl].sort((a, b) => b.contributions - a.contributions).forEach((c, i, all) => c.rank = i && c.contributions === all[i - 1].contributions ? all[i - 1].rank : i + 1);  // overall rank in the window, whatever the filters or the sort; ties share a rank
     const shownPeople = table("people", [
-      { k: "#", n: true, h: "#", f: (c, i) => `<span class="sub">${i + 1}</span>` },
+      { k: "rank", n: true, h: "<span title='Rank by contributions; it stays with the person when you sort by another column'>#</span>", f: c => `<span class="sub">${c.rank}</span>` },
       { k: "login", h: "Contributor", f: c => c.login ? `<a href="https://github.com/${esc(c.login)}">${esc(c.name || c.login)}</a> <span class="sub">@${esc(c.login)}</span>` : esc(c.name) },
       { k: "company", h: "Company", f: c => `<span class="tag ${cls(c)}">${esc(label(c.company))}</span>` },
       { k: "contributions", h: "<span title='Bar length uses a square-root scale so smaller contributors stay visible'>Contributions</span>", f: c => `<div style="display:flex;align-items:center;gap:8px;min-width:200px"><div class="stack" style="width:${Math.max(3, 80 * Math.sqrt(c.contributions / maxPerson))}%;min-width:4px">${[...(counted.has("commit") ? [["Direct commits", c.commits, "commit"]] : []), ["PRs", c.prs, "pr"], ["Issues", c.issues, "issue"], ["PR comments", c.pr_comments, "prc"], ["Issue comments", c.issue_comments, "ic"]].map(([n, v, t]) => v ? `<i title="${n}: ${v}" style="flex:${v};background:var(--t-${t})"></i>` : "").join("")}</div><b>${c.contributions}</b></div>` },
