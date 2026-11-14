@@ -24,6 +24,7 @@
   .nv { background:var(--nv); } .ext { background:var(--ext); } .una { background:var(--una); }
   table { width:100%; border-collapse:collapse; font-size:13px; } th,td { padding:6px 8px; border-bottom:1px solid var(--line); text-align:left; vertical-align:middle; }
   .scroll { max-height:360px; overflow:auto; } #pscroll { max-height:380px; } .scroll th { position:sticky; top:0; background:var(--card); z-index:1; }
+  th button { font:inherit; color:inherit; cursor:pointer; padding:0; margin:0; border:0; background:none; text-align:inherit; }
   th { color:var(--muted); font-weight:600; cursor:pointer; user-select:none; white-space:nowrap; } td.n,th.n { text-align:right; font-variant-numeric:tabular-nums; }
   tr.co { cursor:pointer; } tr.co:hover { background:var(--hover); } tr.sub-row td { background:var(--hover); padding-left:28px; }
   .caret { display:inline-block; width:14px; color:var(--muted); } .barcell { width:30%; } .bar { height:12px; border-radius:3px; min-width:2px; } .dot { display:inline-block; width:10px; height:10px; border-radius:2px; } .ctl { display:inline-block; min-width:44px; font-size:12px; color:var(--muted); font-weight:600; text-transform:uppercase; }
@@ -183,13 +184,13 @@ fetch("data.json").then(r => r.json()).then(d => {
     const el = document.getElementById(id), st = sortState[id] ??= { key: defSort, desc: true };
     let r = rows(); if (st.key) r = [...r].sort((a, b) => (st.desc ? -1 : 1) * ((a[st.key] > b[st.key]) - (a[st.key] < b[st.key])));
     const total = r.length; r = r.slice(0, limit);  // the limit applies after sorting, so the rows shown are the top ones
-    el.innerHTML = "<thead><tr>" + cols.map(c => `<th class="${c.n ? "n" : ""}" data-k="${c.k}" tabindex="0" role="button"${st.key === c.k ? ` aria-sort="${st.desc ? "descending" : "ascending"}"` : ""}>${c.h}</th>`).join("") + "</tr></thead><tbody>" +
+    el.innerHTML = "<thead><tr>" + cols.map(c => `<th class="${c.n ? "n" : ""}" data-k="${c.k}"${st.key === c.k ? ` aria-sort="${st.desc ? "descending" : "ascending"}"` : ""}><button type="button">${c.h}</button></th>`).join("") + "</tr></thead><tbody>" +
       (r.map((x, i) => "<tr>" + cols.map(c => `<td class="${c.n ? "n" : ""}">${c.f ? c.f(x, i) : esc(x[c.k])}</td>`).join("") + "</tr>").join("") || `<tr><td colspan="${cols.length}" class="sub">No activity in this window.</td></tr>`) + "</tbody>";
-    // headers sort on click, and on Enter or Space; render() rebuilds them, so a keyboard sort puts focus back on its header
-    const sortBy = (k, viaKey) => { st.desc = st.key === k ? !st.desc : k !== "rank"; st.key = k; render(); if (viaKey) el.querySelector(`th[data-k="${k}"]`)?.focus(); };
-    el.querySelectorAll("th").forEach(th => {
-      th.onclick = () => sortBy(th.dataset.k, false);
-      th.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); sortBy(th.dataset.k, true); } };
+    // Each header holds a native button, so it keeps its header role and works from the keyboard. A click anywhere in the cell sorts;
+    // render() rebuilds the headers, so a keyboard sort (a click with detail 0) puts focus back on its button.
+    el.querySelectorAll("th").forEach(th => th.onclick = e => {
+      const k = th.dataset.k; st.desc = st.key === k ? !st.desc : k !== "rank"; st.key = k; render();
+      if (e.detail === 0) el.querySelector(`th[data-k="${k}"] button`)?.focus();
     });
     return total;
   };
