@@ -2,7 +2,8 @@
 """Turn raw GitHub data (data/raw) into site/data.json with per-company and per-contributor stats."""
 import argparse
 import json
-from collections import defaultdict
+import re
+from collections import Counter, defaultdict
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -56,7 +57,34 @@ def load_cfg(path):
                        **{b.lower(): "deleted account" for b in cfg.get("deleted_accounts", [])}}
     names = [*cfg["internal_companies"], *cfg["email_domains"].values(), *cfg["org_companies"].values(), *cfg["company_aliases"].values()]
     cfg["canonical"] = {n.lower(): n for n in names}  # "Nvidia" / "NVIDIA " in a profile -> "NVIDIA"
+    # profile text that says what someone does or did, not who employs them ("Unemployed", "Independent", "Formerly @x")
+    cfg["non_company_re"] = re.compile("|".join(f"(?:{p})" for p in cfg.get("non_companies", [])), re.I) if cfg.get("non_companies") else None
     return cfg
+
+
+LEGAL_FORMS = {"inc", "incorporated", "llc", "ltd", "limited", "corp", "corporation", "co", "company", "gmbh", "plc", "pvt", "ag", "bv", "sa", "srl", "lp"}
+
+
+def company_key(name):
+    """What two spellings of one company have in common: "Red Hat, Inc." and "red hat" both give "red hat"."""
+    words = [w for w in re.sub(r"[^a-z0-9]+", " ", name.lower()).split() if w not in LEGAL_FORMS]
+    return " ".join(words) or name.lower()
+
+
+def merge_variants(counts, cfg):
+    """{spelling: spelling to use} for companies written several ways, from a Counter of how many people use each spelling.
+    The spelling used is one the config names, else the most common, else the first mixed-case one alphabetically."""
+    groups = defaultdict(list)
+    for name in counts:
+        if name != UNKNOWN:
+            groups[company_key(name)].append(name)
+    known = set(cfg["canonical"].values())
+    rename = {}
+    for names in groups.values():
+        if len(names) > 1:
+            best = min(names, key=lambda n: (n not in known, -counts[n], n == n.lower() or n == n.upper(), n))
+            rename.update({n: best for n in names if n != best})
+    return rename
 
 
 def is_bot(login, name, cfg):
@@ -96,7 +124,7 @@ def resolve_company(login, p, profile, cfg):
         if company:
             return company, "org"
     c = (profile.get("company") or "").strip()
-    if c:
+    if c and not (cfg.get("non_company_re") and cfg["non_company_re"].search(c)):
         key = c.lstrip("@").strip().lower()
         name = cfg["company_aliases"].get(c.lower()) or cfg["canonical"].get(key) or c.lstrip("@").strip()
         if name:
@@ -208,10 +236,13 @@ def aggregate(raw_dir, cfg, counted=DEFAULT_COUNTED, exclude_self_comments=True,
     internal = set(cfg["internal_companies"])
     contributors = []
     companies = defaultdict(lambda: {**{f: 0 for f in FIELD.values()}, "merged_prs": 0, "contributions": 0, "people": 0, "repos": set()})
+    resolved = {key: resolve_company(p["login"], p, users.get(p["login"] or "", {}), cfg) for key, p in people.items()}
+    rename = merge_variants(Counter(company for company, _ in resolved.values()), cfg)  # "AWS" and "aws" become one company
     for key, p in people.items():
         login = p["login"]
         profile = users.get(login or "", {})
-        p["company"], p["source"] = resolve_company(login, p, profile, cfg)
+        company, p["source"] = resolved[key]
+        p["company"] = rename.get(company, company)
         contributors.append({
             "id": key, "login": login, "name": profile.get("name") or p["name"],
             "company": p["company"], "source": p["source"], "external": p["company"] not in internal and p["company"] != UNKNOWN,

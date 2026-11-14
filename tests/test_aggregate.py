@@ -175,6 +175,48 @@ class DotenvTest(unittest.TestCase):
                     os.environ.pop(k, None)
 
 
+class NormalizeCompaniesTest(unittest.TestCase):
+    def setUp(self):
+        self.cfg = aggregate.load_cfg(ROOT / "config" / "affiliations.yml")
+
+    def profile(self, text):
+        return aggregate.resolve_company("x", {"emails": {}, "signoffs": {}}, {"company": text}, self.cfg)[0]
+
+    def test_company_key_ignores_case_punctuation_and_legal_forms(self):
+        key = aggregate.company_key
+        self.assertEqual(key("Red Hat, Inc."), key("red hat"))
+        self.assertEqual(key("Fujitsu Limited"), key("Fujitsu"))
+        self.assertNotEqual(key("Together AI"), key("Together Labs"))
+        self.assertEqual(key("Inc."), "inc.")  # a name that is only a legal form is kept as it is
+
+    def test_variants_merge_into_the_most_common_spelling(self):
+        counts = aggregate.Counter({"Acme": 3, "ACME Inc.": 1, "acme corp": 1, "Other": 2})
+        self.assertEqual(aggregate.merge_variants(counts, self.cfg), {"ACME Inc.": "Acme", "acme corp": "Acme"})
+
+    def test_a_name_the_config_knows_wins_over_a_more_common_spelling(self):
+        counts = aggregate.Counter({"Red Hat Inc.": 5, "Red Hat": 1})
+        self.assertEqual(aggregate.merge_variants(counts, self.cfg), {"Red Hat Inc.": "Red Hat"})
+
+    def test_unaffiliated_and_different_companies_are_not_merged(self):
+        counts = aggregate.Counter({aggregate.UNKNOWN: 4, "Weave": 1, "Weaviate": 1})
+        self.assertEqual(aggregate.merge_variants(counts, self.cfg), {})
+
+    def test_aliases_fix_brand_spellings(self):
+        self.assertEqual([self.profile(x) for x in ("aws", "Aws", "VMWARE", "vmware", "Lambda.ai")], ["AWS", "AWS", "VMware", "VMware", "Lambda"])
+
+    def test_profile_text_that_is_not_an_employer_is_unaffiliated(self):
+        for text in ("Unemployed (open for work)", "Independent Consultant", "Self-employed Contractor", "Available for Hire!", "Formerly @RekkaLabs", "Funemployed"):
+            self.assertEqual(self.profile(text), aggregate.UNKNOWN, text)
+
+    def test_real_employers_are_not_mistaken_for_non_companies(self):
+        for text in ("Red Hat", "Exodus", "Excellent Co", "Stripe"):
+            self.assertEqual(self.profile(text), text)
+
+    def test_a_non_company_does_not_override_a_stronger_signal(self):
+        p = {"emails": {"dev@suse.com": "2026-01-01"}, "signoffs": {}}
+        self.assertEqual(aggregate.resolve_company("x", p, {"company": "Independent"}, self.cfg), ("SUSE", "email"))
+
+
 if __name__ == "__main__":
     unittest.main()
 

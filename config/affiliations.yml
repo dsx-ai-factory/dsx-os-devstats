@@ -38,11 +38,32 @@ email_domains:
   kanzhun.com: Kanzhun
   mundiapolis.ma: Mundiapolis University
 company_aliases:
+  aws: AWS
+  datadog: Datadog
+  vmware: VMware
+  lambda.ai: Lambda
+  mistral: Mistral AI
   '@nvidia': NVIDIA
   nvidia corporation: NVIDIA
   nvidia corp: NVIDIA
   suse llc: SUSE
   red hat, inc.: Red Hat
+# Profile text that is not an employer. These people are Unaffiliated unless another signal names a company. Regular expressions, case-insensitive.
+non_companies:
+  - unemploy
+  - funemploy
+  - independent
+  - self[- ]?employed
+  - freelanc
+  - available for hire
+  - open for work
+  - looking for
+  - student
+  - retired
+  - ^formerly\b
+  - ^previously\b
+  - ^ex[- ]
+  - ^(none|n/?a|-)$
 login_overrides:
   ShwetaBarge: NVIDIA  # Shweta Barge
   SherinDaher-Runai: NVIDIA
