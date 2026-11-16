@@ -60,6 +60,15 @@ People are grouped by their contributions in the selected window: **Drive-by** (
 **No counted contribution** row (it appears only when someone is in it), so the rows always add up to all contributors. The cut-offs are in `config/metrics.yml`; they are
 thresholds, not weights.
 
+## Community health
+
+All of these follow the selected window and repository, and use the contributions defined above.
+
+- **Bus factor**: the smallest number of people who together account for at least half of all contributions. The Who list names them with their shares and repositories.
+- **Elephant factor**: the same count for companies. NVIDIA counts as a company; "unaffiliated" is not one company, so those people are left out and the percentages are of what identified companies contributed. It is 0 when no company has any contributions.
+- **Active contributors**: people with at least one counted contribution in the window. The card compares it with the window of the same length before it; the comparison is left out for the full range, for the last 24 hours, and when the earlier window would start before the data.
+- **Active contributors view** (Contributions over time): people with a counted contribution in each month, split by who they are or by new and returning. A person is **new** in their first month with a counted contribution in the data, whatever the window, and **returning** after that. The first month of the data has no history, so nobody is called new in it. **Retention** is the share of the people active in the month before who were active again, shown for the latest complete month.
+
 ## Known caveats
 
 - Every other comment counts, including each inline review comment, so heavy reviewers score high and one long thread

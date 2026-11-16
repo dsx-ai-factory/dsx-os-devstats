@@ -62,3 +62,31 @@ test("with only unaffiliated contributions the elephant factor is 0 but the bus 
   assert.strictEqual(H.bus.count, 1);
   assert.strictEqual(H.elephant.count, 0);
 });
+
+// months: alice active in Jan and Feb, bob only in Feb, carol (unaffiliated) only in Mar
+const prow = [[0, 0, "2026-01-10", 3], [0, 0, "2026-02-03", 2], [1, 0, "2026-02-05", 4], [2, 1, "2026-03-09", 1]];
+const pm = { ...data, window: { since: "2026-01-01" }, activity: { ...data.activity, rows: prow } };
+
+test("peopleByMonth counts active people, new versus returning, and retention", () => {
+  const M = DevStats.peopleByMonth(pm, prow, { from: "2026-01-01", to: "2026-03-31" }, null);
+  assert.deepStrictEqual(M.map(m => [m.month, m.total, m.fresh, m.returning, m.baseline]), [["2026-01", 1, 0, 0, true], ["2026-02", 2, 1, 1, false], ["2026-03", 1, 1, 0, false]]);
+  assert.deepStrictEqual([M[1].nv, M[1].ext, M[2].una], [1, 1, 1]);
+  assert.deepStrictEqual([M[1].previous, M[1].retained, M[2].previous, M[2].retained], [1, 1, 2, 0]);  // Feb: alice came back; Mar: nobody from Feb did
+});
+
+test("peopleByMonth uses the whole history for who is new, and follows the repo", () => {
+  const late = DevStats.peopleByMonth(pm, prow, { from: "2026-02-01", to: "2026-03-31" }, null);
+  assert.strictEqual(late[0].returning, 1);  // alice started in January, before this window
+  const onlyB = DevStats.peopleByMonth(pm, prow, { from: "2026-01-01", to: "2026-03-31" }, "b");
+  assert.deepStrictEqual(onlyB.map(m => m.month), ["2026-03"]);
+});
+
+test("momentum compares with the previous window and not before the data", () => {
+  const rowsM = [[0, 0, "2026-01-05", 1], [0, 0, "2026-01-12", 1], [1, 0, "2026-01-20", 1], [0, 0, "2026-01-25", 1], [0, 0, "2026-01-28", 1]];
+  const dm = { ...data, activity: { ...data.activity, rows: rowsM } };
+  const win = { from: "2026-01-21", to: "2026-01-31" }, R = DevStats.compute(dm, rowsM, win, null);
+  const m = DevStats.momentum(dm, rowsM, win, null, [], R);
+  assert.strictEqual(m.now, 1); assert.strictEqual(m.previous, 2); assert.strictEqual(m.change, -50); assert.strictEqual(m.days, 11);
+  const all = { from: "2026-01-01", to: "2026-01-31" };
+  assert.strictEqual(DevStats.momentum(dm, rowsM, all, null, [], DevStats.compute(dm, rowsM, all, null)).previous, null);
+});

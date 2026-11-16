@@ -110,6 +110,47 @@ const DevStats = (() => {
     elephant: leaders(R.companies.filter(c => c.company !== UNKNOWN).map(c => ({ name: c.company, repos: c.repos.map(r => r.name), value: c.contributions }))),
   });
 
+  // People with at least one counted contribution in each month of the window, for the "Active contributors" view.
+  // `rows` are the daily rows for the window; first appearances are looked up in all the data, so a window that starts late does not
+  // make everyone "new". For each month: the people split by NVIDIA / external / unaffiliated, how many are new (their first month with a
+  // counted contribution in this data) and how many are returning, and how many of the previous month's people came back.
+  // The first month of the data has no history, so it is marked `baseline` and its people are not called new.
+  const peopleByMonth = (d, rows, win, repoName) => {
+    const A = d.activity, counted = new Set(d.counted || []), isCounted = A.kinds.map(k => counted.has(k)), kind = kindFn(d);
+    const sel = repoName ? d.repos.findIndex(r => r.name === repoName) : -1, hit = n => n.some((v, i) => isCounted[i] && v > 0);
+    const first = new Map(), everyMonth = {};  // person -> first month; month -> people active in it (all data)
+    for (const [pi, ri, day, ...n] of A.rows) {
+      if ((sel >= 0 && ri !== sel) || !hit(n)) continue;
+      const mo = day.slice(0, 7);
+      if (!first.has(pi) || mo < first.get(pi)) first.set(pi, mo);
+      (everyMonth[mo] ??= new Set()).add(pi);
+    }
+    const start = Object.keys(everyMonth).sort()[0], inWin = {};
+    for (const [pi, ri, day, ...n] of rows) {
+      if (day < win.from || day > win.to || (sel >= 0 && ri !== sel) || !hit(n)) continue;
+      (inWin[day.slice(0, 7)] ??= new Set()).add(pi);
+    }
+    const prevMonth = m => { const t = new Date(m + "-01T00:00:00Z"); t.setUTCMonth(t.getUTCMonth() - 1); return t.toISOString().slice(0, 7); };
+    return Object.keys(inWin).sort().map(month => {
+      const who = [...inWin[month]], g = { nv: 0, ext: 0, una: 0 }, baseline = month === start, before = everyMonth[prevMonth(month)] || new Set();
+      for (const pi of who) g[kind(d.contributors[pi].company)]++;
+      const fresh = baseline ? 0 : who.filter(pi => first.get(pi) === month).length;
+      return { month, start, total: who.length, ...g, fresh, returning: baseline ? 0 : who.length - fresh, baseline, previous_month: prevMonth(month), previous: before.size, retained: who.filter(pi => before.has(pi)).length };
+    });
+  };
+
+  // Contributors with at least one counted contribution in a result of compute().
+  const active = R => R.people.filter(p => p.contributions > 0).length;
+
+  // Active contributors in the window and in the window of the same length before it (null when that would start before the data
+  // or the window is a window of hours), with the change in percent.
+  const momentum = (d, rows, win, repoName, merged, R) => {
+    const now = active(R), prevWin = win.hours ? null : previous(win), first = days(d).first;
+    if (!prevWin || prevWin.from < first) return { now, previous: null, change: null, days: null };
+    const before = active(compute(d, rows, prevWin, repoName, merged));
+    return { now, previous: before, change: before ? Math.round(100 * (now - before) / before) : null, days: Math.round((new Date(win.to + "T00:00:00Z") - new Date(win.from + "T00:00:00Z")) / 864e5) + 1 };
+  };
+
   // First and last day of the data, and the standard windows ending on the last day.
   const days = d => {
     const first = (d.window && d.window.since) || (d.activity.rows[0] ? d.activity.rows[0][2] : d.generated.slice(0, 10)), last = d.generated.slice(0, 10);
@@ -126,6 +167,6 @@ const DevStats = (() => {
   const topCompanies = (R, n) => R.companies.filter(c => !c.internal && c.company !== UNKNOWN)
     .sort((a, b) => b.contributions - a.contributions).slice(0, n).map(c => ({ company: c.company, contributors: c.people, contributions: c.contributions }));
 
-  return { UNKNOWN, FIELDS, addDays, factor, leaders, health, compute, kpis, days, previous, topCompanies, pctLabel };
+  return { UNKNOWN, FIELDS, addDays, factor, leaders, health, peopleByMonth, active, momentum, compute, kpis, days, previous, topCompanies, pctLabel };
 })();
 if (typeof module !== "undefined") module.exports = DevStats;
