@@ -8,14 +8,16 @@ const DevStats = (() => {
   // "nv" (NVIDIA and other internal), "ext" (a company identified) or "una" (no company identified) for a company name.
   const kindFn = d => { const internal = new Set(d.companies.filter(c => c.internal).map(c => c.company)); return company => company === UNKNOWN ? "una" : internal.has(company) ? "nv" : "ext"; };
 
-  // The smallest number of items (people or companies) whose contributions add up to at least half of the total: the bus factor
-  // for people and the elephant factor for companies. 0 when there are no contributions.
-  const factor = values => {
-    const v = [...values].filter(x => x > 0).sort((a, b) => b - a), total = v.reduce((a, x) => a + x, 0);
-    let sum = 0;
-    for (let i = 0; i < v.length; i++) if ((sum += v[i]) * 2 >= total) return i + 1;
-    return 0;
+  // The smallest set of items (people or companies, as {value, ...}) whose contributions add up to at least half of the total,
+  // largest first: the bus factor for people and the elephant factor for companies. Each item in `top` gets its `pct` of the total;
+  // `pct` is the set's combined share. Empty (count 0) when there are no contributions.
+  const leaders = items => {
+    const v = items.filter(x => x.value > 0).sort((a, b) => b.value - a.value), total = v.reduce((a, x) => a + x.value, 0);
+    let sum = 0, n = 0;
+    while (n < v.length && sum * 2 < total) sum += v[n++].value;
+    return { count: n, pct: total ? Math.round(100 * sum / total) : 0, total, top: v.slice(0, n).map(x => ({ ...x, pct: Math.round(100 * x.value / total) })) };
   };
+  const factor = values => leaders([...values].map(value => ({ value }))).count;
 
   // Everything for one window. `rows` are the daily activity rows (or the recent-event rows), `win` is {from, to},
   // `repoName` limits the numbers to one repo (the repositories list always covers every repo).
@@ -101,6 +103,13 @@ const DevStats = (() => {
     };
   };
 
+  // The bus factor (people) and elephant factor (companies) with who they are, for a result of compute(). Companies only:
+  // NVIDIA counts, "unaffiliated" is not one company, so the elephant factor's percentages are of what companies contributed.
+  const health = R => ({
+    bus: leaders(R.people.map(p => ({ name: p.name || p.login || "", login: p.login, company: p.company, value: p.contributions }))),
+    elephant: leaders(R.companies.filter(c => c.company !== UNKNOWN).map(c => ({ name: c.company, value: c.contributions }))),
+  });
+
   // First and last day of the data, and the standard windows ending on the last day.
   const days = d => {
     const first = (d.window && d.window.since) || (d.activity.rows[0] ? d.activity.rows[0][2] : d.generated.slice(0, 10)), last = d.generated.slice(0, 10);
@@ -117,6 +126,6 @@ const DevStats = (() => {
   const topCompanies = (R, n) => R.companies.filter(c => !c.internal && c.company !== UNKNOWN)
     .sort((a, b) => b.contributions - a.contributions).slice(0, n).map(c => ({ company: c.company, contributors: c.people, contributions: c.contributions }));
 
-  return { UNKNOWN, FIELDS, addDays, factor, compute, kpis, days, previous, topCompanies, pctLabel };
+  return { UNKNOWN, FIELDS, addDays, factor, leaders, health, compute, kpis, days, previous, topCompanies, pctLabel };
 })();
 if (typeof module !== "undefined") module.exports = DevStats;

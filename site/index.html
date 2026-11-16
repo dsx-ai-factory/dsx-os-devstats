@@ -94,7 +94,7 @@
     <div class="kpis" id="healthkpis"></div>
     <details><summary>What bus factor and elephant factor mean</summary>
       <p>The <b>bus factor</b> is the smallest number of people who together account for at least half of all contributions in the window. A low number means the work depends on a few people: if they left, much of it would stall. The <b>elephant factor</b> is the same count for companies, so 1 means a single company does half the work or more. NVIDIA counts as a company. People with no company identified are left out of the elephant factor, because "unaffiliated" is not one company.</p>
-      <p>Both use the <a href="#definition">contributions</a> defined below. They are a rough health signal, not a score: a small project will always have a low bus factor.</p></details></div>
+      <p>Percentages are shares of the contributions in the window (for the elephant factor, of what identified companies contributed). Both use the <a href="#definition">contributions</a> defined below. They are a rough health signal, not a score: a small project will always have a low bus factor.</p></details></div>
   <div class="card" id="repolist"><h2>Repositories</h2><p class="lede">Contributors per repo, split by NVIDIA, other companies and no company identified. Click a repository to filter the page to it.</p><div class="legend"><span><i class="nv"></i>NVIDIA</span><span><i class="ext"></i>From other companies</span><span><i class="una"></i>No company identified</span></div><table id="repos"></table></div>
 
   <div class="card" id="cocard"><details open id="codetails"><summary><h2>Contributing companies</h2></summary>
@@ -309,10 +309,13 @@ fetch("data.json").then(r => r.json()).then(d => {
     ].map(([v, l, sub]) => `<div class="card kpi"><b>${v}</b><em>${l}</em>${sub ? `<span>${sub}</span>` : ""}</div>`).join("");
 
     // community health
+    const HL = DevStats.health(R), whoList = (g, one, many, item) => g.count ? `<span>${g.count === 1 ? one : many} ${g.count === 1 ? "accounts" : "account"} for ${g.pct}% of ${g.what}</span>
+      <details><summary>Who</summary><ol>${g.top.map(item).join("")}</ol></details>` : "<span>no contributions in this window</span>";
+    HL.bus.what = "all contributions"; HL.elephant.what = "contributions from companies";
     document.getElementById("healthkpis").innerHTML = [
-      [K.bus_factor, "bus factor", K.bus_factor ? (K.bus_factor === 1 ? "person accounts" : "people account") + " for half of all contributions" : "no contributions in this window"],
-      [K.elephant_factor, "elephant factor", K.elephant_factor ? (K.elephant_factor === 1 ? "company accounts" : "companies account") + " for half of all contributions" : "no contributions in this window"],
-    ].map(([v, l, sub]) => `<div class="card kpi"><b>${v}</b><em>${l}</em><span>${sub}</span></div>`).join("");
+      [HL.bus, "bus factor", whoList(HL.bus, "person", "people", p => `<li>${p.login ? `<a href="https://github.com/${esc(p.login)}">${esc(p.name || p.login)}</a>` : esc(p.name)} <span class="sub">${esc(label(p.company))} · ${p.pct}%</span></li>`)],
+      [HL.elephant, "elephant factor", whoList(HL.elephant, "company", "companies", c => `<li>${esc(label(c.name))} <span class="sub">${c.pct}%</span></li>`)],
+    ].map(([g, l, sub]) => `<div class="card kpi"><b>${g.count}</b><em>${l}</em>${sub}</div>`).join("");
 
     // external share, three ways, and the contributor tiers: each bar splits NVIDIA / external (company identified) / unaffiliated
     const SPLIT = [["nvidia", "NVIDIA", "nv"], ["external", "External", "ext"], ["unaffiliated", "Unaffiliated", "una"]];

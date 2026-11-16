@@ -46,3 +46,13 @@ test("the repositories list has a factor for every repo, whichever repo is selec
     assert.strictEqual(by.b.elephant_factor, 1);
   }
 });
+
+test("leaders names the people and companies behind each factor, with their shares", () => {
+  const win = { from: "2026-01-01", to: "2026-01-31" }, H = DevStats.health(DevStats.compute(data, rows, win, null));
+  assert.strictEqual(H.bus.count, 2);
+  assert.deepStrictEqual(H.bus.top.map(p => [p.company, p.pct]), [["NVIDIA", 40], ["Acme", 35]]);  // 8 and 7 of 20
+  assert.strictEqual(H.bus.pct, 75);
+  assert.deepStrictEqual(H.elephant.top.map(c => [c.name, c.pct]), [["NVIDIA", 53]]);  // 8 of the 15 that companies contributed
+  assert.strictEqual(H.elephant.pct, 53);
+  assert.deepStrictEqual(DevStats.leaders([]), { count: 0, pct: 0, total: 0, top: [] });
+});
