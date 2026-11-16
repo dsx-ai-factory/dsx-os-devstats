@@ -21,7 +21,7 @@
   .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin:12px 0; }
   .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px 16px; margin-bottom:12px; overflow-x:auto; }
   .lens { margin:10px 0 16px; } .lens .legend { margin:6px 0 0; } .lens b { font-size:14px; }
-  .kpis .card { margin:0; } .kpi ol { margin:4px 0 0; padding-left:20px; font-size:12px; } .kpi li { margin:1px 0; } .kpi li .sub, .kpi li .repos { display:inline; color:var(--muted); } .kpi b { display:block; font-size:26px; line-height:1.2; } .kpi em { font-style:normal; font-size:13px; display:block; } .kpi span { color:var(--muted); font-size:12px; display:block; }
+  .kpis .card { margin:0; } .kpi table { margin-top:6px; font-size:12px; } .kpi th, .kpi td { padding:3px 6px; } .kpi th { color:var(--muted); font-weight:500; } .kpi td.n, .kpi th.n { text-align:right; } .kpi td span { display:inline; color:inherit; font-size:inherit; } .kpi b { display:block; font-size:26px; line-height:1.2; } .kpi em { font-style:normal; font-size:13px; display:block; } .kpi span { color:var(--muted); font-size:12px; display:block; }
   h2 { font-size:15px; margin:0 0 4px; } .lede { color:var(--muted); font-size:12px; margin:0 0 10px; }
   .legend { display:flex; gap:14px; font-size:12px; color:var(--muted); margin:4px 0 12px; flex-wrap:wrap; }
   .legend.groups { gap:8px 12px; } .legend .lg { display:flex; gap:6px 14px; flex-wrap:wrap; align-items:center; padding:6px 12px; border:1px solid var(--line); border-radius:8px; background:var(--bg); } .legend .lg .ctl { min-width:0; color:var(--fg); font-weight:700; }
@@ -309,13 +309,13 @@ fetch("data.json").then(r => r.json()).then(d => {
     ].map(([v, l, sub]) => `<div class="card kpi"><b>${v}</b><em>${l}</em>${sub ? `<span>${sub}</span>` : ""}</div>`).join("");
 
     // community health
-    const reposOf = r => `<span class="repos" title="${esc(r.join(", "))}">· ${esc(r.slice(0, 3).join(", "))}${r.length > 3 ? ` +${r.length - 3}` : ""}</span>`;
-    const HL = DevStats.health(R), whoList = (g, one, many, item) => g.count ? `<span>${g.count === 1 ? one : many} ${g.count === 1 ? "accounts" : "account"} for ${g.pct}% of ${g.what}</span>
-      <details><summary>Who</summary><ol>${g.top.map(item).join("")}</ol></details>` : "<span>no contributions in this window</span>";
+    const reposOf = r => `<span title="${esc(r.join(", "))}">${esc(r.slice(0, 3).join(", "))}${r.length > 3 ? ` +${r.length - 3}` : ""}</span>`;
+    const HL = DevStats.health(R), whoList = (g, one, many, head, row) => g.count ? `<span>${g.count === 1 ? one : many} ${g.count === 1 ? "accounts" : "account"} for ${g.pct}% of ${g.what}</span>
+      <details><summary>Who</summary><table><thead><tr><th class="n">#</th>${head.map(h => `<th>${h}</th>`).join("")}<th class="n">Share</th><th>Repositories</th></tr></thead><tbody>${g.top.map((x, i) => `<tr><td class="n">${i + 1}</td>${row(x).map(c => `<td>${c}</td>`).join("")}<td class="n">${x.pct}%</td><td>${reposOf(x.repos)}</td></tr>`).join("")}</tbody></table></details>` : "<span>no contributions in this window</span>";
     HL.bus.what = "all contributions"; HL.elephant.what = "contributions from companies";
     document.getElementById("healthkpis").innerHTML = [
-      [HL.bus, "bus factor", whoList(HL.bus, "person", "people", p => `<li>${p.login ? `<a href="https://github.com/${esc(p.login)}">${esc(p.name || p.login)}</a>` : esc(p.name)} <span class="sub">· ${esc(label(p.company))} · ${p.pct}%</span> ${reposOf(p.repos)}</li>`)],
-      [HL.elephant, "elephant factor", whoList(HL.elephant, "company", "companies", c => `<li>${esc(label(c.name))} <span class="sub">· ${c.pct}%</span> ${reposOf(c.repos)}</li>`)],
+      [HL.bus, "bus factor", whoList(HL.bus, "person", "people", ["Contributor", "Company"], p => [p.login ? `<a href="https://github.com/${esc(p.login)}">${esc(p.name || p.login)}</a>` : esc(p.name), esc(label(p.company))])],
+      [HL.elephant, "elephant factor", whoList(HL.elephant, "company", "companies", ["Company"], c => [esc(label(c.name))])],
     ].map(([g, l, sub]) => `<div class="card kpi"><b>${g.count}</b><em>${l}</em>${sub}</div>`).join("");
 
     // external share, three ways, and the contributor tiers: each bar splits NVIDIA / external (company identified) / unaffiliated
