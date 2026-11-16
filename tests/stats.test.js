@@ -56,3 +56,9 @@ test("leaders names the people and companies behind each factor, with their shar
   assert.strictEqual(H.elephant.pct, 53);
   assert.deepStrictEqual(DevStats.leaders([]), { count: 0, pct: 0, total: 0, top: [] });
 });
+
+test("with only unaffiliated contributions the elephant factor is 0 but the bus factor is not", () => {
+  const win = { from: "2026-01-01", to: "2026-01-31" }, H = DevStats.health(DevStats.compute(data, [[2, 1, "2026-01-13", 10]], win, null));
+  assert.strictEqual(H.bus.count, 1);
+  assert.strictEqual(H.elephant.count, 0);
+});
