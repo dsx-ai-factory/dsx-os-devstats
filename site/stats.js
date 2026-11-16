@@ -121,12 +121,12 @@ const DevStats = (() => {
     const sel = repoName ? d.repos.findIndex(r => r.name === repoName) : -1, hit = n => n.some((v, i) => isCounted[i] && v > 0);
     const skip = pi => groups && !groups.has(kind(d.contributors[pi].company));  // `groups` limits the view to some of "nv", "ext", "una"
     const first = new Map(), everyMonth = {};  // person -> first month; month -> people active in it (all data)
-    let start = "";  // the first month of the data, whoever is shown, because that month has no history
+    let start = d.window && d.window.since ? d.window.since.slice(0, 7) : "";  // the first month of the data, whoever is shown: it has no history
     for (const [pi, ri, day, ...n] of A.rows) {
-      if ((sel >= 0 && ri !== sel) || !hit(n)) continue;
+      if (sel >= 0 && ri !== sel) continue;
       const mo = day.slice(0, 7);
-      if (!start || mo < start) start = mo;
-      if (skip(pi)) continue;
+      if (!start || mo < start) start = mo;  // activity that is not counted still shows when the data starts
+      if (!hit(n) || skip(pi)) continue;
       if (!first.has(pi) || mo < first.get(pi)) first.set(pi, mo);
       (everyMonth[mo] ??= new Set()).add(pi);
     }
@@ -135,13 +135,16 @@ const DevStats = (() => {
       if (day < win.from || day > win.to || (sel >= 0 && ri !== sel) || !hit(n) || skip(pi)) continue;
       (inWin[day.slice(0, 7)] ??= new Set()).add(pi);
     }
-    const prevMonth = m => { const t = new Date(m + "-01T00:00:00Z"); t.setUTCMonth(t.getUTCMonth() - 1); return t.toISOString().slice(0, 7); };
-    return Object.keys(inWin).sort().map(month => {
-      const who = [...inWin[month]], g = { nv: 0, ext: 0, una: 0 }, baseline = month === start, before = everyMonth[prevMonth(month)] || new Set();
+    const shift = (m, by) => { const t = new Date(m + "-01T00:00:00Z"); t.setUTCMonth(t.getUTCMonth() + by); return t.toISOString().slice(0, 7); };
+    const out = [];
+    for (let month = win.from.slice(0, 7); month <= win.to.slice(0, 7); month = shift(month, 1)) {  // every month of the window, including months with nobody
+      const who = [...(inWin[month] || [])], g = { nv: 0, ext: 0, una: 0 }, baseline = month === start, before = everyMonth[shift(month, -1)] || new Set(), now = everyMonth[month] || new Set();
       for (const pi of who) g[kind(d.contributors[pi].company)]++;
       const fresh = baseline ? 0 : who.filter(pi => first.get(pi) === month).length;
-      return { month, start, total: who.length, ...g, fresh, returning: baseline ? 0 : who.length - fresh, baseline, previous_month: prevMonth(month), previous: before.size, retained: who.filter(pi => before.has(pi)).length };
-    });
+      // retention uses the whole of both months, not just the days inside the window, so a window that starts or ends mid-month does not distort it
+      out.push({ month, start, total: who.length, ...g, fresh, returning: baseline ? 0 : who.length - fresh, baseline, previous_month: shift(month, -1), previous: before.size, retained: [...before].filter(pi => now.has(pi)).length });
+    }
+    return out;
   };
 
   // Contributors with at least one counted contribution in a result of compute().
