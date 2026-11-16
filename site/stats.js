@@ -120,15 +120,14 @@ const DevStats = (() => {
     const A = d.activity, counted = new Set(d.counted || []), isCounted = A.kinds.map(k => counted.has(k)), kind = kindFn(d);
     const sel = repoName ? d.repos.findIndex(r => r.name === repoName) : -1, hit = n => n.some((v, i) => isCounted[i] && v > 0);
     const skip = pi => groups && !groups.has(kind(d.contributors[pi].company));  // `groups` limits the view to some of "nv", "ext", "una"
-    const first = new Map(), everyMonth = {};  // person -> first month; month -> people active in it (all data)
+    const first = new Map(), everyMonth = {};  // person -> first month in all the data; month -> people active in it in the selected repository
     let start = d.window && d.window.since ? d.window.since.slice(0, 7) : "";  // the first month of the data, whoever is shown: it has no history
     for (const [pi, ri, day, ...n] of A.rows) {
-      if (sel >= 0 && ri !== sel) continue;
       const mo = day.slice(0, 7);
       if (!start || mo < start) start = mo;  // activity that is not counted still shows when the data starts
       if (!hit(n) || skip(pi)) continue;
-      if (!first.has(pi) || mo < first.get(pi)) first.set(pi, mo);
-      (everyMonth[mo] ??= new Set()).add(pi);
+      if (!first.has(pi) || mo < first.get(pi)) first.set(pi, mo);  // new means new to the data, whichever repository is selected
+      if (sel < 0 || ri === sel) (everyMonth[mo] ??= new Set()).add(pi);
     }
     const inWin = {};
     for (const [pi, ri, day, ...n] of rows) {
@@ -145,6 +144,13 @@ const DevStats = (() => {
       out.push({ month, start, total: who.length, ...g, fresh, returning: baseline ? 0 : who.length - fresh, baseline, previous_month: shift(month, -1), previous: before.size, retained: [...before].filter(pi => now.has(pi)).length });
     }
     return out;
+  };
+
+  // Retention for the latest complete month (one before the month of `generated`) of a result of peopleByMonth(): how many of the
+  // previous month's people were active again. Null when there is no complete month or nobody was active the month before it.
+  const latestRetention = (months, generated) => {
+    const done = months.filter(m => m.month < generated.slice(0, 7)), last = done[done.length - 1];
+    return last && last.previous ? { month: last.month, previous_month: last.previous_month, retained: last.retained, previous: last.previous, pct: Math.round(100 * last.retained / last.previous) } : null;
   };
 
   // Contributors with at least one counted contribution in a result of compute().
@@ -175,6 +181,6 @@ const DevStats = (() => {
   const topCompanies = (R, n) => R.companies.filter(c => !c.internal && c.company !== UNKNOWN)
     .sort((a, b) => b.contributions - a.contributions).slice(0, n).map(c => ({ company: c.company, contributors: c.people, contributions: c.contributions }));
 
-  return { UNKNOWN, FIELDS, addDays, factor, leaders, health, peopleByMonth, active, momentum, compute, kpis, days, previous, topCompanies, pctLabel };
+  return { UNKNOWN, FIELDS, addDays, factor, leaders, health, peopleByMonth, latestRetention, active, momentum, compute, kpis, days, previous, topCompanies, pctLabel };
 })();
 if (typeof module !== "undefined") module.exports = DevStats;

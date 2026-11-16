@@ -419,8 +419,8 @@ fetch("data.json").then(r => r.json()).then(d => {
       psvg += `<text x="${i * pbw + pbw / 2}" y="${PH + 13}" text-anchor="middle">${m.month.slice(2)}</text>`; });
     document.getElementById("ptrend").innerHTML = PM.some(m => m.total) ? psvg + "</svg>" : `<p class="sub">${pG.size ? "No activity in this window." : "Choose at least one group above."}</p>`;
     // retention: of last month's contributors, how many contributed again, for the latest month that is complete
-    const thisMonth = d.generated.slice(0, 7), done = PM.filter(m => m.month < thisMonth && m.previous), lastDone = done[done.length - 1];
-    document.getElementById("pnote").textContent = (lastDone ? `Retention: ${Math.round(100 * lastDone.retained / lastDone.previous)}% (${lastDone.retained} of ${lastDone.previous}) of the people active in ${lastDone.previous_month} were active again in ${lastDone.month}. ` : "") + "New means a person's first month with a contribution in this data, which starts in " + (PM.length ? PM[0].start : "the first month shown") + ".";
+    const ret = DevStats.latestRetention(PM, d.generated);
+    document.getElementById("pnote").textContent = (ret ? `Retention: ${ret.pct}% (${ret.retained} of ${ret.previous}) of the people active in ${ret.previous_month} were active again in ${ret.month}. ` : "") + "New means a person's first month with a contribution in this data, which starts in " + (PM.length ? PM[0].start : "the first month shown") + ".";
 
     // all contributors
     const maxPerson = Math.max(1, ...ppl.map(c => c.contributions));

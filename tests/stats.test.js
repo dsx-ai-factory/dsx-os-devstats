@@ -121,3 +121,19 @@ test("the first month of the data comes from the data start, not the first count
   assert.deepStrictEqual([jan.baseline, jan.total], [true, 0]);
   assert.deepStrictEqual([feb.baseline, feb.fresh], [false, 1]);  // alice is new in February
 });
+
+test("new means new to the data, whichever repository is selected", () => {
+  // alice is active in repository a in January and in repository b in March; selecting b must not make her new
+  const d = withRows([[0, 0, "2026-01-10", 1], [0, 1, "2026-03-09", 1], [2, 1, "2026-03-12", 1]]);
+  const M = DevStats.peopleByMonth(d, d.activity.rows, { from: "2026-01-01", to: "2026-03-31" }, "b"), mar = M[2];
+  assert.deepStrictEqual([mar.total, mar.fresh, mar.returning], [2, 1, 1]);  // carol is new, alice is returning
+});
+
+test("latestRetention takes the latest complete month and does not fall back to an older one", () => {
+  const m = (month, previous, retained) => ({ month, previous_month: "x", previous, retained });
+  const gen = "2026-04-10T00:00:00Z";
+  assert.strictEqual(DevStats.latestRetention([m("2026-02", 1, 1), m("2026-03", 4, 2)], gen).pct, 50);
+  assert.strictEqual(DevStats.latestRetention([m("2026-02", 1, 1), m("2026-03", 0, 0)], gen), null);  // nobody the month before, so no percentage
+  assert.strictEqual(DevStats.latestRetention([m("2026-04", 3, 3)], gen), null);  // April is not complete yet
+  assert.strictEqual(DevStats.latestRetention([], gen), null);
+});
