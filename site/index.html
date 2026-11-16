@@ -310,12 +310,12 @@ fetch("data.json").then(r => r.json()).then(d => {
 
     // community health
     const reposOf = r => `<span title="${esc(r.join(", "))}">${esc(r.slice(0, 3).join(", "))}${r.length > 3 ? ` +${r.length - 3}` : ""}</span>`;
-    const HL = DevStats.health(R), whoList = (g, one, many, head, row) => g.count ? `<span>${g.count === 1 ? one : many} ${g.count === 1 ? "accounts" : "account"} for ${g.pct}% of ${g.what}</span>
-      <details><summary>Who</summary><table><thead><tr><th class="n">#</th>${head.map(h => `<th>${h}</th>`).join("")}<th class="n">Share</th><th>Repositories</th></tr></thead><tbody>${g.top.map((x, i) => `<tr><td class="n">${i + 1}</td>${row(x).map(c => `<td>${c}</td>`).join("")}<td class="n">${x.pct}%</td><td>${reposOf(x.repos)}</td></tr>`).join("")}</tbody></table></details>` : "<span>no contributions in this window</span>";
+    const HL = DevStats.health(R), whoList = (g, one, many, head, row, repos = true) => g.count ? `<span>${g.count === 1 ? one : many} ${g.count === 1 ? "accounts" : "account"} for ${g.pct}% of ${g.what}</span>
+      <details><summary>Who</summary><table><thead><tr><th class="n">#</th>${head.map(h => `<th>${h}</th>`).join("")}<th class="n">Share</th>${repos ? "<th>Repositories</th>" : ""}</tr></thead><tbody>${g.top.map((x, i) => `<tr><td class="n">${i + 1}</td>${row(x).map(c => `<td>${c}</td>`).join("")}<td class="n">${x.pct}%</td>${repos ? `<td>${reposOf(x.repos)}</td>` : ""}</tr>`).join("")}</tbody></table></details>` : "<span>no contributions in this window</span>";
     HL.bus.what = "all contributions"; HL.elephant.what = "contributions from companies";
     document.getElementById("healthkpis").innerHTML = [
       [HL.bus, "bus factor", whoList(HL.bus, "person", "people", ["Contributor", "Company"], p => [p.login ? `<a href="https://github.com/${esc(p.login)}">${esc(p.name || p.login)}</a>` : esc(p.name), esc(label(p.company))])],
-      [HL.elephant, "elephant factor", whoList(HL.elephant, "company", "companies", ["Company"], c => [esc(label(c.name))])],
+      [HL.elephant, "elephant factor", whoList(HL.elephant, "company", "companies", ["Company"], c => [esc(label(c.name))], false)],
     ].map(([g, l, sub]) => `<div class="card kpi"><b>${g.count}</b><em>${l}</em>${sub}</div>`).join("");
 
     // external share, three ways, and the contributor tiers: each bar splits NVIDIA / external (company identified) / unaffiliated
