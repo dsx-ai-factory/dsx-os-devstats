@@ -59,7 +59,7 @@
   <div class="sub">Contributors across <a href="repos.yml">DSX OS repos</a> · <a href="pulse.svg">Summary card</a> · <span id="gen"></span></div>
 </header>
 <main>
-  <nav id="secnav" aria-label="Sections"><a href="#windowcard">Overview</a><a href="#who">Who</a><a href="#overtime">Over time</a><a href="#repolist">Repositories</a><a href="#cocard">Companies</a><a href="#pcard">Contributors</a></nav>
+  <nav id="secnav" aria-label="Sections"><a href="#windowcard">Overview</a><a href="#who">Who</a><a href="#overtime">Over time</a><a href="#health">Health</a><a href="#repolist">Repositories</a><a href="#cocard">Companies</a><a href="#pcard">Contributors</a></nav>
   <div class="card" id="windowcard">
     <p class="winlabel" id="winlabel"></p>
     <p class="lede" id="winnote"></p>
@@ -89,6 +89,12 @@
       <div id="trend"></div>
     </div></div>
 
+  <div class="card" id="health"><h2>Community health</h2>
+    <p class="lede">How the work is spread across people and companies, for the selected window and repository.</p>
+    <div class="kpis" id="healthkpis"></div>
+    <details><summary>What bus factor and elephant factor mean</summary>
+      <p>The <b>bus factor</b> is the smallest number of people who together account for at least half of all contributions in the window. A low number means the work depends on a few people: if they left, much of it would stall. The <b>elephant factor</b> is the same count for companies, so 1 means a single company does half the work or more. NVIDIA counts as a company. People with no company identified are left out of the elephant factor, because "unaffiliated" is not one company.</p>
+      <p>Both use the <a href="#definition">contributions</a> defined below. They are a rough health signal, not a score: a small project will always have a low bus factor.</p></details></div>
   <div class="card" id="repolist"><h2>Repositories</h2><p class="lede">Contributors per repo, split by NVIDIA, other companies and no company identified. Click a repository to filter the page to it.</p><div class="legend"><span><i class="nv"></i>NVIDIA</span><span><i class="ext"></i>From other companies</span><span><i class="una"></i>No company identified</span></div><table id="repos"></table></div>
 
   <div class="card" id="cocard"><details open id="codetails"><summary><h2>Contributing companies</h2></summary>
@@ -117,9 +123,6 @@
     <p class="lede">Accounts that are not people, left out of every number on this page. These are all-time totals and do not follow the selected dates. A <b>bot</b> is an app such as dependabot, a <b>service account</b> is a CI account with an ordinary name, and a <b>deleted account</b> is GitHub's placeholder (<code>ghost</code>): real people did that work, but we cannot tell who.</p>
     <table id="extable"></table></details></div>
 
-  <div class="card" id="factors"><details><summary>What bus factor and elephant factor mean</summary>
-    <p>The <b>bus factor</b> is the smallest number of people who together account for at least half of all contributions in the window. A low number means the work depends on a few people: if they left, much of it would stall. The <b>elephant factor</b> is the same count for companies, so 1 means a single company does half the work or more. NVIDIA counts as a company. People with no company identified are left out of the elephant factor, because "unaffiliated" is not one company.</p>
-    <p>Both follow the selected window and repository, and use the contributions defined below. They are a rough health signal, not a score: a small project will always have a low bus factor.</p></details></div>
   <div class="card" id="definition"><details><summary>What counts as a contribution</summary>
     <p id="defn"></p>
     <p>Bots are excluded, and comment text is never stored. A <b>direct commit</b> is one that is not the squash or merge commit of a pull request, so a PR is never counted twice (once as the PR and once as its commit). Merge commits are not counted. Review approvals without a comment are not counted.</p>
@@ -136,9 +139,8 @@ const TYPE_NAMES = {commit:"direct commits (commits that are not part of a pull 
 const daysBetween = (a, b) => Math.round((new Date(b + "T00:00:00Z") - new Date(a + "T00:00:00Z")) / 864e5) + 1;
 
 // the definition starts collapsed, so a link to it opens it, with or without data.json loading: a click on the link, the page loading with #definition, or the hash changing
-const openDetails = id => { const el = document.querySelector("#" + id + " details"); if (el) el.open = true; };
-const openDefinition = () => { if (location.hash === "#definition" || location.hash === "#factors") openDetails(location.hash.slice(1)); };
-document.addEventListener("click", e => { const a = e.target.closest('a[href="#definition"], a[href="#factors"]'); if (a) openDetails(a.getAttribute("href").slice(1)); });
+const openDefinition = () => { if (location.hash === "#definition") document.querySelector("#definition details").open = true; };
+document.addEventListener("click", e => { if (e.target.closest('a[href="#definition"]')) document.querySelector("#definition details").open = true; });
 addEventListener("hashchange", openDefinition); openDefinition();
 
 fetch("data.json").then(r => r.json()).then(d => {
@@ -304,9 +306,13 @@ fetch("data.json").then(r => r.json()).then(d => {
       [n0(M.total), "merged PRs", M.external_label + " external · " + M.nvidia_label + " NVIDIA · " + M.unaffiliated_label + " unaffiliated"],
       [n0(C.total), "contributors", n0(C.nvidia) + " NVIDIA · " + n0(C.external) + " external · " + n0(C.unaffiliated) + " unaffiliated"],
       [K.external_companies, "external companies", "employing the " + n0(C.external) + " external contributors; unaffiliated people are not included"],
-      [K.bus_factor, "bus factor", K.bus_factor ? (K.bus_factor === 1 ? "person accounts" : "people account") + ' for half of all contributions · <a href="#factors">what is this?</a>' : "no contributions in this window"],
-      [K.elephant_factor, "elephant factor", K.elephant_factor ? (K.elephant_factor === 1 ? "company accounts" : "companies account") + ' for half of all contributions · <a href="#factors">what is this?</a>' : "no contributions in this window"],
     ].map(([v, l, sub]) => `<div class="card kpi"><b>${v}</b><em>${l}</em>${sub ? `<span>${sub}</span>` : ""}</div>`).join("");
+
+    // community health
+    document.getElementById("healthkpis").innerHTML = [
+      [K.bus_factor, "bus factor", K.bus_factor ? (K.bus_factor === 1 ? "person accounts" : "people account") + " for half of all contributions" : "no contributions in this window"],
+      [K.elephant_factor, "elephant factor", K.elephant_factor ? (K.elephant_factor === 1 ? "company accounts" : "companies account") + " for half of all contributions" : "no contributions in this window"],
+    ].map(([v, l, sub]) => `<div class="card kpi"><b>${v}</b><em>${l}</em><span>${sub}</span></div>`).join("");
 
     // external share, three ways, and the contributor tiers: each bar splits NVIDIA / external (company identified) / unaffiliated
     const SPLIT = [["nvidia", "NVIDIA", "nv"], ["external", "External", "ext"], ["unaffiliated", "Unaffiliated", "una"]];
