@@ -256,7 +256,7 @@ fetch("data.json").then(r => r.json()).then(d => {
     document.getElementById("growth").hidden = document.getElementById("gcustom").hidden = tView !== "total";
     document.getElementById("permonth").hidden = tView !== "month";
     document.getElementById("peoplebox").hidden = tView !== "people";
-    document.getElementById("tlede").textContent = tView === "total" ? "Running total of contributions over the selected dates. Customize what is counted and whose." : tView === "month" ? "Contributions in each month, split by NVIDIA, external companies and unaffiliated." : "People with at least one contribution in each month, split by who they are or by whether they are new.";
+    document.getElementById("tlede").textContent = tView === "total" ? "Contributions added up from the start of the selected dates. Customize which kinds count and which groups are included." : tView === "month" ? "Contributions in each month, split by NVIDIA, external companies and unaffiliated." : "People with at least one contribution in each month, split by who they are or by whether they are new.";
   };
   const growth = () => {
     const sel = GTYPES.filter(t => gOn.has(t[0])).map(t => t[2]), sIdx = repoSel ? selIdx() : -1, span = win.hours ? 1 : daysBetween(win.from, win.to);
