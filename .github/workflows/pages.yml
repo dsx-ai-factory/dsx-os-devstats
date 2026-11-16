@@ -47,6 +47,7 @@ jobs:
           cache: pip
       - run: pip install -r requirements.txt
       - run: python -m unittest discover -s tests
+      - run: node --test tests/stats.test.js
       # Keep the collected data between runs so each night only fetches what changed (see docs/architecture.md).
       - uses: actions/cache/restore@v4
         with:

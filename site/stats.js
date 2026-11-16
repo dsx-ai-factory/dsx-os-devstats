@@ -8,6 +8,17 @@ const DevStats = (() => {
   // "nv" (NVIDIA and other internal), "ext" (a company identified) or "una" (no company identified) for a company name.
   const kindFn = d => { const internal = new Set(d.companies.filter(c => c.internal).map(c => c.company)); return company => company === UNKNOWN ? "una" : internal.has(company) ? "nv" : "ext"; };
 
+  // The smallest set of items (people or companies, as {value, ...}) whose contributions add up to at least half of the total,
+  // largest first: the bus factor for people and the elephant factor for companies. Each item in `top` gets its `pct` of the total;
+  // `pct` is the set's combined share. Empty (count 0) when there are no contributions.
+  const leaders = items => {
+    const v = items.filter(x => x.value > 0).sort((a, b) => b.value - a.value), total = v.reduce((a, x) => a + x.value, 0);
+    let sum = 0, n = 0;
+    while (n < v.length && sum * 2 < total) sum += v[n++].value;
+    return { count: n, pct: total ? Math.round(100 * sum / total) : 0, total, top: v.slice(0, n).map(x => ({ ...x, pct: Math.round(100 * x.value / total) })) };
+  };
+  const factor = values => leaders([...values].map(value => ({ value }))).count;
+
   // Everything for one window. `rows` are the daily activity rows (or the recent-event rows), `win` is {from, to},
   // `repoName` limits the numbers to one repo (the repositories list always covers every repo).
   // `merged` are the merged-PR entries, [contributor, repo, day, count] or, for a window of hours, [contributor, repo, timestamp].
@@ -15,18 +26,20 @@ const DevStats = (() => {
     const A = d.activity, counted = new Set(d.counted || []), isCounted = A.kinds.map(k => counted.has(k));
     const internal = new Set(d.companies.filter(c => c.internal).map(c => c.company));
     const coRepos = {}, per = new Map(), repoSets = A.repos.map(() => new Set()), monthly = {}, sel = repoName ? d.repos.findIndex(r => r.name === repoName) : -1;
+    const repoPeople = A.repos.map(() => new Map()), repoCos = A.repos.map(() => new Map());  // contributions per person and per company in each repo, for the factors
     for (const [pi, ri, day, ...n] of rows) {
       if (day < win.from || day > win.to) continue;
       repoSets[ri].add(pi);                  // the repositories table always lists every repo
+      const contrib = n.reduce((a, v, i) => a + (isCounted[i] ? v : 0), 0), co = d.contributors[pi].company;
+      repoPeople[ri].set(pi, (repoPeople[ri].get(pi) || 0) + contrib); repoCos[ri].set(co, (repoCos[ri].get(co) || 0) + contrib);
       if (sel >= 0 && ri !== sel) continue;  // everything else follows the selected repo
       let p = per.get(pi); if (!p) per.set(pi, p = { n: [0, 0, 0, 0, 0], repos: new Set(), last: "", rc: new Map(), byRepo: new Map() });
       n.forEach((v, i) => p.n[i] += v); p.repos.add(ri);
       // weight for "top repo": counted contributions first, other activity breaks ties
       p.rc.set(ri, (p.rc.get(ri) || 0) + n.reduce((a, v, i) => a + (isCounted[i] ? 1000 * v : v), 0));
       if (day > p.last) p.last = day;
-      const contrib = n.reduce((a, v, i) => a + (isCounted[i] ? v : 0), 0);
       p.byRepo.set(ri, (p.byRepo.get(ri) || 0) + contrib);  // counted contributions in each repo, for the repos list
-      const co = d.contributors[pi].company, mo = day.slice(0, 7);
+      const mo = day.slice(0, 7);
       ((monthly[co] ??= {})[mo] ??= 0); monthly[co][mo] += contrib;
       const cr = (coRepos[co] ??= new Map()).get(ri) || { contributions: 0, people: new Set() };  // what each company does in each repo
       cr.contributions += contrib; cr.people.add(pi); coRepos[co].set(ri, cr);
@@ -44,7 +57,7 @@ const DevStats = (() => {
     for (const c of Object.values(companies)) c.repos = [...(coRepos[c.company] || [])].map(([ri, v]) => ({ name: d.repos[ri].name, contributions: v.contributions, people: v.people.size })).sort((a, b) => b.contributions - a.contributions);
     const repos = d.repos.map((r, i) => {
       const who = [...repoSets[i]].map(pi => d.contributors[pi]), out = who.filter(c => !internal.has(c.company));
-      return { ...r, contributors: who.length, nvidia: who.length - out.length, other_company: out.filter(c => c.company !== UNKNOWN).length, no_company: out.filter(c => c.company === UNKNOWN).length, external_companies: new Set(out.filter(c => c.company !== UNKNOWN).map(c => c.company)).size };
+      return { ...r, bus_factor: factor(repoPeople[i].values()), elephant_factor: factor([...repoCos[i]].filter(([c]) => c !== UNKNOWN).map(([, v]) => v)), contributors: who.length, nvidia: who.length - out.length, other_company: out.filter(c => c.company !== UNKNOWN).length, no_company: out.filter(c => c.company === UNKNOWN).length, external_companies: new Set(out.filter(c => c.company !== UNKNOWN).map(c => c.company)).size };
     });
     const kind = kindFn(d), mergedBy = { nv: 0, ext: 0, una: 0 };
     for (const [pi, ri, day, n = 1] of merged) {
@@ -84,9 +97,18 @@ const DevStats = (() => {
       types: { commits: typeSum("commit", "commits"), prs: typeSum("pr", "prs"), issues: typeSum("issue", "issues"), pr_comments: typeSum("pr_comment", "pr_comments"), issue_comments: typeSum("issue_comment", "issue_comments") },
       merged_prs: split(R.merged), contributions: split(by.contributions), contributors: split(by.contributors),
       external_companies: R.companies.filter(c => !c.internal && c.company !== UNKNOWN).length,
+      bus_factor: factor(ppl.map(p => p.contributions)),
+      elephant_factor: factor(R.companies.filter(c => c.company !== UNKNOWN).map(c => c.contributions)),  // companies only: NVIDIA counts, "unaffiliated" is not a company
       tiers,
     };
   };
+
+  // The bus factor (people) and elephant factor (companies) with who they are, for a result of compute(). Companies only:
+  // NVIDIA counts, "unaffiliated" is not one company, so the elephant factor's percentages are of what companies contributed.
+  const health = R => ({
+    bus: leaders(R.people.map(p => ({ name: p.name || p.login || "", login: p.login, company: p.company, repos: p.repos.map(r => r.name), value: p.contributions }))),
+    elephant: leaders(R.companies.filter(c => c.company !== UNKNOWN).map(c => ({ name: c.company, repos: c.repos.map(r => r.name), value: c.contributions }))),
+  });
 
   // First and last day of the data, and the standard windows ending on the last day.
   const days = d => {
@@ -104,6 +126,6 @@ const DevStats = (() => {
   const topCompanies = (R, n) => R.companies.filter(c => !c.internal && c.company !== UNKNOWN)
     .sort((a, b) => b.contributions - a.contributions).slice(0, n).map(c => ({ company: c.company, contributors: c.people, contributions: c.contributions }));
 
-  return { UNKNOWN, FIELDS, addDays, compute, kpis, days, previous, topCompanies, pctLabel };
+  return { UNKNOWN, FIELDS, addDays, factor, leaders, health, compute, kpis, days, previous, topCompanies, pctLabel };
 })();
 if (typeof module !== "undefined") module.exports = DevStats;

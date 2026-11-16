@@ -21,7 +21,7 @@
   .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin:12px 0; }
   .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px 16px; margin-bottom:12px; overflow-x:auto; }
   .lens { margin:10px 0 16px; } .lens .legend { margin:6px 0 0; } .lens b { font-size:14px; }
-  .kpis .card { margin:0; } .kpi b { display:block; font-size:26px; line-height:1.2; } .kpi em { font-style:normal; font-size:13px; display:block; } .kpi span { color:var(--muted); font-size:12px; display:block; }
+  .kpis .card { margin:0; } .kpi table { margin-top:6px; font-size:12px; } .kpi th, .kpi td { padding:3px 6px; } .kpi th { color:var(--muted); font-weight:500; } .kpi td.n, .kpi th.n { text-align:right; } .kpi td span { display:inline; color:inherit; font-size:inherit; } .kpi b { display:block; font-size:26px; line-height:1.2; } .kpi em { font-style:normal; font-size:13px; display:block; } .kpi span { color:var(--muted); font-size:12px; display:block; }
   h2 { font-size:15px; margin:0 0 4px; } .lede { color:var(--muted); font-size:12px; margin:0 0 10px; }
   .legend { display:flex; gap:14px; font-size:12px; color:var(--muted); margin:4px 0 12px; flex-wrap:wrap; }
   .legend.groups { gap:8px 12px; } .legend .lg { display:flex; gap:6px 14px; flex-wrap:wrap; align-items:center; padding:6px 12px; border:1px solid var(--line); border-radius:8px; background:var(--bg); } .legend .lg .ctl { min-width:0; color:var(--fg); font-weight:700; }
@@ -59,7 +59,7 @@
   <div class="sub">Contributors across <a href="repos.yml">DSX OS repos</a> · <a href="pulse.svg">Summary card</a> · <span id="gen"></span></div>
 </header>
 <main>
-  <nav id="secnav" aria-label="Sections"><a href="#windowcard">Overview</a><a href="#who">Who</a><a href="#overtime">Over time</a><a href="#repolist">Repositories</a><a href="#cocard">Companies</a><a href="#pcard">Contributors</a></nav>
+  <nav id="secnav" aria-label="Sections"><a href="#windowcard">Overview</a><a href="#who">Who</a><a href="#overtime">Over time</a><a href="#health">Health</a><a href="#repolist">Repositories</a><a href="#cocard">Companies</a><a href="#pcard">Contributors</a></nav>
   <div class="card" id="windowcard">
     <p class="winlabel" id="winlabel"></p>
     <p class="lede" id="winnote"></p>
@@ -89,6 +89,12 @@
       <div id="trend"></div>
     </div></div>
 
+  <div class="card" id="health"><h2>Community health</h2>
+    <p class="lede">How the work is spread across people and companies, for the selected window and repository.</p>
+    <div class="kpis" id="healthkpis"></div>
+    <details><summary>What bus factor and elephant factor mean</summary>
+      <p>The <b>bus factor</b> is the smallest number of people who together account for at least half of all contributions in the window. A low number means the work depends on a few people: if they left, much of it would stall. The <b>elephant factor</b> is the same count for companies, so 1 means a single company does half the work or more. NVIDIA counts as a company. People with no company identified are left out of the elephant factor, because "unaffiliated" is not one company.</p>
+      <p>Percentages are shares of the contributions in the window (for the elephant factor, of what identified companies contributed). Both use the <a href="#definition">contributions</a> defined below. They are a rough health signal, not a score: a small project will always have a low bus factor.</p></details></div>
   <div class="card" id="repolist"><h2>Repositories</h2><p class="lede">Contributors per repo, split by NVIDIA, other companies and no company identified. Click a repository to filter the page to it.</p><div class="legend"><span><i class="nv"></i>NVIDIA</span><span><i class="ext"></i>From other companies</span><span><i class="una"></i>No company identified</span></div><table id="repos"></table></div>
 
   <div class="card" id="cocard"><details open id="codetails"><summary><h2>Contributing companies</h2></summary>
@@ -302,6 +308,16 @@ fetch("data.json").then(r => r.json()).then(d => {
       [K.external_companies, "external companies", "employing the " + n0(C.external) + " external contributors; unaffiliated people are not included"],
     ].map(([v, l, sub]) => `<div class="card kpi"><b>${v}</b><em>${l}</em>${sub ? `<span>${sub}</span>` : ""}</div>`).join("");
 
+    // community health
+    const reposOf = r => `<span title="${esc(r.join(", "))}">${esc(r.slice(0, 3).join(", "))}${r.length > 3 ? ` +${r.length - 3}` : ""}</span>`;
+    const HL = DevStats.health(R), whoList = (g, one, many, head, row, repos = true, none = "no contributions in this window") => g.count ? `<span>${g.count === 1 ? one : many} ${g.count === 1 ? "accounts" : "account"} for ${g.pct}% of ${g.what}</span>
+      <details><summary>Who</summary><table><thead><tr><th class="n">#</th>${head.map(h => `<th>${h}</th>`).join("")}<th class="n">Share</th>${repos ? "<th>Repositories</th>" : ""}</tr></thead><tbody>${g.top.map((x, i) => `<tr><td class="n">${i + 1}</td>${row(x).map(c => `<td>${c}</td>`).join("")}<td class="n">${x.pct}%</td>${repos ? `<td>${reposOf(x.repos)}</td>` : ""}</tr>`).join("")}</tbody></table></details>` : `<span>${none}</span>`;
+    HL.bus.what = "all contributions"; HL.elephant.what = "contributions from companies";
+    document.getElementById("healthkpis").innerHTML = [
+      [HL.bus, "bus factor", whoList(HL.bus, "person", "people", ["Contributor", "Company"], p => [p.login ? `<a href="https://github.com/${esc(p.login)}">${esc(p.name || p.login)}</a>` : esc(p.name), esc(label(p.company))])],
+      [HL.elephant, "elephant factor", whoList(HL.elephant, "company", "companies", ["Company"], c => [esc(label(c.name))], false, "no contributions attributed to identified companies in this window")],
+    ].map(([g, l, sub]) => `<div class="card kpi"><b>${g.count}</b><em>${l}</em>${sub}</div>`).join("");
+
     // external share, three ways, and the contributor tiers: each bar splits NVIDIA / external (company identified) / unaffiliated
     const SPLIT = [["nvidia", "NVIDIA", "nv"], ["external", "External", "ext"], ["unaffiliated", "Unaffiliated", "una"]];
     const lens = (label, note, g, scale = 100) => `<div class="lens"><b>${label}</b> <span class="sub">${note}</span>
@@ -321,6 +337,8 @@ fetch("data.json").then(r => r.json()).then(d => {
     table("repos", [
       { k: "name", h: "Repository", f: r => `<a href="#" class="pick" data-repo="${esc(r.name)}" title="Show only this repository"${r.name === repoSel ? ' style="font-weight:700"' : ""}>${esc(r.name)}</a> <a href="${esc(r.url)}" class="sub" title="Open on GitHub">↗</a>` }, { k: "contributors", h: "Contributors", f: r => `<div style="display:flex;align-items:center;gap:8px"><div class="stack" style="width:${100 * r.contributors / maxRepo}%;min-width:4px">${[["NVIDIA", r.nvidia, "nv"], ["From other companies", r.other_company, "ext"], ["No company identified", r.no_company, "una"]].map(([n, v, c]) => v ? `<i title="${n}: ${v}" style="flex:${v};background:var(--${c})"></i>` : "").join("")}</div><b>${r.contributors}</b></div>` },
       { k: "external_companies", h: "<span title='Distinct companies other than NVIDIA'>Companies</span>", n: 1 },
+      { k: "bus_factor", h: "<span title='People who account for half of this repository&#39;s contributions'>Bus factor</span>", n: 1 },
+      { k: "elephant_factor", h: "<span title='Companies who account for half of this repository&#39;s contributions'>Elephant factor</span>", n: 1 },
     ], () => R.repos, "contributors");
 
     document.querySelectorAll("#repos a.pick").forEach(a => a.onclick = e => { e.preventDefault(); setRepo(a.dataset.repo); });

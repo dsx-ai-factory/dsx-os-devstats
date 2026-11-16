@@ -41,6 +41,7 @@ Rules for coding agents working in this repository. Detail lives in the docs.
 
 ```bash
 python3 -m unittest discover -s tests
+node --test tests/stats.test.js
 ```
 
 All tests must pass. If you change counting rules, update `docs/metrics.md`
