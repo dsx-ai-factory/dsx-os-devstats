@@ -114,20 +114,25 @@ const DevStats = (() => {
   // `rows` are the daily rows for the window; first appearances are looked up in all the data, so a window that starts late does not
   // make everyone "new". For each month: the people split by NVIDIA / external / unaffiliated, how many are new (their first month with a
   // counted contribution in this data) and how many are returning, and how many of the previous month's people came back.
+  // `groups` (a Set of "nv", "ext", "una") limits everything to those people, retention included.
   // The first month of the data has no history, so it is marked `baseline` and its people are not called new.
-  const peopleByMonth = (d, rows, win, repoName) => {
+  const peopleByMonth = (d, rows, win, repoName, groups = null) => {
     const A = d.activity, counted = new Set(d.counted || []), isCounted = A.kinds.map(k => counted.has(k)), kind = kindFn(d);
     const sel = repoName ? d.repos.findIndex(r => r.name === repoName) : -1, hit = n => n.some((v, i) => isCounted[i] && v > 0);
+    const skip = pi => groups && !groups.has(kind(d.contributors[pi].company));  // `groups` limits the view to some of "nv", "ext", "una"
     const first = new Map(), everyMonth = {};  // person -> first month; month -> people active in it (all data)
+    let start = "";  // the first month of the data, whoever is shown, because that month has no history
     for (const [pi, ri, day, ...n] of A.rows) {
       if ((sel >= 0 && ri !== sel) || !hit(n)) continue;
       const mo = day.slice(0, 7);
+      if (!start || mo < start) start = mo;
+      if (skip(pi)) continue;
       if (!first.has(pi) || mo < first.get(pi)) first.set(pi, mo);
       (everyMonth[mo] ??= new Set()).add(pi);
     }
-    const start = Object.keys(everyMonth).sort()[0], inWin = {};
+    const inWin = {};
     for (const [pi, ri, day, ...n] of rows) {
-      if (day < win.from || day > win.to || (sel >= 0 && ri !== sel) || !hit(n)) continue;
+      if (day < win.from || day > win.to || (sel >= 0 && ri !== sel) || !hit(n) || skip(pi)) continue;
       (inWin[day.slice(0, 7)] ??= new Set()).add(pi);
     }
     const prevMonth = m => { const t = new Date(m + "-01T00:00:00Z"); t.setUTCMonth(t.getUTCMonth() - 1); return t.toISOString().slice(0, 7); };

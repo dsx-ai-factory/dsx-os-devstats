@@ -90,6 +90,7 @@
     </div>
     <div id="peoplebox" hidden>
       <div class="controls" id="pstack"></div>
+      <div class="controls" id="pfrom"></div>
       <div class="legend" id="plegend"></div>
       <div id="ptrend"></div>
       <p class="sub" id="pnote"></p>
@@ -248,6 +249,9 @@ fetch("data.json").then(r => r.json()).then(d => {
   const psBox = document.getElementById("pstack");
   psBox.innerHTML = '<b class="ctl">Split by</b>' + [["who", "Who (NVIDIA, external)"], ["new", "New and returning"]].map(([v, n]) => `<label><input type="radio" name="pstack" value="${v}"${v === pStack ? " checked" : ""}> ${n}</label>`).join("");
   psBox.querySelectorAll("input").forEach(i => i.onchange = () => { pStack = i.value; render(); });
+  const pG = new Set(GSER.map(x => x[0])), pfBox = document.getElementById("pfrom");  // which groups of people the active-contributor bars include
+  pfBox.innerHTML = '<b class="ctl">From</b>' + GSER.map(([c, n]) => `<label><input type="checkbox" data-c="${c}" checked> ${n}</label>`).join("");
+  pfBox.querySelectorAll("input").forEach(i => i.onchange = () => { i.checked ? pG.add(i.dataset.c) : pG.delete(i.dataset.c); render(); });
   const showView = () => {
     document.getElementById("growth").hidden = document.getElementById("gcustom").hidden = tView !== "total";
     document.getElementById("permonth").hidden = tView !== "month";
@@ -405,7 +409,7 @@ fetch("data.json").then(r => r.json()).then(d => {
     document.getElementById("trend").innerHTML = keys.length ? svg + "</svg>" : '<p class="sub">No activity in this window.</p>';
 
     // active contributors per month
-    const PM = DevStats.peopleByMonth(d, rowsNow(), win, repoSel), PW = 1000, PH = 160, pbw = PW / Math.max(PM.length, 1), ptop = Math.max(1, ...PM.map(m => m.total));
+    const PM = DevStats.peopleByMonth(d, rowsNow(), win, repoSel, pG), PW = 1000, PH = 160, pbw = PW / Math.max(PM.length, 1), ptop = Math.max(1, ...PM.map(m => m.total));
     const byWho = pStack === "who", SEG = byWho ? [["nv", "NVIDIA", color("nv")], ["ext", "External company", color("ext")], ["una", "Unaffiliated", color("una")]] : [["fresh", "New", "var(--t-pr)"], ["returning", "Returning", "var(--t-comment)"]];
     document.getElementById("plegend").innerHTML = SEG.map(([, n, c]) => `<span><i style="background:${c}"></i>${n}</span>`).join("") + (byWho ? "" : '<span><i style="background:var(--line)"></i>First month of data</span>');
     let psvg = `<svg viewBox="0 0 ${PW} ${PH + 18}" width="100%" preserveAspectRatio="none" style="max-height:220px">`;
@@ -413,7 +417,7 @@ fetch("data.json").then(r => r.json()).then(d => {
       const parts = !byWho && m.baseline ? [["people", "People (first month of data, so none are called new)", "var(--line)", m.total]] : SEG.map(([k, n, c]) => [k, n, c, m[k]]);
       for (const [, n, c, v] of parts) { const h = PH * v / ptop; y -= h; psvg += `<rect x="${i * pbw + 4}" y="${y}" width="${pbw - 8}" height="${h}" fill="${c}"><title>${m.month} ${n}: ${v}</title></rect>`; }
       psvg += `<text x="${i * pbw + pbw / 2}" y="${PH + 13}" text-anchor="middle">${m.month.slice(2)}</text>`; });
-    document.getElementById("ptrend").innerHTML = PM.length ? psvg + "</svg>" : '<p class="sub">No activity in this window.</p>';
+    document.getElementById("ptrend").innerHTML = PM.length ? psvg + "</svg>" : `<p class="sub">${pG.size ? "No activity in this window." : "Choose at least one group above."}</p>`;
     // retention: of last month's contributors, how many contributed again, for the latest month that is complete
     const thisMonth = d.generated.slice(0, 7), done = PM.filter(m => m.month < thisMonth && m.previous), lastDone = done[done.length - 1];
     document.getElementById("pnote").textContent = (lastDone ? `Retention: ${Math.round(100 * lastDone.retained / lastDone.previous)}% (${lastDone.retained} of ${lastDone.previous}) of the people active in ${lastDone.previous_month} were active again in ${lastDone.month}. ` : "") + "New means a person's first month with a contribution in this data, which starts in " + (PM.length ? PM[0].start : "the first month shown") + ".";

@@ -90,3 +90,9 @@ test("momentum compares with the previous window and not before the data", () =>
   const all = { from: "2026-01-01", to: "2026-01-31" };
   assert.strictEqual(DevStats.momentum(dm, rowsM, all, null, [], DevStats.compute(dm, rowsM, all, null)).previous, null);
 });
+
+test("peopleByMonth can be limited to some groups of people, and retention follows", () => {
+  const ext = DevStats.peopleByMonth(pm, prow, { from: "2026-01-01", to: "2026-03-31" }, null, new Set(["ext"]));
+  assert.deepStrictEqual(ext.map(m => [m.month, m.total, m.fresh, m.baseline]), [["2026-02", 1, 1, false]]);  // only bob (Acme): new in February, and the data starts in January
+  assert.strictEqual(DevStats.peopleByMonth(pm, prow, { from: "2026-01-01", to: "2026-03-31" }, null, new Set()).length, 0);
+});
