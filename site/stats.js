@@ -106,8 +106,8 @@ const DevStats = (() => {
   // The bus factor (people) and elephant factor (companies) with who they are, for a result of compute(). Companies only:
   // NVIDIA counts, "unaffiliated" is not one company, so the elephant factor's percentages are of what companies contributed.
   const health = R => ({
-    bus: leaders(R.people.map(p => ({ name: p.name || p.login || "", login: p.login, company: p.company, value: p.contributions }))),
-    elephant: leaders(R.companies.filter(c => c.company !== UNKNOWN).map(c => ({ name: c.company, value: c.contributions }))),
+    bus: leaders(R.people.map(p => ({ name: p.name || p.login || "", login: p.login, company: p.company, repos: p.repos.map(r => r.name), value: p.contributions }))),
+    elephant: leaders(R.companies.filter(c => c.company !== UNKNOWN).map(c => ({ name: c.company, repos: c.repos.map(r => r.name), value: c.contributions }))),
   });
 
   // First and last day of the data, and the standard windows ending on the last day.
