@@ -106,7 +106,7 @@
   </div>
 
   <div class="card" id="cocard"><details open id="codetails"><summary><h2>Companies</h2></summary>
-    <div class="controls"><b class="ctl">View</b><label><input type="radio" name="coview" value="table" checked> Table</label><label><input type="radio" name="coview" value="month"> By month</label><label><input type="checkbox" id="conv"> Include NVIDIA</label></div>
+    <div class="controls"><b class="ctl">View</b><label><input type="radio" name="coview" value="table" checked autocomplete="off"> Table</label><label><input type="radio" name="coview" value="month" autocomplete="off"> By month</label><label><input type="checkbox" id="conv"> Include NVIDIA</label></div>
     <div id="cotable">
     <div class="controls"><input type="search" id="coq" placeholder="Search companies or people"><label><input type="checkbox" id="corepos"> Show repositories</label></div>
     <p class="lede" id="coLede"></p>
@@ -302,7 +302,8 @@ fetch("data.json").then(r => r.json()).then(d => {
   };
   const q = document.getElementById("q"), ex = document.getElementById("extonly"), conv = document.getElementById("conv"), coq = document.getElementById("coq");
   q.oninput = ex.onchange = () => render();
-  document.querySelectorAll("input[name=coview]").forEach(r => r.onchange = () => { const m = r.value === "month" && r.checked; if (r.checked) { document.getElementById("cotable").hidden = m; document.getElementById("comonth").hidden = !m; } });
+  const coSync = () => { const m = document.querySelector("input[name=coview]:checked").value === "month"; document.getElementById("cotable").hidden = m; document.getElementById("comonth").hidden = !m; };
+  document.querySelectorAll("input[name=coview]").forEach(r => r.onchange = coSync); coSync();  // also on load, in case the browser restored a choice
   conv.onchange = coq.oninput = document.getElementById("corepos").onchange = () => render();
 
   const render = () => {
