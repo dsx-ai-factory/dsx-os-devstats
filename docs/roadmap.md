@@ -45,8 +45,8 @@ Contributions are defined in [metrics](metrics.md).
 
 - **Contribution ladder**: how many people are at each step from a first contribution to a maintainer: first-time, returning
   (2+ contributions in 90 days), repeat merged PR, and maintainer. Shows where people stop and which step needs attention
-- **Goal tracking** against the project's targets (50 external merged PRs, 15 contributing companies over 6 months, 70% of
-  workshop PRs merged within 30 days). Confirm the targets with the DSX OS program owners before wiring them in
+- **Goal tracking** against the current DSX OS targets for external merged PRs, contributing companies and workshop PR
+  turnaround. The targets come from the program owners and are set in config, not in code
 - Responsiveness: time to first response and time to merge, external vs internal PRs, and external merge rate
 - ✅ bus factor, elephant factor, active-contributor momentum, new vs returning and monthly retention (see
   [metrics](metrics.md#community-health))
