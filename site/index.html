@@ -425,7 +425,7 @@ fetch("data.json").then(r => r.json()).then(d => {
     document.getElementById("ptrend").innerHTML = PM.some(m => m.total) ? psvg + "</svg>" : `<p class="sub">${pG.size ? "No activity in this window." : "Choose at least one group above."}</p>`;
     // retention: of last month's contributors, how many contributed again, for the latest month that is complete
     const ret = DevStats.latestRetention(PM, d.generated);
-    document.getElementById("pnote").textContent = (ret ? `Retention: ${ret.pct}% (${ret.retained} of ${ret.previous}) of the people active in ${ret.previous_month} were active again in ${ret.month}. ` : "") + "New means a person's first month with a contribution in this data." + (PM.some(m => m.baseline) ? ` The first month of the data (${PM[0].start}) has no history, so nobody is new in it.` : "");
+    document.getElementById("pnote").textContent = (ret ? `Retention: ${ret.pct}% (${ret.retained} of ${ret.previous}) of the people active in ${ret.previous_month} were active again in ${ret.month}. ` : "") + "New means a person's first month with a counted contribution in this data." + (PM.some(m => m.baseline && m.total) ? ` The first month of the data (${PM[0].start}) has no history, so nobody is new in it.` : "");
 
     // all contributors
     const maxPerson = Math.max(1, ...ppl.map(c => c.contributions));
