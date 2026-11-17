@@ -20,7 +20,7 @@
   main { padding:12px 24px 40px; max-width:1200px; margin:0 auto; }
   .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin:12px 0; }
   .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px 16px; margin-bottom:12px; overflow-x:auto; }
-  #tiers { margin:8px 0 14px; } #tiers h3 { font-size:14px; margin:0 0 4px; } .tierrow { border-radius:6px; padding:4px 8px; margin:0 -8px; cursor:pointer; } .tierrow:hover { background:var(--bg); } .tierrow.on { outline:2px solid var(--ext); } .tierrow .lens { margin:6px 0 8px; }
+  #excluded { margin-top:14px; } #tiers { margin:8px 0 14px; } #tiers h3 { font-size:14px; margin:0 0 4px; } .tierrow { border-radius:6px; padding:4px 8px; margin:0 -8px; cursor:pointer; } .tierrow:hover { background:var(--bg); } .tierrow.on { outline:2px solid var(--ext); } .tierrow .lens { margin:6px 0 8px; }
   .lens { margin:10px 0 16px; } .lens .legend { margin:6px 0 0; } .lens b { font-size:14px; }
   .kpis .card { margin:0; } .kpi table { margin-top:6px; font-size:12px; } .kpi th, .kpi td { padding:3px 6px; } .kpi th { color:var(--muted); font-weight:500; } .kpi td.n, .kpi th.n { text-align:right; } .kpi td span { display:inline; color:inherit; font-size:inherit; } .kpi b { display:block; font-size:26px; line-height:1.2; } .kpi em { font-style:normal; font-size:13px; display:block; } .kpi span { color:var(--muted); font-size:12px; display:block; }
   h2 { font-size:15px; margin:0 0 4px; } .lede { color:var(--muted); font-size:12px; margin:0 0 10px; }
@@ -103,7 +103,11 @@
     <div class="legend"><span><i style="background:var(--t-pr)"></i>PRs</span><span><i style="background:var(--t-issue)"></i>Issues</span><span><i style="background:var(--t-prc)"></i>PR comments</span><span><i style="background:var(--t-ic)"></i>Issue comments</span></div>
     <div class="controls"><input type="search" id="q" placeholder="Filter by name, login, company"><label><input type="checkbox" id="extonly"> External only</label></div>
     <p class="sub" id="pplnote"></p>
-    <div class="scroll" id="pscroll"><table id="people"></table></div></details></div>
+    <div class="scroll" id="pscroll"><table id="people"></table></div>
+    <details id="excluded" hidden><summary id="exsum">Excluded accounts</summary>
+    <p class="lede">Accounts that are not people, left out of every number on this page. These are all-time totals: they do not follow the selected dates or the tier filter. A <b>bot</b> is an app such as dependabot, a <b>service account</b> is a CI account with an ordinary name, and a <b>deleted account</b> is GitHub's placeholder (<code>ghost</code>): real people did that work, but we cannot tell who.</p>
+    <table id="extable"></table></details>
+    </details></div>
 
   <div class="card" id="cocard"><details open id="codetails"><summary><h2>Companies</h2></summary>
     <div class="controls"><b class="ctl">View</b><label><input type="radio" name="coview" value="table" checked autocomplete="off"> Table</label><label><input type="radio" name="coview" value="month" autocomplete="off"> By month</label><label><input type="checkbox" id="conv"> Include NVIDIA</label></div>
@@ -130,10 +134,6 @@
     <details><summary>What bus factor and elephant factor mean</summary>
       <p>The <b>bus factor</b> is the smallest number of people who together account for at least half of all contributions in the window. A low number means the work depends on a few people: if they left, much of it would stall. The <b>elephant factor</b> is the same count for companies, so 1 means a single company does half the work or more. NVIDIA counts as a company. People with no company identified are left out of the elephant factor, because "unaffiliated" is not one company.</p>
       <p>Percentages are shares of the contributions in the window (for the elephant factor, of what identified companies contributed). Both use the <a href="#definition">contributions</a> defined below. They are a rough health signal, not a score: a small project will always have a low bus factor.</p></details></details></div>
-
-  <div class="card" id="excluded" hidden><details><summary id="exsum">Excluded accounts</summary>
-    <p class="lede">Accounts that are not people, left out of every number on this page. These are all-time totals and do not follow the selected dates. A <b>bot</b> is an app such as dependabot, a <b>service account</b> is a CI account with an ordinary name, and a <b>deleted account</b> is GitHub's placeholder (<code>ghost</code>): real people did that work, but we cannot tell who.</p>
-    <table id="extable"></table></details></div>
 
   <div class="card" id="definition"><details><summary>What counts as a contribution</summary>
     <p id="defn"></p>
