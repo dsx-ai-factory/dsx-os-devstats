@@ -1,6 +1,6 @@
 # Roadmap
 
-Order within a phase is a suggestion, not a commitment.
+The work is grouped into four phases. Items within a phase are listed in a suggested order and can be reprioritized as needs change. ✅ marks what is done.
 
 ## Where we are
 
