@@ -32,9 +32,8 @@ Contributions are defined in [metrics](metrics.md).
 
 - ✅ date window with presets and start/end dates, applied to the whole dashboard and kept in the URL
 - A draggable window on the Activity chart to set the dates (the trend by kind of contribution already exists there)
-- ✅ new vs returning contributors per month (all contributors)
+- ✅ First-time contributor trend: new vs returning contributors per month in the Activity view, with a From filter to show only external contributors
 - ✅ First-time contributors in the selected window, split NVIDIA / external / unaffiliated, compared with the previous window (the New contributors card)
-- **First-time contributor trend**: new *external* contributors per week/month as a chart, with the change against the previous period. Needs no extra API calls. Caveat: "first seen" is limited by the collection start date
 - Weekly PRs vs external PRs, and the external share over time
 - **Release-aligned view**: contributors (total and external) and first-timers per release, with the change from the previous release, using each repo's GitHub releases
 - Stars and forks: current counts and the 30-day change as headline numbers, plus a history. GitHub only returns current counts, so store a daily snapshot (in a data branch, since CI
