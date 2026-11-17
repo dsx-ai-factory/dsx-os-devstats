@@ -67,7 +67,12 @@ All of these follow the selected window and repository, and use the contribution
 - **Bus factor**: the smallest number of people who together account for at least half of all contributions. The Who list names them with their shares and repositories.
 - **Elephant factor**: the same count for companies. NVIDIA counts as a company; "unaffiliated" is not one company, so those people are left out and the percentages are of what identified companies contributed. It is 0 when no company has any contributions.
 - **Active contributors**: people with at least one counted contribution in the window. The card compares it with the window of the same length before it; the comparison is left out for the full range, for the last 24 hours, and when the earlier window would start before the data.
-- **Active contributors view** (Activity over time): people with a counted contribution in each month, split by who they are or by new and returning. A person is **new** in their first month with a counted contribution in the data, whatever the window and repository, and **returning** after that. The first month of the data (the month the collection starts) has no history, so nobody is called new in it. Months with nobody are still listed, so a quiet month shows as zero. **Retention** is the share of the people active in the month before who were active again, shown for the latest complete month. It uses the whole of both months, not just the days inside the window. A **From** filter limits the view to NVIDIA, external companies or unaffiliated people, and retention follows it. The first month of the data stays the first month of all the data, so people who first appear later are new whichever group is shown.
+- **Active contributors view** (Activity): people with a counted contribution in each month, split by who they are or by new and returning. Months with nobody are listed as zero.
+  - **New**: the person's first month with a counted contribution in the data, whatever the window, repository or From filter.
+  - **Returning**: any later month.
+  - The first month of the data has no history, so nobody is new in it.
+  - **Retention**: the share of people active in the month before who were active again, for the latest complete month. It uses both whole months, not just the days in the window.
+  - **From** limits the view to NVIDIA, external companies or unaffiliated people. Retention follows it.
 
 ## Known caveats
 

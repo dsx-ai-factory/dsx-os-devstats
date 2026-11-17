@@ -32,16 +32,24 @@ counts per type) and merged PRs by merge day (`activity.merged`), which is what 
 
 ## Pulse
 
-`site/stats.js` holds the dashboard's calculation (per-window totals, companies, headline numbers). The page and
-`tools/pulse.js` both use it, so `pulse.json` always agrees with the dashboard. `pulse.json` has `windows` (`all`,
-`last_7_days`, `last_30_days`), `repos`, `generated` and `since`. Each window has `merged_prs`, `contributions` and
-`contributors` (each split into NVIDIA, external and unaffiliated, with counts and percentages), `types`,
-`external_companies`, `tiers`, `top_external_companies`, and `previous`, the same numbers for the period of equal
-length just before it (`null` for all time).
-`pulse.svg` is a card for the last 30 days: the repos, merged PRs, contributions, contributors, external companies, the
-top five and the contributor tiers, with trends against the previous period and its date range.
-`node tools/pulse.js --window all` (or `last_7_days`) draws another window. The card's footer links to this repo. Both
-files are published next to the dashboard.
+`site/stats.js` holds the dashboard's calculation. The page and `tools/pulse.js` both use it, so the pulse files always
+agree with the dashboard. Two files are published next to the dashboard.
+
+**`pulse.json`**
+
+- Top level: `windows`, `repos`, `generated` and `since`.
+- `windows` has `all`, `last_7_days` and `last_30_days`.
+- Each window has:
+  - `merged_prs`
+  - `contributions` and `contributors`, each split into NVIDIA, external and unaffiliated, with counts and percentages
+  - `types`, `external_companies`, `tiers` and `top_external_companies`
+  - `previous`, the same numbers for the period of equal length just before it (`null` for all time)
+
+**`pulse.svg`** is a card for the last 30 days. It shows the repos, merged PRs, contributions, contributors, external
+companies, the top five and the contributor tiers, with trends against the previous period and its date range. The
+footer links to this repo.
+
+`node tools/pulse.js --window all` (or `last_7_days`) draws the card for another window.
 
 ## Which repos are tracked
 
@@ -52,7 +60,8 @@ in, for example `NVIDIA/aicr`. The dashboard header links to it.
 ## What the dashboard shows
 
 KPIs, repositories (contributors split into NVIDIA, other companies and no company identified), contributing companies
-(click one to list its contributors), a company-by-month heatmap, monthly activity by contributor type, and a
+(click one to list its contributors), a company-by-month heatmap, an Activity panel (running total, per month, or active contributors split into new and
+returning, with a From filter), a Community health panel (bus factor, elephant factor, active-contributor momentum), and a
 filterable contributor table with the basis for each affiliation. Definitions are in [metrics](metrics.md) and how
 companies are assigned is in [affiliation](affiliation.md).
 
