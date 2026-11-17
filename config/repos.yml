@@ -19,6 +19,7 @@ repos:
   # - dsx-ai-factory/workload-map
   # Security & Confidential Computing
   - NVIDIA/nvtrust
+  - dsx-ai-factory/nvidia-workload-identity
   # - NVIDIA/attestation-sdk
 
   # Observability
