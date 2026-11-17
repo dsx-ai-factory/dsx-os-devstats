@@ -40,7 +40,7 @@
   .tag.una { background:transparent; color:var(--una); border-color:var(--una); }
   .controls { display:flex; gap:12px; align-items:center; margin-bottom:8px; flex-wrap:wrap; font-size:13px; }
   input[type=search] { padding:5px 8px; border:1px solid var(--line); border-radius:6px; background:var(--card); color:var(--fg); }
-  a { color:var(--ext); text-decoration:none; } details { font-size:13px; } summary { cursor:pointer; color:var(--muted); } #codetails > summary, #pdetails > summary { color:inherit; } #codetails > summary h2, #pdetails > summary h2 { display:inline; }
+  a { color:var(--ext); text-decoration:none; } details { font-size:13px; } summary { cursor:pointer; color:var(--muted); } #codetails > summary, #pdetails > summary, #adetails > summary { color:inherit; } #codetails > summary h2, #pdetails > summary h2, #adetails > summary h2 { display:inline; }
   .heat { width:auto; border-collapse:separate; border-spacing:2px; } .heat td,.heat th { border:0; padding:0; text-align:center; }
   .heat th.rowh { text-align:left; padding-right:10px; white-space:nowrap; font-weight:500; color:var(--fg); cursor:default; max-width:220px; overflow:hidden; text-overflow:ellipsis; }
   .heat th.colh { font-size:10px; color:var(--muted); font-weight:400; cursor:default; padding-bottom:3px; }
@@ -75,7 +75,7 @@
   <div class="kpis" id="kpis"></div>
   <p class="sub" id="kpinote"><b>External</b> is a company other than NVIDIA. <b>Unaffiliated</b> means no company was identified, so it is not counted as external. Contributions are <a href="#definition">defined below</a>.</p>
 
-  <div class="card" id="overtime"><h2>Activity</h2>
+  <div class="card" id="overtime"><details open id="adetails"><summary><h2>Activity</h2></summary>
     <p class="lede" id="tlede"></p>
     <div class="controls" id="tview"></div>
     <details id="gcustom"><summary id="gsum"></summary>
@@ -95,7 +95,7 @@
       <div class="legend" id="plegend"></div>
       <div id="ptrend"></div>
       <p class="sub" id="pnote"></p>
-    </div></div>
+    </div></details></div>
 
   <div class="card" id="pcard"><details open id="pdetails"><summary><h2>Contributors</h2></summary>
     <div id="tiers"></div>
