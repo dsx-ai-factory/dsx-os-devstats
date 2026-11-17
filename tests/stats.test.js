@@ -137,3 +137,21 @@ test("latestRetention takes the latest complete month and does not fall back to 
   assert.strictEqual(DevStats.latestRetention([m("2026-04", 3, 3)], gen), null);  // April is not complete yet
   assert.strictEqual(DevStats.latestRetention([], gen), null);
 });
+
+test("newcomers are people whose first contribution in all the data falls in the window, never in the first month", () => {
+  // alice starts in January (the first month of the data), bob in February in repo a, carol in March in repo b
+  const d = withRows([[0, 0, "2026-01-10", 1], [0, 0, "2026-03-02", 2], [1, 0, "2026-02-05", 1], [1, 1, "2026-03-03", 1], [2, 1, "2026-03-09", 4]]);
+  const all = DevStats.newcomers(d, { from: "2026-01-01", to: "2026-03-31" }, null);
+  assert.deepStrictEqual(all.list.map(n => [n.first, n.repo, n.company, n.contributions]), [["2026-03-09", "b", DevStats.UNKNOWN, 4], ["2026-02-05", "a", "Acme", 2]]);
+  assert.deepStrictEqual([all.count, all.nv, all.ext, all.una, all.previous], [2, 0, 1, 1, null]);  // alice is not new in the data's first month
+  const mar = DevStats.newcomers(d, { from: "2026-03-01", to: "2026-03-31" }, null);
+  assert.deepStrictEqual([mar.count, mar.previous], [1, 1]);  // bob came the month before
+  assert.strictEqual(DevStats.newcomers(d, { from: "2026-03-01", to: "2026-03-31" }, "a").count, 0);  // carol only worked in b; bob is not new in March
+  assert.strictEqual(DevStats.newcomers(d, { from: "2026-02-01", to: "2026-03-31" }, "b").list[0].first, "2026-03-09");
+});
+
+test("newcomers: a person who first appears in another repo is listed for the selected repo with their first repo", () => {
+  const d = withRows([[2, 0, "2026-01-05", 1], [0, 0, "2026-02-10", 1], [0, 1, "2026-03-10", 3]]);
+  const n = DevStats.newcomers(d, { from: "2026-02-01", to: "2026-03-31" }, "b");
+  assert.deepStrictEqual(n.list.map(x => [x.first, x.repo, x.contributions]), [["2026-02-10", "a", 3]]);  // first in a, and the 3 are the ones in b
+});

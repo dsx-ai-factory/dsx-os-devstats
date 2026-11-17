@@ -153,6 +153,36 @@ const DevStats = (() => {
     return last && last.previous ? { month: last.month, previous_month: last.previous_month, retained: last.retained, previous: last.previous, pct: Math.round(100 * last.retained / last.previous) } : null;
   };
 
+  // First-time contributors: people whose first counted contribution in all the data falls inside the window. The month the data starts
+  // has no history, so nobody is a newcomer in it (as in peopleByMonth). With a repository selected, only newcomers who contributed to it
+  // in the window are listed, but "first" is still their first contribution anywhere. For a window of hours the days it touches are used.
+  // Each entry: the person, their first day and repository, and their counted contributions in the window (and repository).
+  const newcomers = (d, win, repoName) => {
+    const A = d.activity, counted = new Set(d.counted || []), isCounted = A.kinds.map(k => counted.has(k)), kind = kindFn(d);
+    const sel = repoName ? d.repos.findIndex(r => r.name === repoName) : -1, from = win.from.slice(0, 10), to = win.to.slice(0, 10);
+    let start = d.window && d.window.since ? d.window.since.slice(0, 7) : "";
+    const first = new Map(), inWin = new Map();  // person -> [first day, repository index]; person -> counted contributions in the window
+    for (const [pi, ri, day, ...n] of A.rows) {
+      const mo = day.slice(0, 7);
+      if (!start || mo < start) start = mo;
+      const c = n.reduce((t, v, i) => t + (isCounted[i] ? v : 0), 0);
+      if (!c) continue;
+      const f = first.get(pi);
+      if (!f || day < f[0] || (day === f[0] && ri < f[1])) first.set(pi, [day, ri]);
+      if (day >= from && day <= to && (sel < 0 || ri === sel)) inWin.set(pi, (inWin.get(pi) || 0) + c);
+    }
+    const list = [], by = { nv: 0, ext: 0, una: 0 };
+    for (const [pi, [day, ri]] of first) {
+      if (day < from || day > to || day.slice(0, 7) === start || !inWin.has(pi)) continue;
+      const c = d.contributors[pi];
+      by[kind(c.company)]++;
+      list.push({ name: c.name || c.login || "", login: c.login, company: c.company, first: day, repo: d.repos[ri].name, contributions: inWin.get(pi) });
+    }
+    list.sort((a, b) => b.first.localeCompare(a.first) || b.contributions - a.contributions);
+    const prev = win.hours ? null : previous(win);
+    return { count: list.length, ...by, previous: prev && prev.from >= days(d).first ? newcomers(d, prev, repoName).count : null, list };
+  };
+
   // Contributors with at least one counted contribution in a result of compute().
   const active = R => R.people.filter(p => p.contributions > 0).length;
 
@@ -181,6 +211,6 @@ const DevStats = (() => {
   const topCompanies = (R, n) => R.companies.filter(c => !c.internal && c.company !== UNKNOWN)
     .sort((a, b) => b.contributions - a.contributions).slice(0, n).map(c => ({ company: c.company, contributors: c.people, contributions: c.contributions }));
 
-  return { UNKNOWN, FIELDS, addDays, factor, leaders, health, peopleByMonth, latestRetention, active, momentum, compute, kpis, days, previous, topCompanies, pctLabel };
+  return { UNKNOWN, FIELDS, addDays, factor, leaders, health, peopleByMonth, latestRetention, newcomers, active, momentum, compute, kpis, days, previous, topCompanies, pctLabel };
 })();
 if (typeof module !== "undefined") module.exports = DevStats;

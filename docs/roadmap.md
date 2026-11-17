@@ -7,7 +7,7 @@ Status: proposal for discussion. Order within a phase is a suggestion, not a com
 Collects commits, PRs, issues and comments for the DSX OS repos listed in `config/repos.yml` (whichever GitHub org they
 live in); attributes people to companies with a recorded basis; shows repos, contributing companies (with drilldown), a
 company-by-month heatmap, an Activity panel (running total, per month, active contributors new vs returning with monthly retention), a Community
-health panel (bus factor, elephant factor, active-contributor momentum) and a contributor table; defines contributions in [metrics](metrics.md). Runs
+health panel (bus factor, elephant factor, active-contributor momentum, new contributors) and a contributor table; defines contributions in [metrics](metrics.md). Runs
 locally and publishes to GitHub Pages every night. Three repos are enabled so far (`community`, `nvkr`, `NVIDIA/aicr`);
 the rest of the DSX OS list in `config/repos.yml` is commented out until a full run has been timed.
 
@@ -60,7 +60,7 @@ page's "Dashboards" section was empty in what we fetched, so there may be more b
 - ✅ bus factor, elephant factor, active-contributor momentum, new vs returning and monthly retention (see
   [metrics](metrics.md#community-health))
 - Retention for first-time *external* contributors only (the monthly retention today covers everyone)
-- **Newcomers card**: first-time contributors in the window, with their first contribution and whether it was merged
+- ✅ New contributors card: first-time contributors in the window, with their first day and repository (merged status is not shown)
 - **Review latency**: time to first review and time to merge, split NVIDIA vs external
 - **Issue health**: issues opened vs closed per month, and the share closed
 - Tier enhancements: new in window, still active
