@@ -337,8 +337,7 @@ fetch("data.json").then(r => r.json()).then(d => {
     })() + (() => {
       const N = DevStats.newcomers(d, win, repoSel), days = win.hours ? 1 : daysBetween(win.from, win.to);
       const cmp = N.previous == null ? "" : N.previous ? `<span>${N.count > N.previous ? "▲ " : N.count < N.previous ? "▼ " : ""}${Math.abs(Math.round(100 * (N.count - N.previous) / N.previous))}% vs the previous ${days} days (${N.previous.toLocaleString()})</span>` : `<span>none in the previous ${days} days</span>`;
-      if (N.previous == null && N.count === DevStats.active(R)) return "";  // every active person is new and there is nothing to compare with (the full range): the card would repeat the active contributors
-      return `<div class="card kpi"><b>${N.count.toLocaleString()}</b><em>new contributors</em><span>${N.count ? `${N.ext.toLocaleString()} external · ${N.nv.toLocaleString()} NVIDIA · ${N.una.toLocaleString()} unaffiliated` : "first contribution in this window"}</span>${cmp}${!N.count ? "" : `
+      return `<div class="card kpi"><b>${N.count.toLocaleString()}</b><em>new contributors</em><span>${N.count ? `${N.ext.toLocaleString()} external · ${N.nv.toLocaleString()} NVIDIA · ${N.una.toLocaleString()} unaffiliated` : "nobody made a first contribution in this window"}</span><span>first contribution falls in this window</span>${cmp}${!N.count ? "" : `
         <details><summary>Who</summary><table><thead><tr><th>Contributor</th><th>Company</th><th>First</th><th>Repository</th><th class="n">Contributions</th></tr></thead><tbody>${N.list.map(p => `<tr><td>${p.login ? `<a href="https://github.com/${esc(p.login)}">${esc(p.name || p.login)}</a>` : esc(p.name)}</td><td>${esc(label(p.company))}</td><td>${p.first}</td><td>${esc(p.repo)}</td><td class="n">${p.contributions.toLocaleString()}</td></tr>`).join("")}</tbody></table></details>`}</div>`;
     })();
 
