@@ -335,8 +335,9 @@ fetch("data.json").then(r => r.json()).then(d => {
       const M = DevStats.momentum(d, rowsNow(), win, repoSel, (win.hours ? A.merged_recent : A.merged) || [], R);
       return `<div class="card kpi"><b>${M.now.toLocaleString()}</b><em>active contributors</em><span>${M.change == null ? "people with a contribution in this window" : (M.change > 0 ? "▲ " : M.change < 0 ? "▼ " : "") + Math.abs(M.change) + "% vs the previous " + M.days + " days (" + M.previous.toLocaleString() + ")"}</span></div>`;
     })() + (() => {
-      const N = DevStats.newcomers(d, win, repoSel), cmp = N.previous == null ? "" : ` · ${N.previous.toLocaleString()} in the previous ${win.hours ? 1 : daysBetween(win.from, win.to)} days`;
-      return `<div class="card kpi"><b>${N.count.toLocaleString()}</b><em>new contributors</em><span>${N.count ? `${N.ext.toLocaleString()} external · ${N.nv.toLocaleString()} NVIDIA · ${N.una.toLocaleString()} unaffiliated${cmp}` : "no first-time contributors in this window" + cmp}</span>${!N.count ? "" : `
+      const N = DevStats.newcomers(d, win, repoSel), days = win.hours ? 1 : daysBetween(win.from, win.to);
+      const cmp = N.previous == null ? "" : N.previous ? `<span>${N.count > N.previous ? "▲ " : N.count < N.previous ? "▼ " : ""}${Math.abs(Math.round(100 * (N.count - N.previous) / N.previous))}% vs the previous ${days} days (${N.previous.toLocaleString()})</span>` : `<span>none in the previous ${days} days</span>`;
+      return `<div class="card kpi"><b>${N.count.toLocaleString()}</b><em>new contributors</em><span>${N.count ? `${N.ext.toLocaleString()} external · ${N.nv.toLocaleString()} NVIDIA · ${N.una.toLocaleString()} unaffiliated` : "first contribution in this window"}</span>${cmp}${!N.count ? "" : `
         <details><summary>Who</summary><table><thead><tr><th>Contributor</th><th>Company</th><th>First</th><th>Repository</th><th class="n">Contributions</th></tr></thead><tbody>${N.list.map(p => `<tr><td>${p.login ? `<a href="https://github.com/${esc(p.login)}">${esc(p.name || p.login)}</a>` : esc(p.name)}</td><td>${esc(label(p.company))}</td><td>${p.first}</td><td>${esc(p.repo)}</td><td class="n">${p.contributions.toLocaleString()}</td></tr>`).join("")}</tbody></table></details>`}</div>`;
     })();
 
