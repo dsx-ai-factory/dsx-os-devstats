@@ -32,17 +32,17 @@ page's "Dashboards" section was empty in what we fetched, so there may be more b
 
 ## Phase 1: Live and trustworthy
 
-- Done: Pages published, nightly schedule, failure alerts (email and Slack), rate-limit handling, `pulse.json` and `pulse.svg`, merged PRs as the headline, external share three ways, contributor tiers
+- ✅ Pages published, nightly schedule, failure alerts (email and Slack), rate-limit handling, `pulse.json` and `pulse.svg`, merged PRs as the headline, external share three ways, contributor tiers
 - Enable the remaining DSX OS repos in `config/repos.yml` and time a full run
 - Map the remaining unmapped email domains and unidentified contributors; normalise profile company names (`company_aliases`)
 - Self-declared `developers_affiliations`-style file and a first-PR bot (the agreed step 2)
-- Done: incremental collection (see [architecture](architecture.md#incremental-collection-and-the-cache-rules)), so refreshes stay fast and inside rate limits
+- ✅ incremental collection (see [architecture](architecture.md#incremental-collection-and-the-cache-rules)), so refreshes stay fast and inside rate limits
 
 ## Phase 2: Trends and growth signals (Dynamo parity)
 
-- Done: date window with presets and start/end dates, applied to the whole dashboard and kept in the URL
+- ✅ date window with presets and start/end dates, applied to the whole dashboard and kept in the URL
 - A draggable sliding window and a trend graph of PRs, issues and comments
-- Done: new vs returning contributors per month (all contributors)
+- ✅ new vs returning contributors per month (all contributors)
 - **First-time contributors**: new *external* contributors per week/month. Needs no extra API calls. Caveat: "first seen" is limited by the collection start date
 - Weekly PRs vs external PRs, and the external share over time
 - **Release-aligned view**: contributors and first-timers per release using each repo's GitHub releases
@@ -57,7 +57,7 @@ page's "Dashboards" section was empty in what we fetched, so there may be more b
 - **Goal tracking** against the strategy targets (50 external merged PRs, 15 contributing companies over 6 months,
   70% of workshop PRs merged within 30 days). Confirm these against the strategy repo before wiring them in
 - Responsiveness: time to first response and time to merge, external vs internal PRs, and external merge rate
-- Done: bus factor, elephant factor, active-contributor momentum, new vs returning and monthly retention (see
+- ✅ bus factor, elephant factor, active-contributor momentum, new vs returning and monthly retention (see
   [metrics](metrics.md#community-health))
 - Retention for first-time *external* contributors only (the monthly retention today covers everyone)
 - **Newcomers card**: first-time contributors in the window, with their first contribution and whether it was merged
