@@ -6,7 +6,8 @@ Status: proposal for discussion. Order within a phase is a suggestion, not a com
 
 Collects commits, PRs, issues and comments for the DSX OS repos listed in `config/repos.yml` (whichever GitHub org they
 live in); attributes people to companies with a recorded basis; shows repos, contributing companies (with drilldown), a
-company-by-month heatmap, a growth chart and a contributor table; defines contributions in [metrics](metrics.md). Runs
+company-by-month heatmap, an Activity panel (running total, per month, active contributors new vs returning), a Community health panel (bus factor,
+elephant factor, active-contributor momentum, monthly retention) and a contributor table; defines contributions in [metrics](metrics.md). Runs
 locally and publishes to GitHub Pages every night. Three repos are enabled so far (`community`, `nvkr`, `NVIDIA/aicr`);
 the rest of the DSX OS list in `config/repos.yml` is commented out until a full run has been timed.
 
@@ -41,8 +42,8 @@ page's "Dashboards" section was empty in what we fetched, so there may be more b
 
 - Done: date window with presets and start/end dates, applied to the whole dashboard and kept in the URL
 - A draggable sliding window and a trend graph of PRs, issues and comments
-- **First-time contributors**: first activity per person, so new contributors per week/month, and new *external*
-  contributors. Needs no extra API calls. Caveat: "first seen" is limited by the collection start date
+- Done: new vs returning contributors per month (all contributors)
+- **First-time contributors**: new *external* contributors per week/month. Needs no extra API calls. Caveat: "first seen" is limited by the collection start date
 - Weekly PRs vs external PRs, and the external share over time
 - **Release-aligned view**: contributors and first-timers per release using each repo's GitHub releases
 - Star and fork history: GitHub only returns current counts, so store a daily snapshot (in a data branch, since CI
@@ -56,7 +57,13 @@ page's "Dashboards" section was empty in what we fetched, so there may be more b
 - **Goal tracking** against the strategy targets (50 external merged PRs, 15 contributing companies over 6 months,
   70% of workshop PRs merged within 30 days). Confirm these against the strategy repo before wiring them in
 - Responsiveness: time to first response and time to merge, external vs internal PRs, and external merge rate
-- Retention: share of first-time external contributors who contribute again
+- Done: bus factor, elephant factor, active-contributor momentum, new vs returning and monthly retention (see
+  [metrics](metrics.md#community-health))
+- Retention for first-time *external* contributors only (the monthly retention today covers everyone)
+- **Newcomers card**: first-time contributors in the window, with their first contribution and whether it was merged
+- **Review latency**: time to first review and time to merge, split NVIDIA vs external
+- **Issue health**: issues opened vs closed per month, and the share closed
+- Tier enhancements: new in window, still active
 - Per-company pages and a company-by-repo heatmap
 - Review approvals as a contribution type; distinct threads engaged as a less volume-biased measure
 

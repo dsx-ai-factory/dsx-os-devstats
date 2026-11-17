@@ -52,7 +52,8 @@ in, for example `NVIDIA/aicr`. The dashboard header links to it.
 ## What the dashboard shows
 
 KPIs, repositories (contributors split into NVIDIA, other companies and no company identified), contributing companies
-(click one to list its contributors), a company-by-month heatmap, monthly activity by contributor type, and a
+(click one to list its contributors), a company-by-month heatmap, an Activity panel (running total, per month, or active contributors split into new and
+returning, with a From filter), a Community health panel (bus factor, elephant factor, active-contributor momentum), and a
 filterable contributor table with the basis for each affiliation. Definitions are in [metrics](metrics.md) and how
 companies are assigned is in [affiliation](affiliation.md).
 
