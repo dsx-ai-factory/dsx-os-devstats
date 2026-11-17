@@ -155,3 +155,14 @@ test("newcomers: a person who first appears in another repo is listed for the se
   const n = DevStats.newcomers(d, { from: "2026-02-01", to: "2026-03-31" }, "b");
   assert.deepStrictEqual(n.list.map(x => [x.first, x.repo, x.contributions]), [["2026-02-10", "a", 3]]);  // first in a, and the 3 are the ones in b
 });
+
+test("the summary card escapes percentage labels such as <1%", () => {
+  const pulse = require("../tools/pulse.js");
+  // 300 NVIDIA people and one external person, all new in the last 30 days: the external share is under 1%
+  const people = [...Array(300).keys()].map(() => ({ company: "NVIDIA" })).concat([{ company: "Acme" }]);
+  const d = { ...data, generated: "2026-03-31T00:00:00Z", window: { since: "2026-01-01" }, contributors: people,
+    activity: { kinds: ["pr"], repos: ["a", "b"], rows: people.map((_, i) => [i, 0, "2026-03-20", 1]) } };
+  const svg = pulse.card(pulse.pulse(d));
+  assert.ok(svg.includes("&lt;1%"));
+  assert.ok(!svg.includes("<1%"));
+});

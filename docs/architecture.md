@@ -42,7 +42,7 @@ agree with the dashboard. Two files are published next to the dashboard.
 - Each window has:
   - `merged_prs`
   - `contributions` and `contributors`, each split into NVIDIA, external and unaffiliated, with counts and percentages
-  - `new_contributors`: people whose first contribution falls in the window, split NVIDIA / external / unaffiliated, with `previous`, the count for the window before it (`null` when there is none)
+  - `new_contributors`: people whose first contribution falls in the window (not counting the data's first month, which has no history), split NVIDIA / external / unaffiliated, with `previous`, the count for the window before it (`null` when there is none)
   - `bus_factor` and `elephant_factor`
   - `types`, `external_companies`, `tiers` and `top_external_companies`
   - `previous`, the same numbers for the period of equal length just before it (`null` for all time)
