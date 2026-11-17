@@ -12,7 +12,8 @@ function pulse(d) {
   const { first, windows } = DevStats.days(d), rows = d.activity.rows, merged = d.activity.merged || [], out = { generated: d.generated, as_of: d.activity.as_of || null, since: first, repos: d.repos.map(r => r.name), windows: {} };
   for (const [name, win] of Object.entries(windows)) {
     const R = DevStats.compute(d, rows, win, null, merged), prev = DevStats.previous(win);
-    out.windows[name] = { ...win, ...DevStats.kpis(d, R, null), top_external_companies: DevStats.topCompanies(R, 5), previous: null };
+    const N = DevStats.newcomers(d, win, null);  // people whose first contribution falls in the window; `previous` is the count for the window before it (null when there is none)
+    out.windows[name] = { ...win, ...DevStats.kpis(d, R, null), new_contributors: { total: N.count, nvidia: N.nv, external: N.ext, unaffiliated: N.una, previous: N.previous }, top_external_companies: DevStats.topCompanies(R, 5), previous: null };
     if (name !== "all" && prev.from >= first) out.windows[name].previous = { ...prev, ...DevStats.kpis(d, DevStats.compute(d, rows, prev, null, merged), null) };  // only if it has a full period of data
   }
   return out;
@@ -77,16 +78,8 @@ const whoLegend = (prefix, g) => `${esc(prefix)} ` + [["NVIDIA", g.nvidia_label,
   .map(([l, v, c], i) => `<tspan${i ? ' dx="12"' : ""} fill="${c}">■</tspan> ${l} ${v}`).join("");
 const whoParts = g => [["NVIDIA", g.nvidia, COLOR.nv], ["External", g.external, COLOR.ext], ["Unaffiliated", g.unaffiliated, COLOR.una]];
 
-// The contributor tiers as small stacked bars: name and range, bar split by who, count.
-function tiers(y, list) {
-  const max = Math.max(1, ...list.map(t => t.total)), x0 = PAD + 150, full = BAR - 150 - 56;
-  return `<text x="${PAD}" y="${y}" font-size="15" fill="#1f2328">Contributor tiers<tspan dx="8" font-size="11.5" fill="${MUTED}">by contributions in the period</tspan></text>` + list.map((t, i) => {
-    const ty = y + 14 + i * 22, range = t.max == null ? `${t.min}+` : t.min === t.max ? `${t.min}` : `${t.min}–${t.max}`;
-    let x = x0, bar = "";
-    for (const [l, v, c] of whoParts(t)) { const w = full * v / max; if (v) bar += `<rect x="${x.toFixed(1)}" y="${ty}" width="${w.toFixed(1)}" height="12" fill="${c}"><title>${esc(t.name)}, ${l}: ${n0(v)}</title></rect>`; x += w; }
-    return `<text x="${PAD}" y="${ty + 10}" font-size="12" fill="#1f2328">${esc(t.name)} (${range})</text>${bar}<text x="${(x + 8).toFixed(1)}" y="${ty + 10}" font-size="11.5" fill="${MUTED}">${n0(t.total)}</text>`;
-  }).join("\n");
-}
+// Bus factor and elephant factor on one line: how few people, and how few companies, account for half of the contributions.
+const health = (y, k) => `<text x="${PAD}" y="${y}" font-size="15" fill="#1f2328">Health<tspan dx="8" font-size="11.5" fill="${MUTED}">bus factor ${k.bus_factor} · elephant factor ${k.elephant_factor} (people and companies behind half of the contributions)</tspan></text>`;
 
 const Y0 = 122;  // top of the repositories row, below the title and the one-line summary
 
@@ -99,9 +92,11 @@ function card(p, window = "last_30_days") {
   put(row(y, n0(k.contributions.total), "contributions", [["Direct commits", t.commits, COLOR.commits], ["PRs", t.prs, COLOR.prs], ["Issues", t.issues, COLOR.issues], ["PR comments", t.pr_comments, COLOR.pr_comments], ["Issue comments", t.issue_comments, COLOR.issue_comments]], k.contributions.total, "", tr(k.contributions.total, prev?.contributions.total), whoLegend("By who:", k.contributions)), 100);
   put(row(y, n0(k.merged_prs.total), "merged PRs", whoParts(k.merged_prs), k.merged_prs.total, "", tr(k.merged_prs.total, prev?.merged_prs.total)), 84);
   put(row(y, n0(k.contributors.total), "contributors", whoParts(k.contributors), k.contributors.total, "", prev ? trend(k.contributors.total, prev.contributors.total, days) + `<tspan fill="${MUTED}"> · external </tspan>` + arrow(k.contributors.external_pct - prev.contributors.external_pct, `${Math.abs(k.contributors.external_pct - prev.contributors.external_pct)} pts`) : ""), 84);
+  const nc = k.new_contributors;
+  put(nc.total ? row(y, n0(nc.total), "new contributors", whoParts(nc), nc.total, "", nc.previous == null ? "" : trend(nc.total, nc.previous, days)) : row(y, "0", "new contributors", [], 0, "first contribution in this period", nc.previous == null ? "" : trend(0, nc.previous, days)), nc.total ? 84 : 44);
   put(row(y, n0(k.external_companies), "external companies", [], 0, "unaffiliated people not included", tr(k.external_companies, prev?.external_companies)), 44);
+  put(health(y, k), 30);
   if (top.length) put(topCompanies(y, top), 14 + top.length * 22 + 26);
-  if (k.tiers.length) put(tiers(y, k.tiers), 14 + k.tiers.length * 22 + 26);
   const height = y + 14;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${height}" viewBox="0 0 ${W} ${height}" font-family="-apple-system,Segoe UI,Helvetica,Arial,sans-serif">
 <title>DSX OS DevStats</title><rect x=".5" y=".5" width="${W - 1}" height="${height - 1}" rx="8" fill="#fff" stroke="#d0d7de"/><rect x="1" y="1" width="${W - 2}" height="6" rx="3" fill="${COLOR.nv}"/>

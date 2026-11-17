@@ -42,12 +42,16 @@ agree with the dashboard. Two files are published next to the dashboard.
 - Each window has:
   - `merged_prs`
   - `contributions` and `contributors`, each split into NVIDIA, external and unaffiliated, with counts and percentages
+  - `new_contributors`: people whose first contribution falls in the window, split NVIDIA / external / unaffiliated, with `previous`, the count for the window before it (`null` when there is none)
+  - `bus_factor` and `elephant_factor`
   - `types`, `external_companies`, `tiers` and `top_external_companies`
   - `previous`, the same numbers for the period of equal length just before it (`null` for all time)
 
-**`pulse.svg`** is a card for the last 30 days. It shows the repos, merged PRs, contributions, contributors, external
-companies, the top five and the contributor tiers, with trends against the previous period and its date range. The
-footer links to this repo.
+**`pulse.svg`** is a card for the last 30 days, laid out like the dashboard's Overview and Health. It shows the repos, then
+contributions, merged PRs, contributors, new contributors and external companies (each with its NVIDIA / external /
+unaffiliated split and a trend against the previous period), a one-line health strip with the bus and elephant factors,
+and the top five external companies. The contributor tiers are in `pulse.json` but not on the card. The footer links to
+this repo.
 
 `node tools/pulse.js --window all` (or `last_7_days`) draws the card for another window.
 
