@@ -43,7 +43,8 @@ page's "Dashboards" section was empty in what we fetched, so there may be more b
 - ✅ date window with presets and start/end dates, applied to the whole dashboard and kept in the URL
 - A draggable sliding window and a trend graph of PRs, issues and comments
 - ✅ new vs returning contributors per month (all contributors)
-- **First-time contributors**: new *external* contributors per week/month. Needs no extra API calls. Caveat: "first seen" is limited by the collection start date
+- ✅ First-time contributors in the selected window, split NVIDIA / external / unaffiliated, compared with the previous window (the New contributors card)
+- **First-time contributor trend**: new *external* contributors per week/month as a chart. Needs no extra API calls. Caveat: "first seen" is limited by the collection start date
 - Weekly PRs vs external PRs, and the external share over time
 - **Release-aligned view**: contributors and first-timers per release using each repo's GitHub releases
 - Star and fork history: GitHub only returns current counts, so store a daily snapshot (in a data branch, since CI
@@ -63,7 +64,6 @@ page's "Dashboards" section was empty in what we fetched, so there may be more b
 - ✅ New contributors card: first-time contributors in the window, with their first day and repository (merged status is not shown)
 - **Review latency**: time to first review and time to merge, split NVIDIA vs external
 - **Issue health**: issues opened vs closed per month, and the share closed
-- Tier enhancements: new in window, still active
 - Per-company pages and a company-by-repo heatmap
 - Review approvals as a contribution type; distinct threads engaged as a less volume-biased measure
 
