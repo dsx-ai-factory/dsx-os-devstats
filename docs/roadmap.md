@@ -4,11 +4,21 @@ Status: proposal for discussion. Order within a phase is a suggestion, not a com
 
 ## Where we are
 
-Collects commits, PRs, issues and comments for the DSX OS repos listed in `config/repos.yml` (whichever GitHub org they
-live in); attributes people to companies with a recorded basis; shows repos, contributing companies (with drilldown), a
-company-by-month heatmap, an Activity panel (running total, per month, active contributors new vs returning with monthly retention), a Community
-health panel (bus factor, elephant factor, active-contributor momentum, new contributors) and a contributor table; defines contributions in [metrics](metrics.md). Runs
-locally and publishes to GitHub Pages every night. 15 repos are enabled in `config/repos.yml`; the rest of the DSX OS list is commented out until a full run has been timed.
+**Collects** commits, PRs, issues and comments for the DSX OS repos in `config/repos.yml`, whichever GitHub org they live in.
+15 repos are enabled; the rest of the list is commented out until a full run has been timed. Runs locally and publishes to
+GitHub Pages every night.
+
+**Attributes** people to companies, with a recorded basis for each.
+
+**Shows**:
+
+- Repositories, and contributing companies with drilldown
+- A company-by-month heatmap
+- An Activity panel: running total, per month, and active contributors (new vs returning, with monthly retention)
+- A Community health panel: bus factor, elephant factor, active-contributor momentum and new contributors
+- A contributor table
+
+Contributions are defined in [metrics](metrics.md).
 
 ## Phase 1: Live and trustworthy
 
