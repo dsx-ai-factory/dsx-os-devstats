@@ -157,7 +157,7 @@ const DevStats = (() => {
   // has no history, so nobody is a newcomer in it (as in peopleByMonth). With a repository selected, only newcomers who contributed to it
   // in the window are listed, but "first" is still their first contribution anywhere. For a window of hours the days it touches are used.
   // Each entry: the person, their first day and repository, and their counted contributions in the window (and repository).
-  const newcomers = (d, win, repoName) => {
+  const newcomerList = (d, win, repoName) => {
     const A = d.activity, counted = new Set(d.counted || []), isCounted = A.kinds.map(k => counted.has(k)), kind = kindFn(d);
     const sel = repoName ? d.repos.findIndex(r => r.name === repoName) : -1, from = win.from.slice(0, 10), to = win.to.slice(0, 10);
     let start = d.window && d.window.since ? d.window.since.slice(0, 7) : "";
@@ -179,8 +179,14 @@ const DevStats = (() => {
       list.push({ name: c.name || c.login || "", login: c.login, company: c.company, first: day, repo: d.repos[ri].name, contributions: inWin.get(pi) });
     }
     list.sort((a, b) => b.first.localeCompare(a.first) || b.contributions - a.contributions);
+    return { count: list.length, ...by, list };
+  };
+
+  // The newcomers in the window, and the count for the window of the same length before it (null for a window of hours, or when that
+  // window would start before the data). The earlier window is not followed back any further.
+  const newcomers = (d, win, repoName) => {
     const prev = win.hours ? null : previous(win);
-    return { count: list.length, ...by, previous: prev && prev.from >= days(d).first ? newcomers(d, prev, repoName).count : null, list };
+    return { ...newcomerList(d, win, repoName), previous: prev && prev.from >= days(d).first ? newcomerList(d, prev, repoName).count : null };
   };
 
   // Contributors with at least one counted contribution in a result of compute().
