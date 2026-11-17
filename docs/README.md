@@ -5,4 +5,4 @@
 - [Company affiliation](affiliation.md): how contributors are attributed to companies, and how to improve accuracy
 - [Development](development.md): running the collector, aggregator and tests locally
 - [Publishing](publishing.md): GitHub Actions, GitHub Pages, token
-- [Roadmap](roadmap.md)
+- [Roadmap](roadmap.md): what is done and what comes next
