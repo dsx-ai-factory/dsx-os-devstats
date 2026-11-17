@@ -1,34 +1,24 @@
-# Roadmap (draft)
+# Roadmap
 
-Status: proposal for discussion. Order within a phase is a suggestion, not a commitment.
+The work is grouped into four phases. Items within a phase are listed in a suggested order and can be reprioritized as needs change. ✅ marks what is done.
 
 ## Where we are
 
-Collects commits, PRs, issues and comments for the DSX OS repos listed in `config/repos.yml` (whichever GitHub org they
-live in); attributes people to companies with a recorded basis; shows repos, contributing companies (with drilldown), a
-company-by-month heatmap, an Activity panel (running total, per month, active contributors new vs returning with monthly retention), a Community
-health panel (bus factor, elephant factor, active-contributor momentum, new contributors) and a contributor table; defines contributions in [metrics](metrics.md). Runs
-locally and publishes to GitHub Pages every night. Three repos are enabled so far (`community`, `nvkr`, `NVIDIA/aicr`);
-the rest of the DSX OS list in `config/repos.yml` is commented out until a full run has been timed.
+**Collects** commits, PRs, issues and comments for the DSX OS repos in `config/repos.yml`, whichever GitHub org they live in.
+15 repos are enabled; the rest of the list is commented out until a full run has been timed. Runs locally and publishes to
+GitHub Pages every night.
 
-## What we learned from ai-dynamo.org
+**Attributes** people to companies, with a recorded basis for each.
 
-The Dynamo community hub (<https://ai-dynamo.org/>) is a static page fed by small JSON files that a scheduled job
-refreshes (`hub/data/pulse.json`, `events.json`, `releases.json`, each stamped with an `updated` time). It is the same
-architecture as this repo. What it tracks, and what we can borrow:
+**Shows**:
 
-| Dynamo hub | Idea for us |
-|---|---|
-| Contributors **per release**, split total vs external (v1.4.0: 125/45, v1.5.0: 123/40, v1.6.0: 148/58) | Release-aligned contributor cohorts for repos that cut releases |
-| **First-time contributors** per release and per week, with "up from 23 in v1.5.0" | New-contributor trend; the strongest growth signal |
-| **PRs per week vs external PRs per week** over 12 weeks | Weekly trend with external share |
-| All-time contributors (480, of which 308 external), stars, 30-day star delta, forks | Headline totals and star history |
-| SIG activity from Slack (messages and people per SIG, last 7 days) | Engagement outside GitHub (optional) |
-| Release calendar, upcoming events, slide decks, update feed | A "hub" around the stats (optional) |
+- Repositories, and contributing companies with drilldown
+- A company-by-month heatmap
+- An Activity panel: running total, per month, and active contributors (new vs returning, with monthly retention)
+- A Community health panel: bus factor, elephant factor, active-contributor momentum and new contributors
+- A contributor table
 
-Things we do that the Dynamo page does not show: company-level attribution, the basis for each attribution, and an
-explicit definition of a contribution. We could not see how Dynamo defines "external" or attributes companies, and the
-page's "Dashboards" section was empty in what we fetched, so there may be more behind it.
+Contributions are defined in [metrics](metrics.md).
 
 ## Phase 1: Live and trustworthy
 
@@ -38,25 +28,25 @@ page's "Dashboards" section was empty in what we fetched, so there may be more b
 - Self-declared `developers_affiliations`-style file and a first-PR bot (the agreed step 2)
 - ✅ incremental collection (see [architecture](architecture.md#incremental-collection-and-the-cache-rules)), so refreshes stay fast and inside rate limits
 
-## Phase 2: Trends and growth signals (Dynamo parity)
+## Phase 2: Trends and growth signals
 
 - ✅ date window with presets and start/end dates, applied to the whole dashboard and kept in the URL
-- A draggable sliding window and a trend graph of PRs, issues and comments
+- A draggable window on the Activity chart to set the dates (the trend by kind of contribution already exists there)
 - ✅ new vs returning contributors per month (all contributors)
 - ✅ First-time contributors in the selected window, split NVIDIA / external / unaffiliated, compared with the previous window (the New contributors card)
-- **First-time contributor trend**: new *external* contributors per week/month as a chart. Needs no extra API calls. Caveat: "first seen" is limited by the collection start date
+- **First-time contributor trend**: new *external* contributors per week/month as a chart, with the change against the previous period. Needs no extra API calls. Caveat: "first seen" is limited by the collection start date
 - Weekly PRs vs external PRs, and the external share over time
-- **Release-aligned view**: contributors and first-timers per release using each repo's GitHub releases
-- Star and fork history: GitHub only returns current counts, so store a daily snapshot (in a data branch, since CI
+- **Release-aligned view**: contributors (total and external) and first-timers per release, with the change from the previous release, using each repo's GitHub releases
+- Stars and forks: current counts and the 30-day change as headline numbers, plus a history. GitHub only returns current counts, so store a daily snapshot (in a data branch, since CI
   artifacts expire)
 - Annotate the trend with events (workshops, KubeCon, GTC) from a small `config/events.json`, to show their effect
 
 ## Phase 3: Health and the contributor funnel
 
-- **Contribution ladder**: first-time, returning (2+ contributions in 90 days), repeat merged PR, maintainer, mapped to
-  the Engage / Enable / Build / Land / Grow stages in the DSX OS strategy
-- **Goal tracking** against the strategy targets (50 external merged PRs, 15 contributing companies over 6 months,
-  70% of workshop PRs merged within 30 days). Confirm these against the strategy repo before wiring them in
+- **Contribution ladder**: how many people are at each step from a first contribution to a maintainer: first-time, returning
+  (2+ contributions in 90 days), repeat merged PR, and maintainer. Shows where people stop and which step needs attention
+- **Goal tracking** against the current DSX OS targets for external merged PRs, contributing companies and workshop PR
+  turnaround. The targets come from the program owners and are set in config, not in code
 - Responsiveness: time to first response and time to merge, external vs internal PRs, and external merge rate
 - ✅ bus factor, elephant factor, active-contributor momentum, new vs returning and monthly retention (see
   [metrics](metrics.md#community-health))
@@ -70,7 +60,7 @@ page's "Dashboards" section was empty in what we fetched, so there may be more b
 ## Phase 4: Beyond GitHub (optional)
 
 - Slack or community channel activity per area, similar to Dynamo's SIG activity
-- Events and releases calendar, and an updates feed
+- Events and releases calendar, slide decks, and an updates feed
 - Embeddable badges or cards for READMEs and slides
 
 ## Risks
