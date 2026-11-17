@@ -64,7 +64,7 @@ The page has six sections, linked from the bar at the top:
 - **Overview**: the date window and the headline cards. Contributions, merged PRs and contributors each carry an NVIDIA / external / unaffiliated bar.
 - **Activity**: running total, per month, or active contributors split into new and returning, with a From filter.
 - **Contributors**: contributor tiers and a filterable contributor table with the basis for each affiliation.
-- **Companies**: contributing companies (click one to list its contributors) and a company-by-month heatmap.
+- **Companies**: one card with a View choice: a table of contributing companies (click one to list its contributors) or a company-by-month heatmap. Include NVIDIA applies to both.
 - **Repositories**: contributors per repository, with bus factor and elephant factor.
 - **Health**: bus factor, elephant factor, active-contributor momentum and new contributors.
 
