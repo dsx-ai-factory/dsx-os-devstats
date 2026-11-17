@@ -10,15 +10,6 @@ company-by-month heatmap, an Activity panel (running total, per month, active co
 health panel (bus factor, elephant factor, active-contributor momentum, new contributors) and a contributor table; defines contributions in [metrics](metrics.md). Runs
 locally and publishes to GitHub Pages every night. 15 repos are enabled in `config/repos.yml`; the rest of the DSX OS list is commented out until a full run has been timed.
 
-## Reference: the Dynamo community hub
-
-The Dynamo hub (<https://ai-dynamo.org/>) is the benchmark for the growth signals in Phase 2: a static page fed by small
-JSON files that a scheduled job refreshes, the same architecture as this repo. What it shows that we plan to match is
-covered in the phases below: contributors per release (total and external), first-time contributors, PRs per week against
-external PRs per week, stars and forks, and, optionally, Slack activity, a release and events calendar, slide decks and an
-update feed. What we show that it does not: company-level attribution, the basis for each attribution, and an explicit
-definition of a contribution.
-
 ## Phase 1: Live and trustworthy
 
 - ✅ Pages published, nightly schedule, failure alerts (email and Slack), rate-limit handling, `pulse.json` and `pulse.svg`, merged PRs as the headline, external share three ways, contributor tiers
@@ -27,7 +18,7 @@ definition of a contribution.
 - Self-declared `developers_affiliations`-style file and a first-PR bot (the agreed step 2)
 - ✅ incremental collection (see [architecture](architecture.md#incremental-collection-and-the-cache-rules)), so refreshes stay fast and inside rate limits
 
-## Phase 2: Trends and growth signals (Dynamo parity)
+## Phase 2: Trends and growth signals
 
 - ✅ date window with presets and start/end dates, applied to the whole dashboard and kept in the URL
 - A draggable window on the Activity chart to set the dates (the trend by kind of contribution already exists there)
