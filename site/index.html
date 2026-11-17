@@ -14,12 +14,13 @@
   body { margin:0; font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--fg); }
   header { padding:20px 24px 4px; } h1 { margin:0; font-size:22px; display:flex; align-items:center; justify-content:space-between; } .sub { color:var(--muted); font-size:12px; } .gh { margin-left:auto; color:var(--text,inherit); vertical-align:middle; display:inline-flex; } .gh:hover { opacity:.7; }
   #secnav { position:sticky; top:0; z-index:5; display:flex; gap:18px; padding:8px 0; margin:0 0 10px; background:var(--bg); border-bottom:1px solid var(--line); font-size:13px; overflow-x:auto; white-space:nowrap; }
-  .card, .kpis, .pair { scroll-margin-top:48px; }
+  .card, .kpis, .pair, #overview { scroll-margin-top:48px; } #overview { margin:14px 2px 8px; }
   .pair { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:12px; } .pair .card { margin:0; min-width:0; }
   @media (max-width:1000px) { .pair { grid-template-columns:1fr; } }
   main { padding:12px 24px 40px; max-width:1200px; margin:0 auto; }
   .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin:12px 0; }
   .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px 16px; margin-bottom:12px; overflow-x:auto; }
+  #excluded { margin-top:14px; } #tiers { margin:8px 0 14px; } #tiers h3 { font-size:14px; margin:0 0 4px; } .tierrow { border-radius:6px; padding:4px 8px; margin:0 -8px; cursor:pointer; } .tierrow:hover { background:var(--bg); } .tierrow.on { outline:2px solid var(--ext); } .tierrow .lens { margin:6px 0 8px; }
   .lens { margin:10px 0 16px; } .lens .legend { margin:6px 0 0; } .lens b { font-size:14px; }
   .kpis .card { margin:0; } .kpi table { margin-top:6px; font-size:12px; } .kpi th, .kpi td { padding:3px 6px; } .kpi th { color:var(--muted); font-weight:500; } .kpi td.n, .kpi th.n { text-align:right; } .kpi td span { display:inline; color:inherit; font-size:inherit; } .kpi b { display:block; font-size:26px; line-height:1.2; } .kpi em { font-style:normal; font-size:13px; display:block; } .kpi span { color:var(--muted); font-size:12px; display:block; }
   h2 { font-size:15px; margin:0 0 4px; } .lede { color:var(--muted); font-size:12px; margin:0 0 10px; }
@@ -39,7 +40,7 @@
   .tag.una { background:transparent; color:var(--una); border-color:var(--una); }
   .controls { display:flex; gap:12px; align-items:center; margin-bottom:8px; flex-wrap:wrap; font-size:13px; }
   input[type=search] { padding:5px 8px; border:1px solid var(--line); border-radius:6px; background:var(--card); color:var(--fg); }
-  a { color:var(--ext); text-decoration:none; } details { font-size:13px; } summary { cursor:pointer; color:var(--muted); } #codetails > summary, #pdetails > summary { color:inherit; } #codetails > summary h2, #pdetails > summary h2 { display:inline; }
+  a { color:var(--ext); text-decoration:none; } details { font-size:13px; } summary { cursor:pointer; color:var(--muted); } #codetails > summary, #pdetails > summary, #adetails > summary, #rdetails > summary, #hdetails > summary { color:inherit; } #codetails > summary h2, #pdetails > summary h2, #adetails > summary h2, #rdetails > summary h2, #hdetails > summary h2 { display:inline; }
   .heat { width:auto; border-collapse:separate; border-spacing:2px; } .heat td,.heat th { border:0; padding:0; text-align:center; }
   .heat th.rowh { text-align:left; padding-right:10px; white-space:nowrap; font-weight:500; color:var(--fg); cursor:default; max-width:220px; overflow:hidden; text-overflow:ellipsis; }
   .heat th.colh { font-size:10px; color:var(--muted); font-weight:400; cursor:default; padding-bottom:3px; }
@@ -59,7 +60,8 @@
   <div class="sub">Contributors across <a href="repos.yml">DSX OS repos</a> · <a href="pulse.svg">Summary card</a> · <span id="gen"></span></div>
 </header>
 <main>
-  <nav id="secnav" aria-label="Sections"><a href="#windowcard">Overview</a><a href="#who">Who</a><a href="#overtime">Activity</a><a href="#health">Health</a><a href="#repolist">Repositories</a><a href="#cocard">Companies</a><a href="#pcard">Contributors</a></nav>
+  <nav id="secnav" aria-label="Sections"><a href="#overview">Overview</a><a href="#overtime">Activity</a><a href="#pcard">Contributors</a><a href="#cocard">Companies</a><a href="#repolist">Repositories</a><a href="#health">Health</a></nav>
+  <h2 id="overview">Overview</h2>
   <div class="card" id="windowcard">
     <p class="winlabel" id="winlabel"></p>
     <p class="lede" id="winnote"></p>
@@ -72,9 +74,9 @@
   </div>
   <div class="card" id="repobar" hidden></div>
   <div class="kpis" id="kpis"></div>
-  <div class="pair" id="who"><div class="card" id="share"></div><div class="card" id="tiers"></div></div>
+  <p class="sub" id="kpinote"><b>External</b> is a company other than NVIDIA. <b>Unaffiliated</b> means no company was identified, so it is not counted as external. Contributions are <a href="#definition">defined below</a>.</p>
 
-  <div class="card" id="overtime"><h2>Activity over time</h2>
+  <div class="card" id="overtime"><details open id="adetails"><summary><h2>Activity</h2></summary>
     <p class="lede" id="tlede"></p>
     <div class="controls" id="tview"></div>
     <details id="gcustom"><summary id="gsum"></summary>
@@ -94,41 +96,44 @@
       <div class="legend" id="plegend"></div>
       <div id="ptrend"></div>
       <p class="sub" id="pnote"></p>
-    </div></div>
+    </div></details></div>
 
-  <div class="card" id="health"><h2>Community health</h2>
-    <p class="lede">How the work is spread across people and companies, and who is new, for the selected window and repository.</p>
-    <div class="kpis" id="healthkpis"></div>
-    <details><summary>What bus factor and elephant factor mean</summary>
-      <p>The <b>bus factor</b> is the smallest number of people who together account for at least half of all contributions in the window. A low number means the work depends on a few people: if they left, much of it would stall. The <b>elephant factor</b> is the same count for companies, so 1 means a single company does half the work or more. NVIDIA counts as a company. People with no company identified are left out of the elephant factor, because "unaffiliated" is not one company.</p>
-      <p>Percentages are shares of the contributions in the window (for the elephant factor, of what identified companies contributed). Both use the <a href="#definition">contributions</a> defined below. They are a rough health signal, not a score: a small project will always have a low bus factor.</p></details></div>
-  <div class="card" id="repolist"><h2>Repositories</h2><p class="lede">Contributors per repo, split by NVIDIA, other companies and no company identified. Click a repository to filter the page to it.</p><div class="legend"><span><i class="nv"></i>NVIDIA</span><span><i class="ext"></i>From other companies</span><span><i class="una"></i>No company identified</span></div><table id="repos"></table></div>
+  <div class="card" id="pcard"><details open id="pdetails"><summary><h2>Contributors</h2></summary>
+    <div id="tiers"></div>
+    <div class="legend"><span><i style="background:var(--t-pr)"></i>PRs</span><span><i style="background:var(--t-issue)"></i>Issues</span><span><i style="background:var(--t-prc)"></i>PR comments</span><span><i style="background:var(--t-ic)"></i>Issue comments</span></div>
+    <div class="controls"><input type="search" id="q" placeholder="Filter by name, login, company"><label><input type="checkbox" id="extonly"> External only</label></div>
+    <p class="sub" id="pplnote"></p>
+    <div class="scroll" id="pscroll"><table id="people"></table></div>
+    <details id="excluded" hidden><summary id="exsum">Excluded accounts</summary>
+    <p class="lede">Accounts that are not people, left out of every number on this page. These are all-time totals: they do not follow the selected dates or the tier filter. A <b>bot</b> is an app such as dependabot, a <b>service account</b> is a CI account with an ordinary name, and a <b>deleted account</b> is GitHub's placeholder (<code>ghost</code>): real people did that work, but we cannot tell who.</p>
+    <table id="extable"></table></details>
+    </details></div>
 
-  <div class="card" id="cocard"><details open id="codetails"><summary><h2>Contributing companies</h2></summary>
-    <div class="controls"><input type="search" id="coq" placeholder="Search companies or people"><label><input type="checkbox" id="conv"> Include NVIDIA</label><label><input type="checkbox" id="corepos"> Show repositories</label></div>
+  <div class="card" id="cocard"><details open id="codetails"><summary><h2>Companies</h2></summary>
+    <div class="controls"><b class="ctl">View</b><label><input type="radio" name="coview" value="table" checked autocomplete="off"> Table</label><label><input type="radio" name="coview" value="month" autocomplete="off"> By month</label><label><input type="checkbox" id="conv"> Include NVIDIA</label></div>
+    <div id="cotable">
+    <div class="controls"><input type="search" id="coq" placeholder="Search companies or people"><label><input type="checkbox" id="corepos"> Show repositories</label></div>
     <p class="lede" id="coLede"></p>
     <div class="legend groups">
       <span class="lg"><b class="ctl">Contribution type</b><span><i style="background:var(--t-commit)"></i>Direct commits</span><span><i style="background:var(--t-pr)"></i>PRs</span><span><i style="background:var(--t-issue)"></i>Issues</span><span><i style="background:var(--t-comment)"></i>Comments</span></span>
       <span class="lg"><b class="ctl">Company type</b><span><i class="nv"></i>NVIDIA</span><span><i class="ext"></i>External company</span><span><i class="una"></i>Unaffiliated (no company identified)</span></span>
     </div>
     <p class="sub" id="cocount"></p>
-    <div class="scroll"><table id="companies"></table></div></details></div>
-
-  <div class="card"><h2>Who contributes most, by month</h2>
+    <div class="scroll"><table id="companies"></table></div>
+    </div>
+    <div id="comonth" hidden>
     <p class="lede">Contributions per company per month; darker is more.</p>
-    <div class="controls"><label><input type="checkbox" id="heatnv"> Include NVIDIA</label></div>
-    <div id="heat"></div></div>
+    <div id="heat"></div>
+    </div></details></div>
 
+  <div class="card" id="repolist"><details open id="rdetails"><summary><h2>Repositories</h2></summary><p class="lede">Contributors per repo, split by NVIDIA, other companies and no company identified. Click a repository to filter the page to it.</p><div class="legend"><span><i class="nv"></i>NVIDIA</span><span><i class="ext"></i>From other companies</span><span><i class="una"></i>No company identified</span></div><table id="repos"></table></details></div>
 
-  <div class="card" id="pcard"><details open id="pdetails"><summary><h2>All contributors</h2></summary>
-    <div class="legend"><span><i style="background:var(--t-pr)"></i>PRs</span><span><i style="background:var(--t-issue)"></i>Issues</span><span><i style="background:var(--t-prc)"></i>PR comments</span><span><i style="background:var(--t-ic)"></i>Issue comments</span></div>
-    <div class="controls"><input type="search" id="q" placeholder="Filter by name, login, company"><label><input type="checkbox" id="extonly"> External only</label></div>
-    <p class="sub" id="pplnote"></p>
-    <div class="scroll" id="pscroll"><table id="people"></table></div></details></div>
-
-  <div class="card" id="excluded" hidden><details><summary id="exsum">Excluded accounts</summary>
-    <p class="lede">Accounts that are not people, left out of every number on this page. These are all-time totals and do not follow the selected dates. A <b>bot</b> is an app such as dependabot, a <b>service account</b> is a CI account with an ordinary name, and a <b>deleted account</b> is GitHub's placeholder (<code>ghost</code>): real people did that work, but we cannot tell who.</p>
-    <table id="extable"></table></details></div>
+  <div class="card" id="health"><details open id="hdetails"><summary><h2>Community health</h2></summary>
+    <p class="lede">How the work is spread across people and companies, and who is new, for the selected window and repository.</p>
+    <div class="kpis" id="healthkpis"></div>
+    <details><summary>What bus factor and elephant factor mean</summary>
+      <p>The <b>bus factor</b> is the smallest number of people who together account for at least half of all contributions in the window. A low number means the work depends on a few people: if they left, much of it would stall. The <b>elephant factor</b> is the same count for companies, so 1 means a single company does half the work or more. NVIDIA counts as a company. People with no company identified are left out of the elephant factor, because "unaffiliated" is not one company.</p>
+      <p>Percentages are shares of the contributions in the window (for the elephant factor, of what identified companies contributed). Both use the <a href="#definition">contributions</a> defined below. They are a rough health signal, not a score: a small project will always have a low bus factor.</p></details></details></div>
 
   <div class="card" id="definition"><details><summary>What counts as a contribution</summary>
     <p id="defn"></p>
@@ -245,6 +250,7 @@ fetch("data.json").then(r => r.json()).then(d => {
   const tvBox = document.getElementById("tview");
   tvBox.innerHTML = '<b class="ctl">View</b>' + [["total", "Running total"], ["month", "Per month"], ["people", "Active contributors"]].map(([v, n]) => `<label><input type="radio" name="tview" value="${v}"${v === tView ? " checked" : ""}> ${n}</label>`).join("");
   tvBox.querySelectorAll("input").forEach(i => i.onchange = () => { tView = i.value; render(); });
+  let tierSel = null;  // the contributor tier the table is limited to, by name
   let pStack = "who";  // what the active-contributor bars are split by: who they are, or new and returning
   const psBox = document.getElementById("pstack");
   psBox.innerHTML = '<b class="ctl">Split by</b>' + [["who", "Who (NVIDIA, external)"], ["new", "New and returning"]].map(([v, n]) => `<label><input type="radio" name="pstack" value="${v}"${v === pStack ? " checked" : ""}> ${n}</label>`).join("");
@@ -295,9 +301,10 @@ fetch("data.json").then(r => r.json()).then(d => {
     for (const e of ends) svg += `<text x="${W - R + 8}" y="${e.y + 4}" fill="${lineColor(e.c)}" style="font-weight:600">${e.v} ${TEND[e.c] ? esc(e.n) : "contribution" + (e.v === 1 ? "" : "s") + " " + (e.c === "all" ? "in total" : esc(e.n))}</text>`;
     el.innerHTML = svg + "</svg>";
   };
-  const q = document.getElementById("q"), ex = document.getElementById("extonly"), heatnv = document.getElementById("heatnv"), conv = document.getElementById("conv"), coq = document.getElementById("coq");
+  const q = document.getElementById("q"), ex = document.getElementById("extonly"), conv = document.getElementById("conv"), coq = document.getElementById("coq");
   q.oninput = ex.onchange = () => render();
-  heatnv.onchange = () => render();
+  const coSync = () => { const m = document.querySelector("input[name=coview]:checked").value === "month"; document.getElementById("cotable").hidden = m; document.getElementById("comonth").hidden = !m; };
+  document.querySelectorAll("input[name=coview]").forEach(r => r.onchange = coSync); coSync();  // also on load, in case the browser restored a choice
   conv.onchange = coq.oninput = document.getElementById("corepos").onchange = () => render();
 
   const render = () => {
@@ -315,13 +322,20 @@ fetch("data.json").then(r => r.json()).then(d => {
 
     // KPIs
     const ppl = R.people, K = DevStats.kpis(d, R, repoSel), M = K.merged_prs, C = K.contributors, n0 = v => v.toLocaleString();
+    // each bar splits NVIDIA / external (company identified) / unaffiliated
+    const SPLIT = [["nvidia", "NVIDIA", "nv"], ["external", "External", "ext"], ["unaffiliated", "Unaffiliated", "una"]];
+    const lens = (label, note, g, scale = 100) => `<div class="lens"><b>${label}</b> <span class="sub">${note}</span>
+      <div class="stack" style="width:${scale}%;margin-top:6px">${SPLIT.map(([k, n, c]) => g[k] ? `<i class="${c}" title="${n}: ${n0(g[k])}" style="flex:${g[k]}"></i>` : "").join("")}</div>
+      <div class="legend">${SPLIT.map(([k, n, c]) => `<span><i class="${c}"></i>${n} ${g[k + "_label"]} (${n0(g[k])})</span>`).join("")}</div></div>`;
+    const splitText = g => SPLIT.map(([k, n]) => `${g[k + "_label"]} ${n === "NVIDIA" ? n : n.toLowerCase()}`).join(" · ");  // 62% NVIDIA · 30% external · 8% unaffiliated
+    const splitBar = g => `<div class="stack" style="margin:8px 0 6px">${SPLIT.map(([k, n, c]) => g[k] ? `<i class="${c}" title="${n}: ${n0(g[k])} (${g[k + "_label"]})" style="flex:${g[k]}"></i>` : "").join("")}</div>`;
     document.getElementById("kpis").innerHTML = [
       [K.repositories, repoSel || d.repos.length === 1 ? "repository" : "repositories", repoSel || '<a href="#repolist">see the list below ↓</a>'],
-      [n0(K.contributions.total), "contributions", "as defined below"],
-      [n0(M.total), "merged PRs", M.external_label + " external · " + M.nvidia_label + " NVIDIA · " + M.unaffiliated_label + " unaffiliated"],
-      [n0(C.total), "contributors", n0(C.nvidia) + " NVIDIA · " + n0(C.external) + " external · " + n0(C.unaffiliated) + " unaffiliated"],
+      [n0(K.contributions.total), "contributions", splitText(K.contributions), K.contributions],
+      [n0(M.total), "merged PRs", splitText(M), M],
+      [n0(C.total), "contributors", splitText(C), C],
       [K.external_companies, "external companies", "employing the " + n0(C.external) + " external contributors; unaffiliated people are not included"],
-    ].map(([v, l, sub]) => `<div class="card kpi"><b>${v}</b><em>${l}</em>${sub ? `<span>${sub}</span>` : ""}</div>`).join("");
+    ].map(([v, l, sub, g]) => `<div class="card kpi"><b>${v}</b><em>${l}</em>${g ? splitBar(g) : ""}${sub ? `<span>${sub}</span>` : ""}</div>`).join("");
 
     // community health
     const reposOf = r => `<span title="${esc(r.join(", "))}">${esc(r.slice(0, 3).join(", "))}${r.length > 3 ? ` +${r.length - 3}` : ""}</span>`;
@@ -341,19 +355,17 @@ fetch("data.json").then(r => r.json()).then(d => {
         <details><summary>Who</summary><table><thead><tr><th>Contributor</th><th>Company</th><th>First</th><th>Repository</th><th class="n">Contributions</th></tr></thead><tbody>${N.list.map(p => `<tr><td>${p.login ? `<a href="https://github.com/${esc(p.login)}">${esc(p.name || p.login)}</a>` : esc(p.name)}</td><td>${esc(label(p.company))}</td><td>${p.first}</td><td>${esc(p.repo)}</td><td class="n">${p.contributions.toLocaleString()}</td></tr>`).join("")}</tbody></table></details>`}</div>`;
     })();
 
-    // external share, three ways, and the contributor tiers: each bar splits NVIDIA / external (company identified) / unaffiliated
-    const SPLIT = [["nvidia", "NVIDIA", "nv"], ["external", "External", "ext"], ["unaffiliated", "Unaffiliated", "una"]];
-    const lens = (label, note, g, scale = 100) => `<div class="lens"><b>${label}</b> <span class="sub">${note}</span>
-      <div class="stack" style="width:${scale}%;margin-top:6px">${SPLIT.map(([k, n, c]) => g[k] ? `<i class="${c}" title="${n}: ${n0(g[k])}" style="flex:${g[k]}"></i>` : "").join("")}</div>
-      <div class="legend">${SPLIT.map(([k, n, c]) => `<span><i class="${c}"></i>${n} ${g[k + "_label"]} (${n0(g[k])})</span>`).join("")}</div></div>`;
-    document.getElementById("share").innerHTML = `<h2>External share, three ways</h2>
-      <p class="lede">Who contributes, measured three ways. <b>External</b> is a company other than NVIDIA; <b>unaffiliated</b> means none was identified, so it is not counted as external.</p>
-      ${lens("Contributions", n0(K.contributions.total) + " as defined below", K.contributions)}${lens("Merged PRs", n0(M.total) + " merged in this window", M)}${lens("Contributors", n0(C.total) + " people", C)}`;
     const range = t => t.max == null ? `${t.min}+` : t.min === t.max ? `${t.min}` : `${t.min}–${t.max}`, maxTier = Math.max(1, ...K.tiers.map(t => t.total));
+    if (tierSel != null && !K.tiers.some(t => t.name === tierSel)) tierSel = null;  // the tier is gone in this window
+    const tierOf = c => K.tiers.find(t => c.contributions >= t.min && (t.max == null || c.contributions <= t.max));
     document.getElementById("tiers").hidden = !K.tiers.length;
-    document.getElementById("tiers").innerHTML = `<h2>Contributor tiers</h2>
-      <p class="lede">People by contributions in this window: ${K.tiers.filter(t => t.min > 0).map(t => `<b>${esc(t.name)}</b> (${range(t)})`).join(", ")}. ${K.tiers.some(t => t.min === 0) ? "Rows add up to all contributors. " : ""}Bars are scaled to the biggest tier.</p>
-      ${K.tiers.map(t => lens(esc(t.name) + " (" + range(t) + ")", n0(t.total) + " people", t, 100 * t.total / maxTier)).join("")}`;
+    document.getElementById("tiers").innerHTML = `<h3>Contributor tiers</h3>
+      <p class="lede">People by contributions in this window: ${K.tiers.filter(t => t.min > 0).map(t => `<b>${esc(t.name)}</b> (${range(t)})`).join(", ")}. ${K.tiers.some(t => t.min === 0) ? "Rows add up to all contributors. " : ""}Bars are scaled to the biggest tier. Click a tier to filter the table below.</p>
+      ${K.tiers.map(t => `<div class="tierrow${t.name === tierSel ? " on" : ""}" role="button" tabindex="0" aria-pressed="${t.name === tierSel}" data-tier="${esc(t.name)}" title="${t.name === tierSel ? "Show everyone again" : "Show only this tier in the table"}">${lens(esc(t.name) + " (" + range(t) + ")", n0(t.total) + " people", t, 100 * t.total / maxTier)}</div>`).join("")}`;
+    document.querySelectorAll("#tiers .tierrow").forEach(el => {
+      const pick = () => { tierSel = tierSel === el.dataset.tier ? null : el.dataset.tier; render(); document.querySelector(`#tiers .tierrow[data-tier="${CSS.escape(el.dataset.tier)}"]`)?.focus(); };
+      el.onclick = pick; el.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(); } };
+    });
 
     // repositories
     const maxRepo = Math.max(1, ...R.repos.map(r => r.contributors));
@@ -393,7 +405,7 @@ fetch("data.json").then(r => r.json()).then(d => {
 
     // heatmap
     const months = [...new Set(Object.values(R.monthly).flatMap(m => Object.keys(m)))].sort().slice(-12);
-    const hrows = R.companies.filter(c => heatnv.checked || !c.internal).sort((a, b) => b.contributions - a.contributions).slice(0, 15);
+    const hrows = R.companies.filter(c => conv.checked || !c.internal).sort((a, b) => b.contributions - a.contributions).slice(0, 15);
     const val = (co, m) => (R.monthly[co.company] || {})[m] || 0, hmax = Math.max(1, ...hrows.flatMap(co => months.map(m => val(co, m))));
     document.getElementById("heat").innerHTML = hrows.length ? `<table class="heat"><tr><th></th>${months.map(m => `<th class="colh">${m.slice(2)}</th>`).join("")}<th class="colh">total</th></tr>` +
       hrows.map(co => `<tr><th class="rowh" title="${esc(label(co.company))}">${esc(label(co.company))}</th>${months.map(m => {
@@ -429,19 +441,21 @@ fetch("data.json").then(r => r.json()).then(d => {
 
     // all contributors
     const maxPerson = Math.max(1, ...ppl.map(c => c.contributions));
-    const pq = q.value.trim().toLowerCase(), pf = ppl.filter(c => (!ex.checked || kind(c.company) !== "nv") && (!pq || [c.name, c.login, label(c.company)].join(" ").toLowerCase().includes(pq)));
+    ppl.forEach(c => { const t = tierOf(c); c.tier = t ? t.name : ""; c.tiermin = t ? t.min : 0; });
+    const pq = q.value.trim().toLowerCase(), pf = ppl.filter(c => (!ex.checked || kind(c.company) !== "nv") && (tierSel == null || c.tier === tierSel) && (!pq || [c.name, c.login, label(c.company)].join(" ").toLowerCase().includes(pq)));
     [...ppl].sort((a, b) => b.contributions - a.contributions).forEach((c, i, all) => c.rank = i && c.contributions === all[i - 1].contributions ? all[i - 1].rank : i + 1);  // overall rank in the window, whatever the filters or the sort; ties share a rank
     const shownPeople = table("people", [
       { k: "rank", n: true, h: "<span title='Rank by contributions; it stays with the person when you sort by another column'>#</span>", f: c => `<span class="sub">${c.rank}</span>` },
       { k: "login", h: "Contributor", f: c => c.login ? `<a href="https://github.com/${esc(c.login)}">${esc(c.name || c.login)}</a> <span class="sub">@${esc(c.login)}</span>` : esc(c.name) },
       { k: "company", h: "Company", f: c => `<span class="tag ${cls(c)}">${esc(label(c.company))}</span>` },
+      { k: "tiermin", h: "Tier", f: c => esc(c.tier) },
       { k: "contributions", h: "<span title='Bar length uses a square-root scale so smaller contributors stay visible'>Contributions</span>", f: c => `<div style="display:flex;align-items:center;gap:8px;min-width:200px"><div class="stack" style="width:${Math.max(3, 80 * Math.sqrt(c.contributions / maxPerson))}%;min-width:4px">${[...(counted.has("commit") ? [["Direct commits", c.commits, "commit"]] : []), ["PRs", c.prs, "pr"], ["Issues", c.issues, "issue"], ["PR comments", c.pr_comments, "prc"], ["Issue comments", c.issue_comments, "ic"]].map(([n, v, t]) => v ? `<i title="${n}: ${v}" style="flex:${v};background:var(--t-${t})"></i>` : "").join("")}</div><b>${c.contributions}</b></div>` },
       { k: "toprepo", h: "<span title='The repository where this person contributes most in this window'>Top repo</span>", f: c => esc(c.toprepo) + (c.nrepos > 1 ? ` <span class="sub">+${c.nrepos - 1} more</span>` : "") },
       { k: "last", h: "Last active", f: c => `<span style="white-space:nowrap">${esc(tsText(c.last))}</span>` },
       { k: "source", h: "Basis", f: c => `<span class="sub">${esc(BASIS[c.source] || c.source)}</span>` },
     ], () => pf, "contributions");
     const pn = document.getElementById("pplnote");
-    pn.innerHTML = `${shownPeople.toLocaleString()} ${shownPeople === 1 ? "contributor" : "contributors"}` + (ppl.length !== shownPeople ? ` (filtered from ${ppl.length.toLocaleString()})` : "");
+    pn.innerHTML = `${shownPeople.toLocaleString()} ${shownPeople === 1 ? "contributor" : "contributors"}` + (tierSel != null ? ` in ${esc(tierSel)}` : "") + (ppl.length !== shownPeople ? ` (filtered from ${ppl.length.toLocaleString()})` : "");
   };
 
   document.getElementById("defn").innerHTML = "A <b>contribution</b> is any one of: " + (d.counted || []).map(k => TYPE_NAMES[k] || k).join("; ") +

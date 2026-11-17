@@ -59,10 +59,16 @@ in, for example `NVIDIA/aicr`. The dashboard header links to it.
 
 ## What the dashboard shows
 
-KPIs, repositories (contributors split into NVIDIA, other companies and no company identified), contributing companies
-(click one to list its contributors), a company-by-month heatmap, an Activity panel (running total, per month, or active contributors split into new and
-returning, with a From filter), a Community health panel (bus factor, elephant factor, active-contributor momentum, new contributors), and a
-filterable contributor table with the basis for each affiliation. Definitions are in [metrics](metrics.md) and how
+The page has six sections, linked from the bar at the top:
+
+- **Overview**: the date window and the headline cards. Contributions, merged PRs and contributors each carry an NVIDIA / external / unaffiliated bar.
+- **Activity**: running total, per month, or active contributors split into new and returning, with a From filter.
+- **Contributors**: one card with the contributor tiers on top (click a tier to limit the table to it) and a filterable contributor table with a Tier column and the basis for each affiliation. A collapsed list of excluded accounts (bots, service accounts) sits under the table; its totals are all-time and do not follow the window.
+- **Companies**: one card with a View choice: a table of contributing companies (click one to list its contributors) or a company-by-month heatmap. Include NVIDIA applies to both.
+- **Repositories**: contributors per repository, with bus factor and elephant factor.
+- **Health**: bus factor, elephant factor, active-contributor momentum and new contributors.
+
+Definitions are in [metrics](metrics.md) and how
 companies are assigned is in [affiliation](affiliation.md).
 
 "External" means a company not listed in `internal_companies`. People with no identified company are shown as
