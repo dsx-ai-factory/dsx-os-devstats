@@ -14,7 +14,7 @@
   body { margin:0; font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--fg); }
   header { padding:20px 24px 4px; } h1 { margin:0; font-size:22px; display:flex; align-items:center; justify-content:space-between; } .sub { color:var(--muted); font-size:12px; } .gh { margin-left:auto; color:var(--text,inherit); vertical-align:middle; display:inline-flex; } .gh:hover { opacity:.7; }
   #secnav { position:sticky; top:0; z-index:5; display:flex; gap:18px; padding:8px 0; margin:0 0 10px; background:var(--bg); border-bottom:1px solid var(--line); font-size:13px; overflow-x:auto; white-space:nowrap; }
-  .card, .kpis, .pair { scroll-margin-top:48px; }
+  .card, .kpis, .pair, #overview { scroll-margin-top:48px; } #overview { margin:14px 2px 8px; }
   .pair { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:12px; } .pair .card { margin:0; min-width:0; }
   @media (max-width:1000px) { .pair { grid-template-columns:1fr; } }
   main { padding:12px 24px 40px; max-width:1200px; margin:0 auto; }
@@ -60,7 +60,8 @@
   <div class="sub">Contributors across <a href="repos.yml">DSX OS repos</a> · <a href="pulse.svg">Summary card</a> · <span id="gen"></span></div>
 </header>
 <main>
-  <nav id="secnav" aria-label="Sections"><a href="#windowcard">Overview</a><a href="#overtime">Activity</a><a href="#pcard">Contributors</a><a href="#cocard">Companies</a><a href="#repolist">Repositories</a><a href="#health">Health</a></nav>
+  <nav id="secnav" aria-label="Sections"><a href="#overview">Overview</a><a href="#overtime">Activity</a><a href="#pcard">Contributors</a><a href="#cocard">Companies</a><a href="#repolist">Repositories</a><a href="#health">Health</a></nav>
+  <h2 id="overview">Overview</h2>
   <div class="card" id="windowcard">
     <p class="winlabel" id="winlabel"></p>
     <p class="lede" id="winnote"></p>
