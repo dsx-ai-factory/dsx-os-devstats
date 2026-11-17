@@ -46,7 +46,7 @@ The headline number. A **merged PR** is counted on the day it was merged, for it
 window and repo filter like everything else. It is a subset of the PRs opened, not an extra contribution, and it is the
 measure least affected by volume (a comment or a typo fix is not a merged PR).
 
-## External share, three ways
+## External share
 
 The Overview cards for contributions, merged PRs and contributors each carry a bar split the same way, so the three can be compared: **NVIDIA**,
 **External** (a company other than NVIDIA was identified) and **Unaffiliated** (no company was found, so they are not

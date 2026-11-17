@@ -10,13 +10,14 @@ GitHub Pages every night.
 
 **Attributes** people to companies, with a recorded basis for each.
 
-**Shows**:
+**Shows**, in six sections:
 
-- Repositories, and contributing companies with drilldown
-- A company-by-month heatmap
-- An Activity panel: running total, per month, and active contributors (new vs returning, with monthly retention)
-- A Community health panel: bus factor, elephant factor, active-contributor momentum and new contributors
-- A contributor table
+- **Overview**: the date window and headline cards, with the NVIDIA / external / unaffiliated split for contributions, merged PRs and contributors
+- **Activity**: running total, per month, and active contributors (new vs returning, with monthly retention)
+- **Contributors**: contributor tiers and a filterable contributor table
+- **Companies**: contributing companies with drilldown, and a company-by-month heatmap
+- **Repositories**: contributors per repository, with bus factor and elephant factor
+- **Health**: bus factor, elephant factor, active-contributor momentum and new contributors
 
 Contributions are defined in [metrics](metrics.md).
 
