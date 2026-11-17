@@ -1,6 +1,6 @@
-# Roadmap (draft)
+# Roadmap
 
-Status: proposal for discussion. Order within a phase is a suggestion, not a commitment.
+Order within a phase is a suggestion, not a commitment.
 
 ## Where we are
 
