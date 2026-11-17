@@ -6,7 +6,7 @@ repos:
   - dsx-ai-factory/community
   - dsx-ai-factory/nvkr
   - dsx-ai-factory/nvke
-  # - dsx-ai-factory/nvke-telemetry-pipeline
+  - dsx-ai-factory/nvke-telemetry-pipeline
   - NVIDIA/aicr
 
   # Model Serving
@@ -14,17 +14,17 @@ repos:
   - dsx-ai-factory/model-streamer
   # Workload & GPU Orchestration
   - dsx-ai-factory/run-ai
-  # - kai-scheduler/KAI-Scheduler
+  - kai-scheduler/KAI-Scheduler
   - dsx-ai-factory/nvcf
   # - dsx-ai-factory/workload-map
   # Security & Confidential Computing
-  # - NVIDIA/nvtrust
+  - NVIDIA/nvtrust
   # - NVIDIA/attestation-sdk
 
   # Observability
   # - dsx-ai-factory/fleet-intelligence-agent
   # Health & Resilience
-  # - NVIDIA/cluster-readiness-engine
+  - NVIDIA/cluster-readiness-engine
   - NVIDIA/NVSentinel
   - dsx-ai-factory/health-validation
   - dsx-ai-factory/attribution
@@ -47,8 +47,8 @@ repos:
   # - NVIDIA/sandbox-device-plugin
   # - Mellanox/network-operator
   - dsx-ai-factory/topograph
-  # - NVIDIA/nodewright
-  # - NVIDIA/nodewright-packages
+  - NVIDIA/nodewright
+  - NVIDIA/nodewright-packages
 
   # Infrastructure Operations
   - dsx-ai-factory/infra-controller

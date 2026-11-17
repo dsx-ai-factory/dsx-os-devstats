@@ -5,7 +5,7 @@ The work is grouped into four phases. Items within a phase are listed in a sugge
 ## Where we are
 
 **Collects** commits, PRs, issues and comments for the DSX OS repos in `config/repos.yml`, whichever GitHub org they live in.
-15 repos are enabled; the rest of the list is commented out until a full run has been timed. Runs locally and publishes to
+21 repos are enabled; the rest of the list is commented out until a full run has been timed. Runs locally and publishes to
 GitHub Pages every night.
 
 **Attributes** people to companies, with a recorded basis for each.
