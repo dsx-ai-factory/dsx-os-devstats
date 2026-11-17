@@ -8,27 +8,16 @@ Collects commits, PRs, issues and comments for the DSX OS repos listed in `confi
 live in); attributes people to companies with a recorded basis; shows repos, contributing companies (with drilldown), a
 company-by-month heatmap, an Activity panel (running total, per month, active contributors new vs returning with monthly retention), a Community
 health panel (bus factor, elephant factor, active-contributor momentum, new contributors) and a contributor table; defines contributions in [metrics](metrics.md). Runs
-locally and publishes to GitHub Pages every night. Three repos are enabled so far (`community`, `nvkr`, `NVIDIA/aicr`);
-the rest of the DSX OS list in `config/repos.yml` is commented out until a full run has been timed.
+locally and publishes to GitHub Pages every night. 15 repos are enabled in `config/repos.yml`; the rest of the DSX OS list is commented out until a full run has been timed.
 
-## What we learned from ai-dynamo.org
+## Reference: the Dynamo community hub
 
-The Dynamo community hub (<https://ai-dynamo.org/>) is a static page fed by small JSON files that a scheduled job
-refreshes (`hub/data/pulse.json`, `events.json`, `releases.json`, each stamped with an `updated` time). It is the same
-architecture as this repo. What it tracks, and what we can borrow:
-
-| Dynamo hub | Idea for us |
-|---|---|
-| Contributors **per release**, split total vs external (v1.4.0: 125/45, v1.5.0: 123/40, v1.6.0: 148/58) | Release-aligned contributor cohorts for repos that cut releases |
-| **First-time contributors** per release and per week, with "up from 23 in v1.5.0" | New-contributor trend; the strongest growth signal |
-| **PRs per week vs external PRs per week** over 12 weeks | Weekly trend with external share |
-| All-time contributors (480, of which 308 external), stars, 30-day star delta, forks | Headline totals and star history |
-| SIG activity from Slack (messages and people per SIG, last 7 days) | Engagement outside GitHub (optional) |
-| Release calendar, upcoming events, slide decks, update feed | A "hub" around the stats (optional) |
-
-Things we do that the Dynamo page does not show: company-level attribution, the basis for each attribution, and an
-explicit definition of a contribution. We could not see how Dynamo defines "external" or attributes companies, and the
-page's "Dashboards" section was empty in what we fetched, so there may be more behind it.
+The Dynamo hub (<https://ai-dynamo.org/>) is the benchmark for the growth signals in Phase 2: a static page fed by small
+JSON files that a scheduled job refreshes, the same architecture as this repo. What it shows that we plan to match is
+covered in the phases below: contributors per release (total and external), first-time contributors, PRs per week against
+external PRs per week, stars and forks, and, optionally, Slack activity, a release and events calendar, slide decks and an
+update feed. What we show that it does not: company-level attribution, the basis for each attribution, and an explicit
+definition of a contribution.
 
 ## Phase 1: Live and trustworthy
 
@@ -41,13 +30,13 @@ page's "Dashboards" section was empty in what we fetched, so there may be more b
 ## Phase 2: Trends and growth signals (Dynamo parity)
 
 - ✅ date window with presets and start/end dates, applied to the whole dashboard and kept in the URL
-- A draggable sliding window and a trend graph of PRs, issues and comments
+- A draggable window on the Activity chart to set the dates (the trend by kind of contribution already exists there)
 - ✅ new vs returning contributors per month (all contributors)
 - ✅ First-time contributors in the selected window, split NVIDIA / external / unaffiliated, compared with the previous window (the New contributors card)
-- **First-time contributor trend**: new *external* contributors per week/month as a chart. Needs no extra API calls. Caveat: "first seen" is limited by the collection start date
+- **First-time contributor trend**: new *external* contributors per week/month as a chart, with the change against the previous period. Needs no extra API calls. Caveat: "first seen" is limited by the collection start date
 - Weekly PRs vs external PRs, and the external share over time
-- **Release-aligned view**: contributors and first-timers per release using each repo's GitHub releases
-- Star and fork history: GitHub only returns current counts, so store a daily snapshot (in a data branch, since CI
+- **Release-aligned view**: contributors (total and external) and first-timers per release, with the change from the previous release, using each repo's GitHub releases
+- Stars and forks: current counts and the 30-day change as headline numbers, plus a history. GitHub only returns current counts, so store a daily snapshot (in a data branch, since CI
   artifacts expire)
 - Annotate the trend with events (workshops, KubeCon, GTC) from a small `config/events.json`, to show their effect
 
@@ -70,7 +59,7 @@ page's "Dashboards" section was empty in what we fetched, so there may be more b
 ## Phase 4: Beyond GitHub (optional)
 
 - Slack or community channel activity per area, similar to Dynamo's SIG activity
-- Events and releases calendar, and an updates feed
+- Events and releases calendar, slide decks, and an updates feed
 - Embeddable badges or cards for READMEs and slides
 
 ## Risks
