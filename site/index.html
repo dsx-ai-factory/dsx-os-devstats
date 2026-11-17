@@ -59,7 +59,7 @@
   <div class="sub">Contributors across <a href="repos.yml">DSX OS repos</a> · <a href="pulse.svg">Summary card</a> · <span id="gen"></span></div>
 </header>
 <main>
-  <nav id="secnav" aria-label="Sections"><a href="#windowcard">Overview</a><a href="#who">Who</a><a href="#overtime">Over time</a><a href="#health">Health</a><a href="#repolist">Repositories</a><a href="#cocard">Companies</a><a href="#pcard">Contributors</a></nav>
+  <nav id="secnav" aria-label="Sections"><a href="#windowcard">Overview</a><a href="#who">Who</a><a href="#overtime">Activity</a><a href="#health">Health</a><a href="#repolist">Repositories</a><a href="#cocard">Companies</a><a href="#pcard">Contributors</a></nav>
   <div class="card" id="windowcard">
     <p class="winlabel" id="winlabel"></p>
     <p class="lede" id="winnote"></p>
@@ -74,7 +74,7 @@
   <div class="kpis" id="kpis"></div>
   <div class="pair" id="who"><div class="card" id="share"></div><div class="card" id="tiers"></div></div>
 
-  <div class="card" id="overtime"><h2>Contributions over time</h2>
+  <div class="card" id="overtime"><h2>Activity over time</h2>
     <p class="lede" id="tlede"></p>
     <div class="controls" id="tview"></div>
     <details id="gcustom"><summary id="gsum"></summary>
@@ -87,6 +87,13 @@
     <div id="permonth" hidden>
       <div class="legend"><span><i class="nv"></i>NVIDIA</span><span><i class="ext"></i>External company</span><span><i class="una"></i>Unaffiliated (no company identified)</span></div>
       <div id="trend"></div>
+    </div>
+    <div id="peoplebox" hidden>
+      <div class="controls" id="pstack"></div>
+      <div class="controls" id="pfrom"></div>
+      <div class="legend" id="plegend"></div>
+      <div id="ptrend"></div>
+      <p class="sub" id="pnote"></p>
     </div></div>
 
   <div class="card" id="health"><h2>Community health</h2>
@@ -236,12 +243,20 @@ fetch("data.json").then(r => r.json()).then(d => {
   const lineColor = c => c === "all" ? "var(--fg)" : TCOL[c] ? `var(--t-${TCOL[c]})` : color(c);
   let tView = "total";  // "total" is the running total, "month" is the activity in each month
   const tvBox = document.getElementById("tview");
-  tvBox.innerHTML = '<b class="ctl">View</b>' + [["total", "Running total"], ["month", "Per month"]].map(([v, n]) => `<label><input type="radio" name="tview" value="${v}"${v === tView ? " checked" : ""}> ${n}</label>`).join("");
+  tvBox.innerHTML = '<b class="ctl">View</b>' + [["total", "Running total"], ["month", "Per month"], ["people", "Active contributors"]].map(([v, n]) => `<label><input type="radio" name="tview" value="${v}"${v === tView ? " checked" : ""}> ${n}</label>`).join("");
   tvBox.querySelectorAll("input").forEach(i => i.onchange = () => { tView = i.value; render(); });
+  let pStack = "who";  // what the active-contributor bars are split by: who they are, or new and returning
+  const psBox = document.getElementById("pstack");
+  psBox.innerHTML = '<b class="ctl">Split by</b>' + [["who", "Who (NVIDIA, external)"], ["new", "New and returning"]].map(([v, n]) => `<label><input type="radio" name="pstack" value="${v}"${v === pStack ? " checked" : ""}> ${n}</label>`).join("");
+  psBox.querySelectorAll("input").forEach(i => i.onchange = () => { pStack = i.value; render(); });
+  const pG = new Set(GSER.map(x => x[0])), pfBox = document.getElementById("pfrom");  // which groups of people the active-contributor bars include
+  pfBox.innerHTML = '<b class="ctl">From</b>' + GSER.map(([c, n]) => `<label><input type="checkbox" data-c="${c}" checked> ${n}</label>`).join("");
+  pfBox.querySelectorAll("input").forEach(i => i.onchange = () => { i.checked ? pG.add(i.dataset.c) : pG.delete(i.dataset.c); render(); });
   const showView = () => {
     document.getElementById("growth").hidden = document.getElementById("gcustom").hidden = tView !== "total";
     document.getElementById("permonth").hidden = tView !== "month";
-    document.getElementById("tlede").textContent = tView === "total" ? "Running total of contributions over the selected dates. Customize what is counted and whose." : "Contributions in each month, split by NVIDIA, external companies and unaffiliated.";
+    document.getElementById("peoplebox").hidden = tView !== "people";
+    document.getElementById("tlede").textContent = tView === "total" ? "Contributions added up from the start of the selected dates. Customize which kinds count and which groups are included." : tView === "month" ? "Contributions in each month, split by NVIDIA, external companies and unaffiliated." : "People with at least one contribution in each month, split by who they are or by whether they are new.";
   };
   const growth = () => {
     const sel = GTYPES.filter(t => gOn.has(t[0])).map(t => t[2]), sIdx = repoSel ? selIdx() : -1, span = win.hours ? 1 : daysBetween(win.from, win.to);
@@ -316,7 +331,10 @@ fetch("data.json").then(r => r.json()).then(d => {
     document.getElementById("healthkpis").innerHTML = [
       [HL.bus, "bus factor", whoList(HL.bus, "person", "people", ["Contributor", "Company"], p => [p.login ? `<a href="https://github.com/${esc(p.login)}">${esc(p.name || p.login)}</a>` : esc(p.name), esc(label(p.company))])],
       [HL.elephant, "elephant factor", whoList(HL.elephant, "company", "companies", ["Company"], c => [esc(label(c.name))], false, "no contributions attributed to identified companies in this window")],
-    ].map(([g, l, sub]) => `<div class="card kpi"><b>${g.count}</b><em>${l}</em>${sub}</div>`).join("");
+    ].map(([g, l, sub]) => `<div class="card kpi"><b>${g.count}</b><em>${l}</em>${sub}</div>`).join("") + (() => {
+      const M = DevStats.momentum(d, rowsNow(), win, repoSel, (win.hours ? A.merged_recent : A.merged) || [], R);
+      return `<div class="card kpi"><b>${M.now.toLocaleString()}</b><em>active contributors</em><span>${M.change == null ? "people with a contribution in this window" : (M.change > 0 ? "▲ " : M.change < 0 ? "▼ " : "") + Math.abs(M.change) + "% vs the previous " + M.days + " days (" + M.previous.toLocaleString() + ")"}</span></div>`;
+    })();
 
     // external share, three ways, and the contributor tiers: each bar splits NVIDIA / external (company identified) / unaffiliated
     const SPLIT = [["nvidia", "NVIDIA", "nv"], ["external", "External", "ext"], ["unaffiliated", "Unaffiliated", "una"]];
@@ -389,6 +407,20 @@ fetch("data.json").then(r => r.json()).then(d => {
       for (const c of ["nv", "ext", "una"]) { const h = H * byMonth[k][c] / top; y -= h; svg += `<rect x="${i * bw + 4}" y="${y}" width="${bw - 8}" height="${h}" fill="${color(c)}"><title>${k} ${c === "una" ? "external (no company)" : c === "ext" ? "external company" : "NVIDIA"}: ${byMonth[k][c]}</title></rect>`; }
       svg += `<text x="${i * bw + bw / 2}" y="${H + 13}" text-anchor="middle">${k.slice(2)}</text>`; });
     document.getElementById("trend").innerHTML = keys.length ? svg + "</svg>" : '<p class="sub">No activity in this window.</p>';
+
+    // active contributors per month
+    const PM = DevStats.peopleByMonth(d, rowsNow(), win, repoSel, pG), PW = 1000, PH = 160, pbw = PW / Math.max(PM.length, 1), ptop = Math.max(1, ...PM.map(m => m.total));
+    const byWho = pStack === "who", SEG = byWho ? [["nv", "NVIDIA", color("nv")], ["ext", "External company", color("ext")], ["una", "Unaffiliated", color("una")]] : [["fresh", "New", "var(--t-pr)"], ["returning", "Returning", "var(--t-comment)"]];
+    document.getElementById("plegend").innerHTML = SEG.map(([, n, c]) => `<span><i style="background:${c}"></i>${n}</span>`).join("") + (byWho ? "" : '<span><i style="background:var(--line)"></i>First month of data</span>');
+    let psvg = `<svg viewBox="0 0 ${PW} ${PH + 18}" width="100%" preserveAspectRatio="none" style="max-height:220px">`;
+    PM.forEach((m, i) => { let y = PH;
+      const parts = !byWho && m.baseline ? [["people", "People (first month of data, so none are called new)", "var(--line)", m.total]] : SEG.map(([k, n, c]) => [k, n, c, m[k]]);
+      for (const [, n, c, v] of parts) { const h = PH * v / ptop; y -= h; psvg += `<rect x="${i * pbw + 4}" y="${y}" width="${pbw - 8}" height="${h}" fill="${c}"><title>${m.month} ${n}: ${v}</title></rect>`; }
+      psvg += `<text x="${i * pbw + pbw / 2}" y="${PH + 13}" text-anchor="middle">${m.month.slice(2)}</text>`; });
+    document.getElementById("ptrend").innerHTML = PM.some(m => m.total) ? psvg + "</svg>" : `<p class="sub">${pG.size ? "No activity in this window." : "Choose at least one group above."}</p>`;
+    // retention: of last month's contributors, how many contributed again, for the latest month that is complete
+    const ret = DevStats.latestRetention(PM, d.generated);
+    document.getElementById("pnote").textContent = (ret ? `Retention: ${ret.pct}% (${ret.retained} of ${ret.previous}) of the people active in ${ret.previous_month} were active again in ${ret.month}. ` : "") + "New means a person's first month with a contribution in this data, which starts in " + (PM.length ? PM[0].start : "the first month shown") + ".";
 
     // all contributors
     const maxPerson = Math.max(1, ...ppl.map(c => c.contributions));

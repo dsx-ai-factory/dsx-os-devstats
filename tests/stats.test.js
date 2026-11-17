@@ -62,3 +62,78 @@ test("with only unaffiliated contributions the elephant factor is 0 but the bus 
   assert.strictEqual(H.bus.count, 1);
   assert.strictEqual(H.elephant.count, 0);
 });
+
+// months: alice active in Jan and Feb, bob only in Feb, carol (unaffiliated) only in Mar
+const prow = [[0, 0, "2026-01-10", 3], [0, 0, "2026-02-03", 2], [1, 0, "2026-02-05", 4], [2, 1, "2026-03-09", 1]];
+const pm = { ...data, window: { since: "2026-01-01" }, activity: { ...data.activity, rows: prow } };
+
+test("peopleByMonth counts active people, new versus returning, and retention", () => {
+  const M = DevStats.peopleByMonth(pm, prow, { from: "2026-01-01", to: "2026-03-31" }, null);
+  assert.deepStrictEqual(M.map(m => [m.month, m.total, m.fresh, m.returning, m.baseline]), [["2026-01", 1, 0, 0, true], ["2026-02", 2, 1, 1, false], ["2026-03", 1, 1, 0, false]]);
+  assert.deepStrictEqual([M[1].nv, M[1].ext, M[2].una], [1, 1, 1]);
+  assert.deepStrictEqual([M[1].previous, M[1].retained, M[2].previous, M[2].retained], [1, 1, 2, 0]);  // Feb: alice came back; Mar: nobody from Feb did
+});
+
+test("peopleByMonth uses the whole history for who is new, and follows the repo", () => {
+  const late = DevStats.peopleByMonth(pm, prow, { from: "2026-02-01", to: "2026-03-31" }, null);
+  assert.strictEqual(late[0].returning, 1);  // alice started in January, before this window
+  const onlyB = DevStats.peopleByMonth(pm, prow, { from: "2026-01-01", to: "2026-03-31" }, "b");
+  assert.deepStrictEqual(onlyB.map(m => [m.month, m.total]), [["2026-01", 0], ["2026-02", 0], ["2026-03", 1]]);  // every month of the window, empty ones too
+});
+
+test("momentum compares with the previous window and not before the data", () => {
+  const rowsM = [[0, 0, "2026-01-05", 1], [0, 0, "2026-01-12", 1], [1, 0, "2026-01-20", 1], [0, 0, "2026-01-25", 1], [0, 0, "2026-01-28", 1]];
+  const dm = { ...data, activity: { ...data.activity, rows: rowsM } };
+  const win = { from: "2026-01-21", to: "2026-01-31" }, R = DevStats.compute(dm, rowsM, win, null);
+  const m = DevStats.momentum(dm, rowsM, win, null, [], R);
+  assert.strictEqual(m.now, 1); assert.strictEqual(m.previous, 2); assert.strictEqual(m.change, -50); assert.strictEqual(m.days, 11);
+  const all = { from: "2026-01-01", to: "2026-01-31" };
+  assert.strictEqual(DevStats.momentum(dm, rowsM, all, null, [], DevStats.compute(dm, rowsM, all, null)).previous, null);
+});
+
+test("peopleByMonth can be limited to some groups of people, and retention follows", () => {
+  const ext = DevStats.peopleByMonth(pm, prow, { from: "2026-01-01", to: "2026-03-31" }, null, new Set(["ext"]));
+  assert.deepStrictEqual(ext.map(m => [m.month, m.total, m.fresh, m.baseline]), [["2026-01", 0, 0, true], ["2026-02", 1, 1, false], ["2026-03", 0, 0, false]]);  // only bob (Acme): new in February, and the data starts in January
+  assert.ok(DevStats.peopleByMonth(pm, prow, { from: "2026-01-01", to: "2026-03-31" }, null, new Set()).every(m => m.total === 0));
+});
+
+const withRows = (rows, extra = {}) => ({ ...data, window: { since: "2026-01-01" }, activity: { ...data.activity, rows }, ...extra });
+
+test("retention uses whole months, so a window that starts mid-month does not distort it", () => {
+  // alice is active in February and on March 1 (before the window); bob on March 20 (inside it)
+  const d = withRows([[0, 0, "2026-02-03", 1], [0, 0, "2026-03-01", 1], [1, 0, "2026-03-20", 1]]);
+  const [mar] = DevStats.peopleByMonth(d, d.activity.rows, { from: "2026-03-15", to: "2026-03-31" }, null);
+  assert.strictEqual(mar.total, 1);  // only bob is in the window, so the bars show him
+  assert.deepStrictEqual([mar.previous, mar.retained], [1, 1]);  // but alice's return in March still counts
+});
+
+test("a month with nobody is listed, with zero retention", () => {
+  const d = withRows([[0, 0, "2026-01-10", 1], [0, 0, "2026-02-10", 1]]);
+  const M = DevStats.peopleByMonth(d, d.activity.rows, { from: "2026-01-01", to: "2026-03-31" }, null), mar = M[2];
+  assert.deepStrictEqual(M.map(m => m.month), ["2026-01", "2026-02", "2026-03"]);
+  assert.deepStrictEqual([mar.total, mar.previous, mar.retained], [0, 1, 0]);
+});
+
+test("the first month of the data comes from the data start, not the first counted contribution", () => {
+  // issue comments are not counted: January has only those, February has the first counted contribution
+  const d = { ...withRows([[0, 0, "2026-01-10", 0, 5], [0, 0, "2026-02-03", 2, 0]]), counted: ["pr"], activity: { kinds: ["pr", "issue_comment"], repos: ["a", "b"], rows: [[0, 0, "2026-01-10", 0, 5], [0, 0, "2026-02-03", 2, 0]] }, window: undefined };
+  const [jan, feb] = DevStats.peopleByMonth(d, d.activity.rows, { from: "2026-01-01", to: "2026-02-28" }, null);
+  assert.deepStrictEqual([jan.baseline, jan.total], [true, 0]);
+  assert.deepStrictEqual([feb.baseline, feb.fresh], [false, 1]);  // alice is new in February
+});
+
+test("new means new to the data, whichever repository is selected", () => {
+  // alice is active in repository a in January and in repository b in March; selecting b must not make her new
+  const d = withRows([[0, 0, "2026-01-10", 1], [0, 1, "2026-03-09", 1], [2, 1, "2026-03-12", 1]]);
+  const M = DevStats.peopleByMonth(d, d.activity.rows, { from: "2026-01-01", to: "2026-03-31" }, "b"), mar = M[2];
+  assert.deepStrictEqual([mar.total, mar.fresh, mar.returning], [2, 1, 1]);  // carol is new, alice is returning
+});
+
+test("latestRetention takes the latest complete month and does not fall back to an older one", () => {
+  const m = (month, previous, retained) => ({ month, previous_month: "x", previous, retained });
+  const gen = "2026-04-10T00:00:00Z";
+  assert.strictEqual(DevStats.latestRetention([m("2026-02", 1, 1), m("2026-03", 4, 2)], gen).pct, 50);
+  assert.strictEqual(DevStats.latestRetention([m("2026-02", 1, 1), m("2026-03", 0, 0)], gen), null);  // nobody the month before, so no percentage
+  assert.strictEqual(DevStats.latestRetention([m("2026-04", 3, 3)], gen), null);  // April is not complete yet
+  assert.strictEqual(DevStats.latestRetention([], gen), null);
+});
