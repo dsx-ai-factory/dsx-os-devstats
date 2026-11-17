@@ -97,7 +97,7 @@
     </div></div>
 
   <div class="card" id="health"><h2>Community health</h2>
-    <p class="lede">How the work is spread across people and companies, for the selected window and repository.</p>
+    <p class="lede">How the work is spread across people and companies, and who is new, for the selected window and repository.</p>
     <div class="kpis" id="healthkpis"></div>
     <details><summary>What bus factor and elephant factor mean</summary>
       <p>The <b>bus factor</b> is the smallest number of people who together account for at least half of all contributions in the window. A low number means the work depends on a few people: if they left, much of it would stall. The <b>elephant factor</b> is the same count for companies, so 1 means a single company does half the work or more. NVIDIA counts as a company. People with no company identified are left out of the elephant factor, because "unaffiliated" is not one company.</p>
@@ -334,6 +334,11 @@ fetch("data.json").then(r => r.json()).then(d => {
     ].map(([g, l, sub]) => `<div class="card kpi"><b>${g.count}</b><em>${l}</em>${sub}</div>`).join("") + (() => {
       const M = DevStats.momentum(d, rowsNow(), win, repoSel, (win.hours ? A.merged_recent : A.merged) || [], R);
       return `<div class="card kpi"><b>${M.now.toLocaleString()}</b><em>active contributors</em><span>${M.change == null ? "people with a contribution in this window" : (M.change > 0 ? "▲ " : M.change < 0 ? "▼ " : "") + Math.abs(M.change) + "% vs the previous " + M.days + " days (" + M.previous.toLocaleString() + ")"}</span></div>`;
+    })() + (() => {
+      const N = DevStats.newcomers(d, win, repoSel), days = win.hours ? 1 : daysBetween(win.from, win.to);
+      const cmp = N.previous == null ? "" : N.previous ? `<span>${N.count > N.previous ? "▲ " : N.count < N.previous ? "▼ " : ""}${Math.abs(Math.round(100 * (N.count - N.previous) / N.previous))}% vs the previous ${days} days (${N.previous.toLocaleString()})</span>` : `<span>none in the previous ${days} days</span>`;
+      return `<div class="card kpi"><b>${N.count.toLocaleString()}</b><em>new contributors</em><span>${N.count ? `${N.ext.toLocaleString()} external · ${N.nv.toLocaleString()} NVIDIA · ${N.una.toLocaleString()} unaffiliated` : "no new contributors in this window (the month the data starts is not counted)"}</span><span>first contribution falls in this window</span>${cmp}${!N.count ? "" : `
+        <details><summary>Who</summary><table><thead><tr><th>Contributor</th><th>Company</th><th>First</th><th>Repository</th><th class="n">Contributions</th></tr></thead><tbody>${N.list.map(p => `<tr><td>${p.login ? `<a href="https://github.com/${esc(p.login)}">${esc(p.name || p.login)}</a>` : esc(p.name)}</td><td>${esc(label(p.company))}</td><td>${p.first}</td><td>${esc(p.repo)}</td><td class="n">${p.contributions.toLocaleString()}</td></tr>`).join("")}</tbody></table></details>`}</div>`;
     })();
 
     // external share, three ways, and the contributor tiers: each bar splits NVIDIA / external (company identified) / unaffiliated
