@@ -13,6 +13,7 @@
   * { box-sizing: border-box; }
   body { margin:0; font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--fg); }
   #banner { position:sticky; top:0; z-index:10; background:var(--bg); border-bottom:1px solid var(--line); }
+  @media (max-height:500px) { #banner { position:static; } }  /* a short screen (a phone on its side) keeps its room for the content */
   #banner .row { position:relative; max-width:1200px; margin:0 auto; padding:8px 56px 0; text-align:center; }
   h1 { margin:0; font-size:18px; } h1 a { color:inherit; text-decoration:none; } .sub { color:var(--muted); font-size:12px; }
   .gh { position:absolute; right:24px; top:10px; color:var(--text,inherit); display:inline-flex; } .gh:hover { opacity:.7; }
@@ -172,6 +173,12 @@ function freshness(collectedIso, builtIso, now = Date.now()) {
            html: `${CLOCK_ICON} ${when(c, DAY)}${apart ? " · built " + when(b, HM) : ""}${stale ? " · may be stale" : ""}`,
            title: `Data collected from GitHub: ${when(c, FULL)} (${ago})\nSite built: ${when(b, FULL)}` };
 }
+// Headings keep a scroll offset equal to the banner's height, measured here (not after the data loads) and again whenever the banner's size
+// changes: a window resize, larger text, the freshness line filling in. A banner that is not sticky (short screens) needs no offset.
+const banner = document.getElementById("banner");
+const fitBanner = () => document.documentElement.style.setProperty("--banner-h", (getComputedStyle(banner).position === "sticky" ? banner.offsetHeight : 0) + 8 + "px");
+fitBanner(); addEventListener("resize", fitBanner);
+if (window.ResizeObserver) new ResizeObserver(fitBanner).observe(banner, { box: "border-box" });
 const daysBetween = (a, b) => Math.round((new Date(b + "T00:00:00Z") - new Date(a + "T00:00:00Z")) / 864e5) + 1;
 
 // the definition starts collapsed, so a link to it opens it, with or without data.json loading: a click on the link, the page loading with #definition, or the hash changing
@@ -194,8 +201,6 @@ fetch("data.json").then(r => r.json()).then(d => {
   const lastDay = d.generated.slice(0, 10);
   const gen = document.getElementById("gen"), fresh = freshness(d.activity && d.activity.as_of, d.generated);
   gen.innerHTML = fresh.html; gen.title = fresh.title; gen.setAttribute("aria-label", fresh.label); gen.classList.toggle("stale", fresh.stale);
-  const banner = document.getElementById("banner"), fitBanner = () => document.documentElement.style.setProperty("--banner-h", banner.offsetHeight + 8 + "px");
-  fitBanner(); addEventListener("resize", fitBanner);
   const EX = d.excluded || [];
   if (EX.length) {
     document.getElementById("excluded").hidden = false;
