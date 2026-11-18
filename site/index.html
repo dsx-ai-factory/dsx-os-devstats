@@ -12,9 +12,16 @@
   }
   * { box-sizing: border-box; }
   body { margin:0; font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--fg); }
-  header { padding:20px 24px 4px; } h1 { margin:0; font-size:22px; display:flex; align-items:center; justify-content:space-between; } .sub { color:var(--muted); font-size:12px; } .gh { margin-left:auto; color:var(--text,inherit); vertical-align:middle; display:inline-flex; } .gh:hover { opacity:.7; }
-  #secnav { position:sticky; top:0; z-index:5; display:flex; gap:18px; padding:8px 0; margin:0 0 10px; background:var(--bg); border-bottom:1px solid var(--line); font-size:13px; overflow-x:auto; white-space:nowrap; }
-  .card, .kpis, .pair, #overview { scroll-margin-top:48px; } #overview { margin:14px 2px 8px; }
+  #banner { position:sticky; top:0; z-index:10; background:var(--bg); border-bottom:1px solid var(--line); }
+  @media (max-height:500px) { #banner { position:static; } }  /* a short screen (a phone on its side) keeps its room for the content */
+  #banner .row { position:relative; max-width:1200px; margin:0 auto; padding:8px 56px 0; text-align:center; }
+  h1 { margin:0; font-size:18px; } h1 a { color:inherit; text-decoration:none; } .sub { color:var(--muted); font-size:12px; }
+  .gh { position:absolute; right:24px; top:10px; color:var(--text,inherit); display:inline-flex; } .gh:hover { opacity:.7; }
+  .sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+  #gen svg { vertical-align:-1px; } #gen.stale { color:var(--una); font-weight:600; }
+  #secnav { display:flex; gap:18px; padding:6px 24px 8px; font-size:13px; overflow-x:auto; white-space:nowrap; }
+  #secnav a:first-child { margin-left:auto; } #secnav a:last-child { margin-right:auto; }  /* centred, and still scrollable from the left on a narrow screen */
+  .card, .kpis, .pair, #overview { scroll-margin-top:var(--banner-h, 110px); }  /* so a jump to a section is not hidden under the banner */ #overview { margin:14px 2px 8px; }
   .pair { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:12px; } .pair .card { margin:0; min-width:0; }
   @media (max-width:1000px) { .pair { grid-template-columns:1fr; } }
   main { padding:12px 24px 40px; max-width:1200px; margin:0 auto; }
@@ -54,13 +61,16 @@
   svg text { fill:var(--muted); font-size:10px; }
 </style>
 </head>
-<body>
-<header>
-  <h1>DSX OS DevStats <a class="gh" href="https://github.com/dsx-ai-factory/dsx-os-devstats" title="dsx-os-devstats on GitHub" aria-label="dsx-os-devstats on GitHub"><svg viewBox="0 0 16 16" width="22" height="22" aria-hidden="true" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a></h1>
-  <div class="sub">Contributors across <a href="repos.yml">DSX OS repos</a> · <a href="pulse.svg">Summary card</a> · <span id="gen"></span></div>
+<body id="top">
+<header id="banner">
+  <div class="row">
+    <h1><a href="#top">DSX OS DevStats</a></h1>
+    <a class="gh" href="https://github.com/dsx-ai-factory/dsx-os-devstats" title="dsx-os-devstats on GitHub" aria-label="dsx-os-devstats on GitHub"><svg viewBox="0 0 16 16" width="22" height="22" aria-hidden="true" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    <div class="sub">Contributors across <a href="repos.yml">DSX OS repos</a> · <a href="pulse.svg">Summary card</a> · <span id="gen"></span></div>
+  </div>
+  <nav id="secnav" aria-label="Sections"><a href="#overview">Overview</a><a href="#overtime">Activity</a><a href="#pcard">Contributors</a><a href="#cocard">Companies</a><a href="#repolist">Repositories</a><a href="#health">Health</a></nav>
 </header>
 <main>
-  <nav id="secnav" aria-label="Sections"><a href="#overview">Overview</a><a href="#overtime">Activity</a><a href="#pcard">Contributors</a><a href="#cocard">Companies</a><a href="#repolist">Repositories</a><a href="#health">Health</a></nav>
   <h2 id="overview">Overview</h2>
   <div class="card" id="windowcard">
     <p class="winlabel" id="winlabel"></p>
@@ -150,6 +160,26 @@ const label = c => c === UNKNOWN ? UNA_LABEL : c;
 const BASIS = {manual:"manual mapping", dated:"dated affiliation entry", email:"author email", signoff:"Signed-off-by email", event_email:"email in other public commits", profile_email:"email on their GitHub profile", org:"public org membership", profile:"GitHub profile (self-declared)", gitdm:"CNCF gitdm affiliations", unknown:"no signal"};
 const TYPE_NAMES = {commit:"direct commits (commits that are not part of a pull request)", pr:"pull requests opened", issue:"issues opened", pr_comment:"comments on pull requests (conversation and review comments)", issue_comment:"comments on issues"};
 
+// The banner's freshness line: when the GitHub data was collected (what "how fresh is this" means), always in Pacific time.
+// The build time shows too when it is more than 6 hours later (a re-publish on old data), and the line turns amber after 36 hours.
+// How long ago is only in the tooltip: it is worked out when the page loads, so on a tab left open it would go stale.
+const CLOCK_ICON = '<svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" fill="currentColor"><path d="M8 0a8 8 0 1 1 0 16A8 8 0 0 1 8 0ZM1.5 8a6.5 6.5 0 1 0 13 0 6.5 6.5 0 0 0-13 0Zm7-3.25v2.992l2.028.812a.75.75 0 0 1-.557 1.392l-2.5-1A.751.751 0 0 1 7 8.25v-3.5a.75.75 0 0 1 1.5 0Z"/></svg>';
+function freshness(collectedIso, builtIso, now = Date.now()) {
+  const c = new Date(collectedIso || builtIso), b = new Date(builtIso || collectedIso);
+  const PT = "America/Los_Angeles", when = (t, o) => t.toLocaleString("en-US", { timeZone: PT, ...o }), HM = { hour: "2-digit", minute: "2-digit" };
+  const DAY = { month: "short", day: "numeric", ...HM, timeZoneName: "short" }, FULL = { ...DAY, year: "numeric" };
+  const hours = (now - c) / 36e5, ago = hours < 1 ? Math.max(1, Math.round(hours * 60)) + " min ago" : hours < 48 ? Math.round(hours) + " h ago" : Math.round(hours / 24) + " days ago";
+  const apart = (b - c) / 36e5 > 6, stale = hours > 36;
+  return { stale, label: `Data collected from GitHub ${when(c, FULL)}; site built ${when(b, FULL)}${stale ? "; the data may be stale" : ""}`,  // for screen readers: always both times
+           text: `${when(c, DAY)}${apart ? " · built " + when(b, HM) : ""}${stale ? " · may be stale" : ""}`,
+           title: `Data collected from GitHub: ${when(c, FULL)} (${ago})\nSite built: ${when(b, FULL)}` };
+}
+// Headings keep a scroll offset equal to the banner's height, measured here (not after the data loads) and again whenever the banner's size
+// changes: a window resize, larger text, the freshness line filling in. A banner that is not sticky (short screens) needs no offset.
+const banner = document.getElementById("banner");
+const fitBanner = () => document.documentElement.style.setProperty("--banner-h", (getComputedStyle(banner).position === "sticky" ? banner.offsetHeight : 0) + 8 + "px");
+fitBanner(); addEventListener("resize", fitBanner);
+if (window.ResizeObserver) new ResizeObserver(fitBanner).observe(banner, { box: "border-box" });
 const daysBetween = (a, b) => Math.round((new Date(b + "T00:00:00Z") - new Date(a + "T00:00:00Z")) / 864e5) + 1;
 
 // the definition starts collapsed, so a link to it opens it, with or without data.json loading: a click on the link, the page loading with #definition, or the hash changing
@@ -170,7 +200,11 @@ fetch("data.json").then(r => r.json()).then(d => {
   const color = k => `var(--${k})`;
   const firstDay = (d.window && d.window.since) || (A.rows[0] ? A.rows[0][2] : d.generated.slice(0, 10));
   const lastDay = d.generated.slice(0, 10);
-  document.getElementById("gen").textContent = "data refreshed " + lastDay;
+  const gen = document.getElementById("gen"), fresh = freshness(d.activity && d.activity.as_of, d.generated);
+  const seen = document.createElement("span"), said = document.createElement("span");  // what is shown, and the full text for screen readers (a plain span cannot take aria-label)
+  seen.setAttribute("aria-hidden", "true"); seen.insertAdjacentHTML("beforeend", CLOCK_ICON); seen.append(" " + fresh.text);
+  said.className = "sr-only"; said.textContent = fresh.label;
+  gen.replaceChildren(seen, said); gen.title = fresh.title; gen.classList.toggle("stale", fresh.stale);
   const EX = d.excluded || [];
   if (EX.length) {
     document.getElementById("excluded").hidden = false;
