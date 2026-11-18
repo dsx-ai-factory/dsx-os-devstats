@@ -16,6 +16,7 @@
   #banner .row { position:relative; max-width:1200px; margin:0 auto; padding:8px 56px 0; text-align:center; }
   h1 { margin:0; font-size:18px; } h1 a { color:inherit; text-decoration:none; } .sub { color:var(--muted); font-size:12px; }
   .gh { position:absolute; right:24px; top:10px; color:var(--text,inherit); display:inline-flex; } .gh:hover { opacity:.7; }
+  #gen svg { vertical-align:-1px; } #gen.stale { color:var(--una); font-weight:600; }
   #secnav { display:flex; gap:18px; padding:6px 24px 8px; font-size:13px; overflow-x:auto; white-space:nowrap; }
   #secnav a:first-child { margin-left:auto; } #secnav a:last-child { margin-right:auto; }  /* centred, and still scrollable from the left on a narrow screen */
   .card, .kpis, .pair, #overview { scroll-margin-top:var(--banner-h, 110px); }  /* so a jump to a section is not hidden under the banner */ #overview { margin:14px 2px 8px; }
@@ -157,6 +158,19 @@ const label = c => c === UNKNOWN ? UNA_LABEL : c;
 const BASIS = {manual:"manual mapping", dated:"dated affiliation entry", email:"author email", signoff:"Signed-off-by email", event_email:"email in other public commits", org:"public org membership", profile:"GitHub profile (self-declared)", gitdm:"CNCF gitdm affiliations", unknown:"no signal"};
 const TYPE_NAMES = {commit:"direct commits (commits that are not part of a pull request)", pr:"pull requests opened", issue:"issues opened", pr_comment:"comments on pull requests (conversation and review comments)", issue_comment:"comments on issues"};
 
+// The banner's freshness line: when the GitHub data was collected (what "how fresh is this" means), in the viewer's own time zone.
+// The build time shows too when it is more than 6 hours later (a re-publish on old data), and the line turns amber after 36 hours.
+const SYNC_ICON = '<svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" fill="currentColor"><path d="M1.705 8.005a.75.75 0 0 1 .834.656 5.5 5.5 0 0 0 9.592 2.97l-1.204-1.204a.25.25 0 0 1 .177-.427h3.646a.25.25 0 0 1 .25.25v3.646a.25.25 0 0 1-.427.177l-1.38-1.38A7.002 7.002 0 0 1 1.05 8.84a.75.75 0 0 1 .656-.834ZM8 2.5a5.487 5.487 0 0 0-4.131 1.869l1.204 1.204A.25.25 0 0 1 4.896 6H1.25A.25.25 0 0 1 1 5.75V2.104a.25.25 0 0 1 .427-.177l1.38 1.38A7.002 7.002 0 0 1 14.95 7.16a.75.75 0 0 1-1.49.178A5.5 5.5 0 0 0 8 2.5Z"/></svg>';
+function freshness(collectedIso, builtIso, now = Date.now()) {
+  const c = new Date(collectedIso || builtIso), b = new Date(builtIso || collectedIso);
+  const when = (t, o) => t.toLocaleString(undefined, o), HM = { hour: "2-digit", minute: "2-digit" };
+  const DAY = { month: "short", day: "numeric", ...HM }, FULL = { ...DAY, year: "numeric", timeZoneName: "short" };
+  const hours = (now - c) / 36e5, ago = hours < 1 ? Math.max(1, Math.round(hours * 60)) + " min ago" : hours < 48 ? Math.round(hours) + " h ago" : Math.round(hours / 24) + " days ago";
+  const apart = (b - c) / 36e5 > 6, stale = hours > 36;
+  return { stale, label: `Data collected from GitHub ${when(c, FULL)}${apart ? "; site built " + when(b, FULL) : ""}`,
+           html: `${SYNC_ICON} ${when(c, DAY)} · ${ago}${apart ? " · built " + when(b, HM) : ""}${stale ? " · may be stale" : ""}`,
+           title: `Data collected from GitHub: ${when(c, FULL)}\nSite built: ${when(b, FULL)}` };
+}
 const daysBetween = (a, b) => Math.round((new Date(b + "T00:00:00Z") - new Date(a + "T00:00:00Z")) / 864e5) + 1;
 
 // the definition starts collapsed, so a link to it opens it, with or without data.json loading: a click on the link, the page loading with #definition, or the hash changing
@@ -177,7 +191,8 @@ fetch("data.json").then(r => r.json()).then(d => {
   const color = k => `var(--${k})`;
   const firstDay = (d.window && d.window.since) || (A.rows[0] ? A.rows[0][2] : d.generated.slice(0, 10));
   const lastDay = d.generated.slice(0, 10);
-  document.getElementById("gen").textContent = "data refreshed " + lastDay;
+  const gen = document.getElementById("gen"), fresh = freshness(d.activity && d.activity.as_of, d.generated);
+  gen.innerHTML = fresh.html; gen.title = fresh.title; gen.setAttribute("aria-label", fresh.label); gen.classList.toggle("stale", fresh.stale);
   const banner = document.getElementById("banner"), fitBanner = () => document.documentElement.style.setProperty("--banner-h", banner.offsetHeight + 8 + "px");
   fitBanner(); addEventListener("resize", fitBanner);
   const EX = d.excluded || [];
