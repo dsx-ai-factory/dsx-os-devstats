@@ -113,29 +113,29 @@ login_overrides:
   katepallewarprathmesh-sketch: Madul Tech Software Private Limited
   csy20: Shri Shankaracharya Technical Campus
   sowsan: NVIDIA
-  Hagay-RunAI: NVIDIA  # confirmed by Arun
+  Hagay-RunAI: NVIDIA  # Hagay Sharon, confirmed by Arun
   nv-kmcgill53: NVIDIA  # Kyle McGill, confirmed by Arun
-  desrod-nvidia: NVIDIA  # NVIDIA org member, confirmed by Arun
-  nvda-jake: NVIDIA  # NVIDIA org member, confirmed by Arun
-  nvcoop: NVIDIA  # NVIDIA org member, confirmed by Arun
-  mvalsecchi-nv: NVIDIA  # NVIDIA org member
-  newtonkishore-nv: NVIDIA  # NVIDIA org member
-  ethany-nv: NVIDIA  # NVIDIA org member
-  JathavanSriramNVIDIA: NVIDIA  # NVIDIA org member, Jathavan Sriram (NVIDIA)
-  ahunnargikar-nvidia: NVIDIA  # NVIDIA org member, Ashish Hunnargikar
-  vdhanush-nvidia: NVIDIA  # NVIDIA org member, dhanushnv
-  hdoostienvidia: NVIDIA  # NVIDIA org member, Hamzeh Doostie (Nvidia Github)
-  yangjunhan: NVIDIA  # NVIDIA-dev org member, junhany
-  SiamakNa: NVIDIA  # NVIDIA org member
-  ishag1692997: NVIDIA  # NVIDIA org member
-  tobias-flitsch: NVIDIA  # NVIDIA org member, Tobias Flitsch
-  sabbanis: NVIDIA  # NVIDIA org member, Suman
-  Kushal-Shankar-1: NVIDIA  # NVIDIA org member, Kushal Shankar
-  omerbenedictrunai: NVIDIA  # dsx-ai-factory org member, confirmed by Arun
-  itay-nvn-nv: NVIDIA  # dsx-ai-factory org member, confirmed by Arun
-  yossig-runai: NVIDIA  # dsx-ai-factory org member, confirmed by Arun
-  rogirun: NVIDIA  # dsx-ai-factory org member, confirmed by Arun, Roee Gil
-  dfeigin-nv: NVIDIA  # dsx-ai-factory org member, confirmed by Arun
+  desrod-nvidia: NVIDIA  # name not on GitHub profile (shows nv-desrod); NVIDIA org member, confirmed by Arun
+  nvda-jake: NVIDIA  # name not on GitHub profile; NVIDIA org member, confirmed by Arun
+  nvcoop: NVIDIA  # John Cooper, NVIDIA org member, confirmed by Arun
+  mvalsecchi-nv: NVIDIA  # name not on GitHub profile; NVIDIA org member
+  newtonkishore-nv: NVIDIA  # name not on GitHub profile; NVIDIA org member
+  ethany-nv: NVIDIA  # name not on GitHub profile; NVIDIA org member
+  JathavanSriramNVIDIA: NVIDIA  # Jathavan Sriram, NVIDIA org member
+  ahunnargikar-nvidia: NVIDIA  # Ashish Hunnargikar, NVIDIA org member
+  vdhanush-nvidia: NVIDIA  # name not on GitHub profile (shows dhanushnv); NVIDIA org member
+  hdoostienvidia: NVIDIA  # Hamzeh Doostie, NVIDIA org member
+  yangjunhan: NVIDIA  # name not on GitHub profile (shows junhany); NVIDIA-dev org member
+  SiamakNa: NVIDIA  # name not on GitHub profile; NVIDIA org member
+  ishag1692997: NVIDIA  # name not on GitHub profile; NVIDIA org member
+  tobias-flitsch: NVIDIA  # Tobias Flitsch, NVIDIA org member
+  sabbanis: NVIDIA  # GitHub profile shows only "Suman"; NVIDIA org member
+  Kushal-Shankar-1: NVIDIA  # Kushal Shankar, NVIDIA org member
+  omerbenedictrunai: NVIDIA  # name not on GitHub profile (shows b6t); dsx-ai-factory org member, confirmed by Arun
+  itay-nvn-nv: NVIDIA  # name not on GitHub profile; dsx-ai-factory org member, confirmed by Arun
+  yossig-runai: NVIDIA  # name not on GitHub profile; dsx-ai-factory org member, confirmed by Arun
+  rogirun: NVIDIA  # Roee Gil, dsx-ai-factory org member, confirmed by Arun
+  dfeigin-nv: NVIDIA  # Dan Feigin, dsx-ai-factory org member, confirmed by Arun
 
 bots:
 - dependabot
