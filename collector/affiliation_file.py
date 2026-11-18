@@ -50,10 +50,10 @@ class Affiliations:
         return bool(self.by_login)
 
     def find(self, login, emails=()):
-        """The entry for this login, else for the first of `emails` that is listed; None when neither is."""
-        e = self.by_login.get((login or "").lower())
-        if e:
-            return e
+        """The entry for this login. Emails are only for contributions that carry no login: a login that is not listed
+        has no match, so another person's email cannot give it their employer."""
+        if login:
+            return self.by_login.get(login.lower())
         return next((self.by_email[x.lower()] for x in emails if x.lower() in self.by_email), None)
 
 
@@ -74,6 +74,8 @@ def from_mapping(raw, where="dated_affiliations"):
             for k, d in dates.items():
                 if d is not None:
                     try:
+                        if not re.fullmatch(r"\d{4}-\d\d-\d\d", d):  # strptime accepts 2026-6-1, which sorts wrongly as text
+                            raise ValueError(d)
                         datetime.strptime(d, "%Y-%m-%d")
                     except ValueError:
                         raise SystemExit(f"{where}: {login}: `{k}: {d}` is not a date written YYYY-MM-DD")
@@ -105,12 +107,17 @@ def company_on(periods, day):
     return None if hit is None or hit["company"].lower() in NOT_EMPLOYERS else hit["company"]
 
 
+NO_EMPLOYER = ""  # current_company's answer when a line covers today and says "no employer" (Independent)
+
+
 def current_company(periods, today=None):
-    """The employer today. When no line covers today (the last one has ended), the most recent real employer."""
+    """The employer today; NO_EMPLOYER when a line covers today and says there is none; None when no line covers today
+    and no employer has started yet. When no line covers today (the last one has ended), the most recent real employer
+    that has started."""
     today = today or datetime.now(timezone.utc).strftime("%Y-%m-%d")
-    if any(p["start"] is None or p["start"] <= today for p in periods) and company_on(periods, today):
-        return company_on(periods, today)
-    if any((p["start"] is None or p["start"] <= today) and (p["end"] is None or today < p["end"]) for p in periods):
-        return None  # a line covers today and says "no employer"
-    real = [p for p in periods if p["company"].lower() not in NOT_EMPLOYERS]
-    return real[-1]["company"] if real else None
+    covering = [p for p in periods if (p["start"] is None or p["start"] <= today) and (p["end"] is None or today < p["end"])]
+    if covering:
+        c = company_on(periods, today)
+        return c if c else NO_EMPLOYER
+    started = [p for p in periods if (p["start"] is None or p["start"] <= today) and p["company"].lower() not in NOT_EMPLOYERS]
+    return started[-1]["company"] if started else None

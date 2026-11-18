@@ -76,7 +76,9 @@ jobs:
         run: |
           mkdir -p data/gitdm
           for f in $(gh api "repos/cncf/gitdm/contents?ref=$GITDM_REF" --jq '.[].name | select(test("^developers_affiliations[0-9]+\\.txt$"))'); do
-            curl -fsSL -o "data/gitdm/$f" "https://raw.githubusercontent.com/cncf/gitdm/$GITDM_REF/$f"
+            # download under a name the loader's glob does not match, so a transfer that stops half-way is never read
+            curl -fsSL -o "data/gitdm/$f.part" "https://raw.githubusercontent.com/cncf/gitdm/$GITDM_REF/$f"
+            mv "data/gitdm/$f.part" "data/gitdm/$f"
           done
           ls data/gitdm | wc -l
       - name: Aggregate

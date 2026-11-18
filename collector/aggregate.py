@@ -134,14 +134,15 @@ def _domain_company(emails, cfg):
 
 def resolve_company(login, p, profile, cfg):
     """Return (company, source). Sources, strongest first: manual, dated, email, signoff, event_email, org, profile, gitdm."""
+    entry = cfg["dated"].find(login, p["emails"])  # a hand-written entry with dates; p["history"] keeps the periods whichever signal wins
+    if entry:
+        p["history"] = entry["periods"]
     if login in cfg["login_overrides"]:
         return cfg["login_overrides"][login], "manual"
-    entry = cfg["dated"].find(login, p["emails"])
-    if entry:  # a hand-written entry with dates; the company is today's, and p["history"] keeps the periods
+    if entry:
         company = affiliation_file.current_company(entry["periods"], cfg.get("today"))
-        if company:
-            p["history"] = entry["periods"]
-            return company, "dated"
+        if company is not None:  # today's employer, or "Independent": the entry says so, so weaker signals do not override it
+            return company or UNKNOWN, "dated"
     company = _domain_company(p["emails"], cfg)
     if company:
         return company, "email"
@@ -279,7 +280,13 @@ def aggregate(raw_dir, cfg, counted=DEFAULT_COUNTED, exclude_self_comments=True,
         resolved[key] = (apply_alias(company, cfg), source)  # brand spellings apply to every signal, not only the profile
     rename = merge_variants(Counter(company for company, _ in resolved.values()), cfg)  # "AWS" and "aws" become one company
     names = configured_names(cfg)
-    shown = lambda c: (lambda n: rename.get(n, n))(names.get(company_key(apply_alias(c, cfg)), apply_alias(c, cfg)))  # the name the page uses for a company
+    page_names = {company_key(n): n for n in (rename.get(c, c) for c, _ in resolved.values()) if n != UNKNOWN}  # the names the page ends up listing
+
+    def shown(company):
+        """The name the page uses for a company in a person's history, whichever way the history spells it."""
+        name = apply_alias(company, cfg)
+        key = company_key(name)
+        return page_names.get(key) or rename.get(names.get(key, name), names.get(key, name))
     for key, p in people.items():
         login = p["login"]
         profile = users.get(login or "", {})
@@ -365,7 +372,7 @@ def aggregate(raw_dir, cfg, counted=DEFAULT_COUNTED, exclude_self_comments=True,
             "totals": {"repos": len(repos), "contributors": len(contributors),
                        "external_contributors": sum(c["external"] for c in contributors),
                        "companies": len(known), "attribution": dict(attribution),
-                       "coverage": round(1 - attribution.get("unknown", 0) / max(len(contributors), 1), 3),
+                       "coverage": round(1 - sum(c["company"] == UNKNOWN for c in contributors) / max(len(contributors), 1), 3),
                        "external_companies": len([c for c in known if not c["internal"]])},
             "companies": company_rows, "contributors": contributors, "repos": repo_rows,
             "unmapped_domains": dict(sorted(unmapped.items(), key=lambda kv: -kv[1])[:25]),

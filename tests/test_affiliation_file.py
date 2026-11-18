@@ -39,6 +39,10 @@ class ParseTest(unittest.TestCase):
         b = self.entries["bob"]["periods"]
         self.assertIsNone(af.company_on(b, "2019-06-01"))  # Independent is no employer
         self.assertEqual(af.current_company([{"company": "Intel", "start": None, "end": "2020-01-01"}], "2026-01-01"), "Intel")  # left, no later line: last employer
+        gap = [{"company": "Intel", "start": None, "end": "2026-01-01"}, {"company": "NVIDIA", "start": "2027-01-01", "end": None}]
+        self.assertEqual(af.current_company(gap, "2026-11-18"), "Intel")  # a future employer is not today's
+        self.assertEqual(af.current_company(b, "2026-11-18"), "Acme Made from Scratch Ltd")
+        self.assertEqual(af.current_company([{"company": "Independent", "start": "2026-01-01", "end": None}], "2026-11-18"), af.NO_EMPLOYER)
 
     def test_find_by_login_then_email(self):
         idx = af.Affiliations()
@@ -46,6 +50,7 @@ class ParseTest(unittest.TestCase):
         self.assertEqual(idx.find("ALICE")["login"], "alice")
         self.assertEqual(idx.find(None, ["Bob@X.org"])["login"], "bob")
         self.assertIsNone(idx.find("nobody", ["nobody@example.com"]))
+        self.assertIsNone(idx.find("bob2", ["bob@x.org"]))  # a login that is not listed does not borrow someone else's email
 
     def test_load_dir_reads_every_numbered_file(self):
         with tempfile.TemporaryDirectory() as d:
@@ -72,7 +77,7 @@ alice:
             {"company": "Intel", "start": None, "end": "2023-03-01"}, {"company": "NVIDIA", "start": "2023-03-01", "end": None}]})  # unquoted YAML dates become strings
 
     def test_mistakes_are_reported_by_name(self):
-        for raw in ({"a": {"employers": [{"company": "X", "from": "March"}]}}, {"a": {"emails": []}}, {"a": {"employers": [{"name": "X"}]}}, {"a": {"employers": [{"company": "X"}], "jobs": 1}}):
+        for raw in ({"a": {"employers": [{"company": "X", "from": "March"}]}}, {"a": {"employers": [{"company": "X", "until": "2026-6-01"}]}}, {"a": {"emails": []}}, {"a": {"employers": [{"name": "X"}]}}, {"a": {"employers": [{"company": "X"}], "jobs": 1}}):
             with self.assertRaises(SystemExit):
                 af.from_mapping(raw)
 
@@ -92,9 +97,16 @@ class ResolveTest(unittest.TestCase):
         self.assertEqual(aggregate.resolve_company("alice", p, {}, self.cfg), ("NVIDIA", "dated"))
         self.assertEqual(len(p["history"]), 2)
 
-    def test_manual_override_beats_dated_entry(self):
+    def test_manual_override_beats_dated_entry_but_history_is_kept(self):
         self.cfg["login_overrides"]["alice"] = "Oracle"
-        self.assertEqual(aggregate.resolve_company("alice", self.person(), {}, self.cfg), ("Oracle", "manual"))
+        p = self.person()
+        self.assertEqual(aggregate.resolve_company("alice", p, {}, self.cfg), ("Oracle", "manual"))
+        self.assertEqual(len(p["history"]), 2)
+
+    def test_independent_today_is_not_overridden_by_an_old_email(self):
+        self.cfg["dated"].add(af.parse("erin: erin@x.org\n\tIntel until 2026-01-01\n\tIndependent from 2026-01-01\n"))
+        self.assertEqual(aggregate.resolve_company("erin", self.person(["erin@suse.com"]), {}, self.cfg), (aggregate.UNKNOWN, "dated"))
+        self.assertEqual(aggregate.resolve_company("frank", self.person(["frank@suse.com"]), {}, self.cfg), ("SUSE", "email"))  # no entry: the email still works
 
     def test_dated_entry_found_by_email_when_there_is_no_login(self):
         self.assertEqual(aggregate.resolve_company(None, self.person(["bob@x.org"]), {}, self.cfg)[1], "dated")
@@ -102,6 +114,13 @@ class ResolveTest(unittest.TestCase):
     def test_gitdm_is_the_last_resort(self):
         self.assertEqual(aggregate.resolve_company("dave", self.person(), {}, self.cfg), ("Amazon", "gitdm"))
         self.assertEqual(aggregate.resolve_company("dave", self.person(), {"company": "Acme"}, self.cfg), ("Acme", "profile"))
+
+    def test_history_spellings_follow_the_company_name_the_page_lists(self):
+        self.cfg["dated"].add(af.parse("nvdev: x@x.com\n\tAcme Inc. until 2023-03-01\n\tIntel from 2023-03-01\n"))
+        self.cfg["login_overrides"]["suse-dev"] = "Acme LLC"
+        out = aggregate.aggregate(ROOT / "tests" / "fixtures" / "raw", self.cfg)
+        nv = next(c for c in out["contributors"] if c["login"] == "nvdev")
+        self.assertEqual(nv["history"][0]["company"], "Acme LLC")
 
     def test_history_is_exposed_with_the_page_s_company_names(self):
         self.cfg["dated"].add(af.parse("nvdev: x@x.com\n\tIntel until 2023-03-01\n\tNVIDIA Corporation from 2023-03-01\n"))
