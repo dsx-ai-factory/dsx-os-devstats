@@ -54,7 +54,8 @@ def load_cfg(path):
     cfg["org_companies"] = {k.lower(): v for k, v in cfg.get("org_companies", {}).items()}
     cfg.setdefault("free_email_domains", [])
     root = Path(path).resolve().parent.parent  # the repository root: paths in the config are relative to it
-    cfg["dated"] = affiliation_file.load([root / cfg["dated_affiliations"]] if cfg.get("dated_affiliations") else [])
+    cfg["dated"] = affiliation_file.Affiliations()
+    cfg["dated"].add(affiliation_file.from_mapping(cfg.get("dated_affiliations")))
     cfg["gitdm"] = affiliation_file.load_dir(root / cfg["gitdm_dir"] if cfg.get("gitdm_dir") else None)
     # accounts that are not people, by lowercase login: bots, CI/service accounts with ordinary-looking names, deleted accounts
     cfg["excluded"] = {**{b.lower(): "bot" for b in cfg.get("bots", [])},

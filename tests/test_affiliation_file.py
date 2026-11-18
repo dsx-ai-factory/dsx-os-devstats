@@ -57,11 +57,31 @@ class ParseTest(unittest.TestCase):
         self.assertFalse(af.load_dir(Path(d) / "missing"))
 
 
+class MappingTest(unittest.TestCase):
+    def test_yaml_form_gives_the_same_entries_as_the_text_form(self):
+        import yaml
+        raw = yaml.safe_load("""
+alice:
+  emails: [Alice@Old.com]
+  employers:
+    - {company: Intel, until: 2023-03-01}
+    - {company: NVIDIA, from: 2023-03-01}
+""")
+        [e] = af.from_mapping(raw)
+        self.assertEqual(e, {"login": "alice", "emails": ["alice@old.com"], "periods": [
+            {"company": "Intel", "start": None, "end": "2023-03-01"}, {"company": "NVIDIA", "start": "2023-03-01", "end": None}]})  # unquoted YAML dates become strings
+
+    def test_mistakes_are_reported_by_name(self):
+        for raw in ({"a": {"employers": [{"company": "X", "from": "March"}]}}, {"a": {"emails": []}}, {"a": {"employers": [{"name": "X"}]}}, {"a": {"employers": [{"company": "X"}], "jobs": 1}}):
+            with self.assertRaises(SystemExit):
+                af.from_mapping(raw)
+
+
 class ResolveTest(unittest.TestCase):
     def setUp(self):
         self.cfg = aggregate.load_cfg(ROOT / "config" / "affiliations.yml")
         self.cfg["today"] = "2026-06-01"
-        self.cfg["dated"] = af.Affiliations(); self.cfg["dated"].add(af.parse(SAMPLE))
+        self.cfg["dated"] = af.Affiliations(); self.cfg["dated"].add(af.parse(SAMPLE))  # the YAML form gives the same entries
         self.cfg["gitdm"] = af.Affiliations(); self.cfg["gitdm"].add(af.parse("dave: dave@x.org\n\tAmazon\n"))
 
     def person(self, emails=()):

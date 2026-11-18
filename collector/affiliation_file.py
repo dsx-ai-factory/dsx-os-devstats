@@ -1,4 +1,5 @@
-"""Read affiliations written in the format of CNCF gitdm's developers_affiliations files:
+"""Read employers over time: from config/affiliations.yml (`dated_affiliations`) and from CNCF gitdm's files, which
+are written like this (parse() reads them):
 
     login: alice!old.com, alice@new.com
     <TAB>Intel from 2018-01-01 until 2023-03-01
@@ -54,6 +55,31 @@ class Affiliations:
         if e:
             return e
         return next((self.by_email[x.lower()] for x in emails if x.lower() in self.by_email), None)
+
+
+def from_mapping(raw, where="dated_affiliations"):
+    """Entries from the YAML form: {login: {emails: [...], employers: [{company, from, until}]}}. Same shape as parse()."""
+    entries = []
+    for login, v in (raw or {}).items():
+        v = v or {}
+        extra = set(v) - {"emails", "employers"}
+        if extra or not v.get("employers"):
+            raise SystemExit(f"{where}: {login} needs `employers` (and may have `emails`), not {sorted(extra) or 'nothing'}")
+        periods = []
+        for x in v["employers"]:
+            bad = set(x) - {"company", "from", "until"}
+            if bad or not x.get("company"):
+                raise SystemExit(f"{where}: {login}: each employer needs `company` and may have `from` and `until`, not {sorted(bad) or 'nothing'}")
+            dates = {k: str(x[k]) if x.get(k) is not None else None for k in ("from", "until")}  # YAML reads 2023-03-01 as a date
+            for k, d in dates.items():
+                if d is not None:
+                    try:
+                        datetime.strptime(d, "%Y-%m-%d")
+                    except ValueError:
+                        raise SystemExit(f"{where}: {login}: `{k}: {d}` is not a date written YYYY-MM-DD")
+            periods.append({"company": str(x["company"]).strip(), "start": dates["from"], "end": dates["until"]})
+        entries.append({"login": str(login), "emails": [str(e).strip().lower() for e in v.get("emails") or []], "periods": periods})
+    return entries
 
 
 def load(paths):

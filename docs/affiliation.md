@@ -4,7 +4,7 @@ Each contributor gets a company **and the signal that decided it** (shown as "Ba
 "affiliation known" coverage figure). Signals, strongest first (configured in `config/affiliations.yml`):
 
 1. `manual`: `login_overrides`, a hand-curated fix for a specific GitHub login
-2. `dated`: an entry in `config/affiliations.txt` ([employers over time](#employers-over-time)); today's employer is used
+2. `dated`: an entry under `dated_affiliations` in `config/affiliations.yml` ([employers over time](#employers-over-time)); today's employer is used
 3. `email`: author email domain (`email_domains`, e.g. `suse.com` -> SUSE); the most recent mapped email wins, so job changes are handled
 4. `signoff`: domain of a `Signed-off-by:` (DCO) trailer, which is often corporate even when the author email is a `noreply` one
 5. `event_email`: emails the user authored in their other public pushes (GitHub public events API, recent activity only)
@@ -38,18 +38,21 @@ config are made via MR.
 
 ## Employers over time
 
-`config/affiliations.txt` lists people with their employers and dates, in the format of CNCF
-[gitdm](https://github.com/cncf/gitdm)'s `developers_affiliations` files, so entries can be copied between the two:
+`dated_affiliations` in `config/affiliations.yml` lists people with their employers and dates. It reads like CNCF
+[gitdm](https://github.com/cncf/gitdm)'s `developers_affiliations` files, which are used the same way (see below):
 
-```
-alice: alice@old.com, alice@new.com
-	Intel until 2023-03-01
-	NVIDIA from 2023-03-01
+```yaml
+dated_affiliations:
+  alice:
+    emails: [alice@old.com, alice@new.com]
+    employers:
+      - {company: Intel, until: 2023-03-01}
+      - {company: NVIDIA, from: 2023-03-01}
 ```
 
-- One entry per person. The GitHub login on the first line finds them; the emails are for commits that carry no login
-  (`!` may stand for `@`, as in gitdm). Two emails are the same person only because one entry lists them.
-- `from` is the first day at a company and `until` the first day after it, so consecutive lines share a date. A line
+- One entry per person. The GitHub login (the key) finds them; the emails are for commits that carry no login.
+  Two emails are the same person only because one entry lists them.
+- `from` is the first day at a company and `until` the first day after it, so consecutive employers share a date. An employer
   without dates is always true. `Independent` marks a period with no employer.
 - The dashboard shows the employer today. Each contributor in `data.json` also carries a `history` of the periods,
   with the page's company names, so the dates can be used when counting activity by company.

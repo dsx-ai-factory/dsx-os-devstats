@@ -1,9 +1,15 @@
-# Who works where. Resolution order: login override > dated entry in affiliations.txt > author email domain (most recent) >
+# Who works where. Resolution order: login override > dated entry (dated_affiliations) > author email domain (most recent) >
 # Signed-off-by domain > emails in the user's other public commits > public org membership (org_companies) >
 # GitHub profile company > CNCF gitdm's affiliations (last resort, see gitdm_dir).
 # Edit via MR; add a comment saying who a manual override is.
-# People with employers over time, written in gitdm's format (docs/affiliation.md). Paths are relative to the repository root.
-dated_affiliations: config/affiliations.txt
+# People with employers over time (docs/affiliation.md): `from` is the first day at a company, `until` the first day after it.
+# `emails` are for commits that carry no login. Add a comment saying who the entry is for and why.
+dated_affiliations: {}
+#  alice:
+#    emails: [alice@old.com, alice@new.com]
+#    employers:
+#      - {company: Intel, until: 2023-03-01}
+#      - {company: NVIDIA, from: 2023-03-01}
 # A copy of CNCF gitdm's developers_affiliations*.txt, downloaded by the publish workflow; absent when running locally.
 gitdm_dir: data/gitdm
 internal_companies:
