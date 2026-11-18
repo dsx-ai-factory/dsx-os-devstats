@@ -147,6 +147,49 @@ login_overrides:
   yossig-runai: NVIDIA  # yossig-runai (no public name on GitHub); dsx-ai-factory org member, confirmed by Arun
   rogirun: NVIDIA  # Roee Gil, dsx-ai-factory org member, confirmed by Arun
   dfeigin-nv: NVIDIA  # Dan Feigin, dsx-ai-factory org member, confirmed by Arun
+  manojkilaru97: NVIDIA  # manojkilaru97 (no public name on GitHub), NVIDIA org member
+  pbikki: NVIDIA  # pbikki (no public name on GitHub), NVIDIA org member
+  RaitNao: NVIDIA  # Sean Trinh, NVIDIA org member
+  martin-piercy: NVIDIA  # martin-piercy (no public name on GitHub), NVIDIA org member
+  sip428: NVIDIA  # sip428 (no public name on GitHub), NVIDIA org member
+  shashansingh-sw-gpu: NVIDIA  # shashansingh-sw-gpu (no public name on GitHub), dsx-ai-factory org member
+  jingjingl1: NVIDIA  # jingjingl1 (no public name on GitHub), NVIDIA org member
+  evalnv: NVIDIA  # evalnv (no public name on GitHub), NVIDIA org member
+  leihuang8: NVIDIA  # leihuang8 (no public name on GitHub), dsx-ai-factory org member
+  valcharry: NVIDIA  # Val Charry, NVIDIA org member
+  venuiyer: NVIDIA  # venuiyer (no public name on GitHub), dsx-ai-factory org member
+  guymeltz: NVIDIA  # guymeltz (no public name on GitHub), NVIDIA org member
+  irisgali: NVIDIA  # Iris Gal, NVIDIA org member
+  haimlevy2006: NVIDIA  # Haim Levy, dsx-ai-factory org member
+  scheckerNV: NVIDIA  # scheckerNV (no public name on GitHub), NVIDIA org member
+  alexscjundev: NVIDIA  # alexscjundev (no public name on GitHub), NVIDIA org member
+  dplummer: NVIDIA  # Donald Plummer, NVIDIA org member
+  niralidev: NVIDIA  # niralidevgan, NVIDIA org member
+  ssalagam: NVIDIA  # ssalagam (no public name on GitHub), NVIDIA org member
+  gauricb03: NVIDIA  # gauricb03 (no public name on GitHub), NVIDIA-dev org member
+  a015758: NVIDIA  # AF, NVIDIA org member
+  sithape2025: NVIDIA  # sithape2025 (no public name on GitHub), NVIDIA org member
+  jbalasabas32: NVIDIA  # jbalasabas32 (no public name on GitHub), dsx-ai-factory org member
+  adealy: NVIDIA  # adealy (no public name on GitHub), NVIDIA org member
+  Suhyun-Claire-Kim: NVIDIA  # Suhyun-Claire-Kim (no public name on GitHub), dsx-ai-factory org member
+  michaelshin: NVIDIA  # Michael Shin, NVIDIA org member
+  andrewpaprotsky: NVIDIA  # Andrew Paprotsky, NVIDIA org member
+  xutongNV: NVIDIA  # xutongNV (no public name on GitHub), NVIDIA org member
+  shuxianw07: NVIDIA  # ashleywang07, dsx-ai-factory org member
+  zhenzapper: NVIDIA  # zhenzapper (no public name on GitHub), NVIDIA org member
+  knstntnnv: NVIDIA  # Konstantin Startsev, NVIDIA org member
+  gvialetto: NVIDIA  # Gianni Vialetto, NVIDIA-dev org member
+  sreevdnv: NVIDIA  # sreevdnv (no public name on GitHub), NVIDIA org member
+  ryanheffernan: NVIDIA  # ryanheffernan (no public name on GitHub), NVIDIA org member
+  gazz: NVIDIA  # Janis Dancis, NVIDIA-dev org member
+  rainatcloud: NVIDIA  # rainatcloud (no public name on GitHub), NVIDIA org member
+  chrisheecho: NVIDIA  # chrisheecho (no public name on GitHub), NVIDIA org member
+  yann-yb: NVIDIA  # Yihan, NVIDIA org member
+  himanshusonii: NVIDIA  # himanshu soni, NVIDIA org member
+  SelvanayakiGurusamy: Cognizant  # Selvanayaki Gurusamy, confirmed by Arun
+  TheVicky1: Birla Institute of Technology and Science, Pilani  # Vicky Patel, confirmed by Arun
+  SebTardif: xAI  # Sebastien Tardif, confirmed by Arun
+  dundysm: Pilot Company  # Dundy Pasupuleti, confirmed by Arun
 
 bots:
 - dependabot
