@@ -113,6 +113,25 @@ login_overrides:
   katepallewarprathmesh-sketch: Madul Tech Software Private Limited
   csy20: Shri Shankaracharya Technical Campus
   sowsan: NVIDIA
+  Hagay-RunAI: NVIDIA  # confirmed by Arun
+  nv-kmcgill53: NVIDIA  # Kyle McGill, confirmed by Arun
+  desrod-nvidia: NVIDIA  # NVIDIA org member, confirmed by Arun
+  nvda-jake: NVIDIA  # NVIDIA org member, confirmed by Arun
+  nvcoop: NVIDIA  # NVIDIA org member, confirmed by Arun
+  mvalsecchi-nv: NVIDIA  # NVIDIA org member
+  newtonkishore-nv: NVIDIA  # NVIDIA org member
+  ethany-nv: NVIDIA  # NVIDIA org member
+  JathavanSriramNVIDIA: NVIDIA  # NVIDIA org member, Jathavan Sriram (NVIDIA)
+  ahunnargikar-nvidia: NVIDIA  # NVIDIA org member, Ashish Hunnargikar
+  vdhanush-nvidia: NVIDIA  # NVIDIA org member, dhanushnv
+  hdoostienvidia: NVIDIA  # NVIDIA org member, Hamzeh Doostie (Nvidia Github)
+  yangjunhan: NVIDIA  # NVIDIA-dev org member, junhany
+  SiamakNa: NVIDIA  # NVIDIA org member
+  ishag1692997: NVIDIA  # NVIDIA org member
+  tobias-flitsch: NVIDIA  # NVIDIA org member, Tobias Flitsch
+  sabbanis: NVIDIA  # NVIDIA org member, Suman
+  Kushal-Shankar-1: NVIDIA  # NVIDIA org member, Kushal Shankar
+
 bots:
 - dependabot
 - renovate
