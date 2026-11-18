@@ -60,7 +60,8 @@ dated_affiliations:
 
 ### gitdm as a last resort
 
-The publish workflow downloads `developers_affiliations*.txt` from gitdm into `data/gitdm/` (not committed). Those
+The publish workflow downloads `developers_affiliations*.txt` from gitdm into `data/gitdm/` (not committed), pinned to the
+commit in `GITDM_REF` in `.github/workflows/pages.yml` so a build does not change when gitdm does. Bump it in an MR to refresh. Those
 entries are read the same way and used only for people none of the other signals identified, because gitdm often
 lags: a person's last employer there can be years out of date. Run `python3 devstats.py` locally with a copy of those
 files in `data/gitdm/` to see the same result.

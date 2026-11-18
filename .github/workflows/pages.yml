@@ -67,14 +67,16 @@ jobs:
           path: data/raw
           key: raw-${{ github.run_id }}
       # CNCF gitdm's developer affiliations are a last-resort source (config/affiliations.yml: gitdm_dir). Without them the run still works.
+      # Pinned to a commit so a build does not change when gitdm does; to update, set GITDM_REF to a newer commit of cncf/gitdm.
       - name: Fetch gitdm affiliations
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
+          GITDM_REF: edb90d7a8fd0238d49701582adf19b22e3e65430  # cncf/gitdm master on 2026-11-06
         run: |
           mkdir -p data/gitdm
-          for f in $(gh api repos/cncf/gitdm/contents --jq '.[].name | select(test("^developers_affiliations[0-9]+\\.txt$"))'); do
-            curl -fsSL -o "data/gitdm/$f" "https://raw.githubusercontent.com/cncf/gitdm/master/$f"
+          for f in $(gh api "repos/cncf/gitdm/contents?ref=$GITDM_REF" --jq '.[].name | select(test("^developers_affiliations[0-9]+\\.txt$"))'); do
+            curl -fsSL -o "data/gitdm/$f" "https://raw.githubusercontent.com/cncf/gitdm/$GITDM_REF/$f"
           done
           ls data/gitdm | wc -l
       - name: Aggregate
