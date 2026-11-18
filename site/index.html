@@ -101,7 +101,9 @@
   <div class="card" id="pcard"><details open id="pdetails"><summary><h2>Contributors</h2></summary>
     <div id="tiers"></div>
     <div class="legend"><span><i style="background:var(--t-pr)"></i>PRs</span><span><i style="background:var(--t-issue)"></i>Issues</span><span><i style="background:var(--t-prc)"></i>PR comments</span><span><i style="background:var(--t-ic)"></i>Issue comments</span></div>
-    <div class="controls"><input type="search" id="q" placeholder="Filter by name, login, company"><label><input type="checkbox" id="extonly"> External only</label></div>
+    <div class="controls"><input type="search" id="q" placeholder="Filter by name, login, company"></div>
+    <div class="controls" id="ptype"><b class="ctl">Show</b> <label><input type="checkbox" value="nv" checked> NVIDIA</label> <label><input type="checkbox" value="ext" checked> External</label> <label><input type="checkbox" value="una" checked> Unaffiliated</label></div>
+    <div class="controls" id="pkinds"></div>
     <p class="sub" id="pplnote"></p>
     <div class="scroll" id="pscroll"><table id="people"></table></div>
     <details id="excluded" hidden><summary id="exsum">Excluded accounts</summary>
@@ -301,8 +303,14 @@ fetch("data.json").then(r => r.json()).then(d => {
     for (const e of ends) svg += `<text x="${W - R + 8}" y="${e.y + 4}" fill="${lineColor(e.c)}" style="font-weight:600">${e.v} ${TEND[e.c] ? esc(e.n) : "contribution" + (e.v === 1 ? "" : "s") + " " + (e.c === "all" ? "in total" : esc(e.n))}</text>`;
     el.innerHTML = svg + "</svg>";
   };
-  const q = document.getElementById("q"), ex = document.getElementById("extonly"), conv = document.getElementById("conv"), coq = document.getElementById("coq");
-  q.oninput = ex.onchange = () => render();
+  const q = document.getElementById("q"), ex = document.getElementById("ptype"), conv = document.getElementById("conv"), coq = document.getElementById("coq");
+  const pShow = () => new Set([...ex.querySelectorAll("input:checked")].map(i => i.value));  // which kinds of people the contributor table shows
+  const PK = [["commit", "commits", "Direct commits"], ["pr", "prs", "PRs"], ["issue", "issues", "Issues"], ["pr_comment", "pr_comments", "PR comments"], ["issue_comment", "issue_comments", "Issue comments"]].filter(k => counted.has(k[0]));
+  const pkBox = document.getElementById("pkinds");  // which kinds of contribution the contributor table counts; the rest of the page follows config/metrics.yml
+  pkBox.innerHTML = '<b class="ctl">Count</b> ' + PK.map(([k, f, n]) => `<label><input type="checkbox" value="${f}" checked> ${n}</label>`).join(" ");
+  pkBox.querySelectorAll("input").forEach(i => i.onchange = () => render());
+  q.oninput = () => render();
+  ex.querySelectorAll("input").forEach(i => i.onchange = () => render());
   const coSync = () => { const m = document.querySelector("input[name=coview]:checked").value === "month"; document.getElementById("cotable").hidden = m; document.getElementById("comonth").hidden = !m; };
   document.querySelectorAll("input[name=coview]").forEach(r => r.onchange = coSync); coSync();  // also on load, in case the browser restored a choice
   conv.onchange = coq.oninput = document.getElementById("corepos").onchange = () => render();
@@ -440,20 +448,22 @@ fetch("data.json").then(r => r.json()).then(d => {
     document.getElementById("pnote").textContent = (ret ? `Retention: ${ret.pct}% (${ret.retained} of ${ret.previous}) of the people active in ${ret.previous_month} were active again in ${ret.month}. ` : "") + "New means a person's first month with a counted contribution in this data." + (PM.some(m => m.baseline && m.total) ? ` The first month of the data (${PM[0].start}) has no history, so nobody is new in it.` : "");
 
     // all contributors
-    const maxPerson = Math.max(1, ...ppl.map(c => c.contributions));
+    const pkOn = [...pkBox.querySelectorAll("input:checked")].map(i => i.value), pkAll = pkOn.length === PK.length;
+    ppl.forEach(c => c.shown = pkOn.reduce((a, f) => a + c[f], 0));  // contributions of the ticked kinds only
+    const maxPerson = Math.max(1, ...ppl.map(c => c.shown));
     ppl.forEach(c => { const t = tierOf(c); c.tier = t ? t.name : ""; c.tiermin = t ? t.min : 0; });
-    const pq = q.value.trim().toLowerCase(), pf = ppl.filter(c => (!ex.checked || kind(c.company) !== "nv") && (tierSel == null || c.tier === tierSel) && (!pq || [c.name, c.login, label(c.company)].join(" ").toLowerCase().includes(pq)));
-    [...ppl].sort((a, b) => b.contributions - a.contributions).forEach((c, i, all) => c.rank = i && c.contributions === all[i - 1].contributions ? all[i - 1].rank : i + 1);  // overall rank in the window, whatever the filters or the sort; ties share a rank
+    const pq = q.value.trim().toLowerCase(), pf = ppl.filter(c => pShow().has(kind(c.company)) && (tierSel == null || c.tier === tierSel) && (pkAll || c.shown > 0) && (!pq || [c.name, c.login, label(c.company)].join(" ").toLowerCase().includes(pq)));
+    [...ppl].sort((a, b) => b.shown - a.shown).forEach((c, i, all) => c.rank = i && c.shown === all[i - 1].shown ? all[i - 1].rank : i + 1);  // overall rank in the window, whatever the filters or the sort; ties share a rank
     const shownPeople = table("people", [
       { k: "rank", n: true, h: "<span title='Rank by contributions; it stays with the person when you sort by another column'>#</span>", f: c => `<span class="sub">${c.rank}</span>` },
       { k: "login", h: "Contributor", f: c => c.login ? `<a href="https://github.com/${esc(c.login)}">${esc(c.name || c.login)}</a> <span class="sub">@${esc(c.login)}</span>` : esc(c.name) },
       { k: "company", h: "Company", f: c => `<span class="tag ${cls(c)}">${esc(label(c.company))}</span>` },
       { k: "tiermin", h: "Tier", f: c => esc(c.tier) },
-      { k: "contributions", h: "<span title='Bar length uses a square-root scale so smaller contributors stay visible'>Contributions</span>", f: c => `<div style="display:flex;align-items:center;gap:8px;min-width:200px"><div class="stack" style="width:${Math.max(3, 80 * Math.sqrt(c.contributions / maxPerson))}%;min-width:4px">${[...(counted.has("commit") ? [["Direct commits", c.commits, "commit"]] : []), ["PRs", c.prs, "pr"], ["Issues", c.issues, "issue"], ["PR comments", c.pr_comments, "prc"], ["Issue comments", c.issue_comments, "ic"]].map(([n, v, t]) => v ? `<i title="${n}: ${v}" style="flex:${v};background:var(--t-${t})"></i>` : "").join("")}</div><b>${c.contributions}</b></div>` },
+      { k: "shown", h: "<span title='Bar length uses a square-root scale so smaller contributors stay visible'>Contributions</span>", f: c => `<div style="display:flex;align-items:center;gap:8px;min-width:200px"><div class="stack" style="width:${Math.max(3, 80 * Math.sqrt(c.shown / maxPerson))}%;min-width:4px">${[["Direct commits", "commits", "commit"], ["PRs", "prs", "pr"], ["Issues", "issues", "issue"], ["PR comments", "pr_comments", "prc"], ["Issue comments", "issue_comments", "ic"]].filter(([, f]) => pkOn.includes(f)).map(([n, f, t]) => [n, c[f], t]).map(([n, v, t]) => v ? `<i title="${n}: ${v}" style="flex:${v};background:var(--t-${t})"></i>` : "").join("")}</div><b>${c.shown}</b></div>` },
       { k: "toprepo", h: "<span title='The repository where this person contributes most in this window'>Top repo</span>", f: c => esc(c.toprepo) + (c.nrepos > 1 ? ` <span class="sub">+${c.nrepos - 1} more</span>` : "") },
       { k: "last", h: "Last active", f: c => `<span style="white-space:nowrap">${esc(tsText(c.last))}</span>` },
       { k: "source", h: "Basis", f: c => `<span class="sub">${esc(BASIS[c.source] || c.source)}</span>` },
-    ], () => pf, "contributions");
+    ], () => pf, "shown");
     const pn = document.getElementById("pplnote");
     pn.innerHTML = `${shownPeople.toLocaleString()} ${shownPeople === 1 ? "contributor" : "contributors"}` + (tierSel != null ? ` in ${esc(tierSel)}` : "") + (ppl.length !== shownPeople ? ` (filtered from ${ppl.length.toLocaleString()})` : "");
   };
