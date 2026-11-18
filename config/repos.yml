@@ -1,5 +1,7 @@
 # Repos shown on the dashboard. Comment a line out with # to exclude a repo, uncomment it to include.
 # Grouped by layer as in oss-scorecard config/batch/dsx-os-all.yml.
+# Left out on purpose: kubevirt/kubevirt, kata-containers/kata-containers and ovn-kubernetes/ovn-kubernetes (upstream communities of
+# thousands of outside contributors that would swamp the picture), and dsx-ai-factory/ovn-kubernetes (a fork of the last one).
 repos:
 
   # Anchor repos, on by default (community, nvkr and nvke are not in dsx-os-all.yml)
@@ -10,20 +12,19 @@ repos:
   - NVIDIA/aicr
 
   # Model Serving
-  # - ai-dynamo/grove
+  - ai-dynamo/grove
   - dsx-ai-factory/model-streamer
   # Workload & GPU Orchestration
   - dsx-ai-factory/run-ai
   - kai-scheduler/KAI-Scheduler
   - dsx-ai-factory/nvcf
-  # - dsx-ai-factory/workload-map
+  - dsx-ai-factory/workload-map
   # Security & Confidential Computing
   - NVIDIA/nvtrust
   - dsx-ai-factory/nvidia-workload-identity
-  # - NVIDIA/attestation-sdk
-
+  - NVIDIA/attestation-sdk
   # Observability
-  # - dsx-ai-factory/fleet-intelligence-agent
+  - dsx-ai-factory/fleet-intelligence-agent
   # Health & Resilience
   - NVIDIA/cluster-readiness-engine
   - NVIDIA/NVSentinel
@@ -31,22 +32,22 @@ repos:
   - dsx-ai-factory/attribution
   # Accelerated Kubernetes
   - NVIDIA/gpu-operator
-  # - kubernetes-sigs/dra-driver-nvidia-gpu
-  # - NVIDIA/k8s-device-plugin
-  # - NVIDIA/nvidia-container-toolkit
-  # - NVIDIA/gpu-driver-container
-  # - NVIDIA/k8s-driver-manager
-  # - NVIDIA/go-gpuallocator
-  # - NVIDIA/mig-parted
-  # - NVIDIA/go-nvlib
-  # - NVIDIA/vgpu-device-manager
-  # - NVIDIA/k8s-cc-manager
-  # - NVIDIA/k8s-samples
-  # - NVIDIA/libnvidia-container
-  # - NVIDIA/dcgm-exporter
-  # - NVIDIA/kubevirt-gpu-device-plugin
-  # - NVIDIA/sandbox-device-plugin
-  # - Mellanox/network-operator
+  - kubernetes-sigs/dra-driver-nvidia-gpu
+  - NVIDIA/k8s-device-plugin
+  - NVIDIA/nvidia-container-toolkit
+  - NVIDIA/gpu-driver-container
+  - NVIDIA/k8s-driver-manager
+  - NVIDIA/go-gpuallocator
+  - NVIDIA/mig-parted
+  - NVIDIA/go-nvlib
+  - NVIDIA/vgpu-device-manager
+  - NVIDIA/k8s-cc-manager
+  - NVIDIA/k8s-samples
+  - NVIDIA/libnvidia-container
+  - NVIDIA/dcgm-exporter
+  - NVIDIA/kubevirt-gpu-device-plugin
+  - NVIDIA/sandbox-device-plugin
+  - Mellanox/network-operator
   - dsx-ai-factory/topograph
   - NVIDIA/nodewright
   - NVIDIA/nodewright-packages
@@ -54,26 +55,26 @@ repos:
   # Infrastructure Operations
   - dsx-ai-factory/infra-controller
   - dsx-ai-factory/cluster-api-provider-nico
-  # - NVIDIA/doca-platform
-  # - dsx-ai-factory/nv-rms
-  # - dsx-ai-factory/nv-rms-client
-  # - dsx-ai-factory/nv-config-manager
+  - NVIDIA/doca-platform
+  - dsx-ai-factory/nv-rms
+  - dsx-ai-factory/nv-rms-client
+  - dsx-ai-factory/nv-config-manager
   # - ovn-kubernetes/ovn-kubernetes
 
   # Supporting repos (not on the roadmap slide)
-  # - dsx-ai-factory/dsx-exchange
-  # - dsx-ai-factory/libredfish
-  # - dsx-ai-factory/nv-redfish
-  # - dsx-ai-factory/nv-telemetry
-  # - dsx-ai-factory/dsx-github-actions
-  # - NVIDIA/kubectl-nv
-  # - NVIDIA/k8s-test-infra
-  # - dsx-ai-factory/exemplar-performance
-  # - dsx-ai-factory/ai-cloud-validation
+  - dsx-ai-factory/dsx-exchange
+  - dsx-ai-factory/libredfish
+  - dsx-ai-factory/nv-redfish
+  - dsx-ai-factory/nv-telemetry
+  - dsx-ai-factory/dsx-github-actions
+  - NVIDIA/kubectl-nv
+  - NVIDIA/k8s-test-infra
+  - dsx-ai-factory/exemplar-performance
+  - dsx-ai-factory/ai-cloud-validation
   # - kata-containers/kata-containers
   # - kubevirt/kubevirt
 
   # Other public repos in the dsx-ai-factory org
-  # - dsx-ai-factory/fleet-intelligence-oob-collector
+  - dsx-ai-factory/fleet-intelligence-oob-collector
   - dsx-ai-factory/NVIDIA-Recovery
   # - dsx-ai-factory/ovn-kubernetes
