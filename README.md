@@ -15,8 +15,7 @@ Rebuilt every night at midnight Pacific; the banner shows when the data was last
 [summary card](https://automatic-adventure-2my4nez.pages.github.io/pulse.svg) of the last 30 days is published
 alongside, for slides and status updates.
 
-The repositories are listed in [config/repos.yml](config/repos.yml). A few large upstream projects (kubevirt,
-kata-containers, ovn-kubernetes) are left out on purpose: their outside communities would swamp the picture.
+The repositories are listed in [config/repos.yml](config/repos.yml).
 
 Inspired by [CNCF DevStats](https://devstats.cncf.io/); affiliations also use [cncf/gitdm](https://github.com/cncf/gitdm).
 What is counted is defined in [docs/metrics.md](docs/metrics.md).
