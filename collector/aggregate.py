@@ -9,6 +9,8 @@ from pathlib import Path
 
 import yaml
 
+import affiliation_file
+
 UNKNOWN = "Unaffiliated / Unknown"
 KINDS = ("commit", "pr", "issue", "pr_comment", "issue_comment")
 FIELD = {"commit": "commits", "pr": "prs", "issue": "issues", "pr_comment": "pr_comments", "issue_comment": "issue_comments"}
@@ -51,6 +53,9 @@ def load_cfg(path):
     cfg["company_aliases"] = {k.lower(): v for k, v in cfg["company_aliases"].items()}
     cfg["org_companies"] = {k.lower(): v for k, v in cfg.get("org_companies", {}).items()}
     cfg.setdefault("free_email_domains", [])
+    root = Path(path).resolve().parent.parent  # the repository root: paths in the config are relative to it
+    cfg["dated"] = affiliation_file.load([root / cfg["dated_affiliations"]] if cfg.get("dated_affiliations") else [])
+    cfg["gitdm"] = affiliation_file.load_dir(root / cfg["gitdm_dir"] if cfg.get("gitdm_dir") else None)
     # accounts that are not people, by lowercase login: bots, CI/service accounts with ordinary-looking names, deleted accounts
     cfg["excluded"] = {**{b.lower(): "bot" for b in cfg.get("bots", [])},
                        **{b.lower(): "service account" for b in cfg.get("service_accounts", [])},
@@ -127,9 +132,15 @@ def _domain_company(emails, cfg):
 
 
 def resolve_company(login, p, profile, cfg):
-    """Return (company, source). Sources, strongest first: manual, email, signoff, event_email, org, profile."""
+    """Return (company, source). Sources, strongest first: manual, dated, email, signoff, event_email, org, profile, gitdm."""
     if login in cfg["login_overrides"]:
         return cfg["login_overrides"][login], "manual"
+    entry = cfg["dated"].find(login, p["emails"])
+    if entry:  # a hand-written entry with dates; the company is today's, and p["history"] keeps the periods
+        company = affiliation_file.current_company(entry["periods"], cfg.get("today"))
+        if company:
+            p["history"] = entry["periods"]
+            return company, "dated"
     company = _domain_company(p["emails"], cfg)
     if company:
         return company, "email"
@@ -149,6 +160,11 @@ def resolve_company(login, p, profile, cfg):
         name = cfg["company_aliases"].get(c.lower()) or cfg["company_aliases"].get(key) or cfg["canonical"].get(key) or c.lstrip("@").strip()
         if name:
             return name, "profile"
+    entry = cfg["gitdm"].find(login, p["emails"])  # last resort: CNCF gitdm's affiliations, which are often out of date
+    company = entry and affiliation_file.current_company(entry["periods"], cfg.get("today"))
+    if company:
+        p["history"] = entry["periods"]
+        return company, "gitdm"
     return UNKNOWN, "unknown"
 
 
@@ -261,6 +277,8 @@ def aggregate(raw_dir, cfg, counted=DEFAULT_COUNTED, exclude_self_comments=True,
         company, source = resolve_company(p["login"], p, users.get(p["login"] or "", {}), cfg)
         resolved[key] = (apply_alias(company, cfg), source)  # brand spellings apply to every signal, not only the profile
     rename = merge_variants(Counter(company for company, _ in resolved.values()), cfg)  # "AWS" and "aws" become one company
+    names = configured_names(cfg)
+    shown = lambda c: (lambda n: rename.get(n, n))(names.get(company_key(apply_alias(c, cfg)), apply_alias(c, cfg)))  # the name the page uses for a company
     for key, p in people.items():
         login = p["login"]
         profile = users.get(login or "", {})
@@ -272,6 +290,7 @@ def aggregate(raw_dir, cfg, counted=DEFAULT_COUNTED, exclude_self_comments=True,
             **{f: p[f] for f in FIELD.values()}, "merged_prs": p["merged_prs"],
             "contributions": sum(p[FIELD[k]] for k in counted),
             "repos": sorted(p["repos"]), "first": p["first"], "last": p["last"],
+            **({"history": [{"company": shown(x["company"]), "from": x["start"], "until": x["end"]} for x in p["history"]]} if p.get("history") else {}),
         })
         c = companies[p["company"]]
         for f in (*FIELD.values(), "merged_prs"):

@@ -1,4 +1,5 @@
 data/raw/
+data/gitdm/
 __pycache__/
 .env
 site/data.json

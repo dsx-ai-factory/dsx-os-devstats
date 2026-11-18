@@ -66,6 +66,17 @@ jobs:
         with:
           path: data/raw
           key: raw-${{ github.run_id }}
+      # CNCF gitdm's developer affiliations are a last-resort source (config/affiliations.yml: gitdm_dir). Without them the run still works.
+      - name: Fetch gitdm affiliations
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p data/gitdm
+          for f in $(gh api repos/cncf/gitdm/contents --jq '.[].name | select(test("^developers_affiliations[0-9]+\\.txt$"))'); do
+            curl -fsSL -o "data/gitdm/$f" "https://raw.githubusercontent.com/cncf/gitdm/master/$f"
+          done
+          ls data/gitdm | wc -l
       - name: Aggregate
         run: python devstats.py --no-collect --no-serve
       - name: Pulse

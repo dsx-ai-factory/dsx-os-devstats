@@ -1,6 +1,11 @@
-# Who works where. Resolution order: login override > author email domain (most recent) > Signed-off-by domain >
-# emails in the user's other public commits > public org membership (org_companies) > GitHub profile company.
+# Who works where. Resolution order: login override > dated entry in affiliations.txt > author email domain (most recent) >
+# Signed-off-by domain > emails in the user's other public commits > public org membership (org_companies) >
+# GitHub profile company > CNCF gitdm's affiliations (last resort, see gitdm_dir).
 # Edit via MR; add a comment saying who a manual override is.
+# People with employers over time, written in gitdm's format (docs/affiliation.md). Paths are relative to the repository root.
+dated_affiliations: config/affiliations.txt
+# A copy of CNCF gitdm's developers_affiliations*.txt, downloaded by the publish workflow; absent when running locally.
+gitdm_dir: data/gitdm
 internal_companies:
 - NVIDIA
 email_domains:
