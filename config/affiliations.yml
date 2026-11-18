@@ -131,6 +131,10 @@ login_overrides:
   tobias-flitsch: NVIDIA  # NVIDIA org member, Tobias Flitsch
   sabbanis: NVIDIA  # NVIDIA org member, Suman
   Kushal-Shankar-1: NVIDIA  # NVIDIA org member, Kushal Shankar
+  omerbenedictrunai: NVIDIA  # dsx-ai-factory org member, confirmed by Arun
+  itay-nvn-nv: NVIDIA  # dsx-ai-factory org member, confirmed by Arun
+  yossig-runai: NVIDIA  # dsx-ai-factory org member, confirmed by Arun
+  rogirun: NVIDIA  # dsx-ai-factory org member, confirmed by Arun, Roee Gil
 
 bots:
 - dependabot
