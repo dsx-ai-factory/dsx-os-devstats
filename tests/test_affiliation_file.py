@@ -41,6 +41,8 @@ class ParseTest(unittest.TestCase):
         self.assertEqual(af.current_company([{"company": "Intel", "start": None, "end": "2020-01-01"}], "2026-01-01"), "Intel")  # left, no later line: last employer
         gap = [{"company": "Intel", "start": None, "end": "2026-01-01"}, {"company": "NVIDIA", "start": "2027-01-01", "end": None}]
         self.assertEqual(af.current_company(gap, "2026-11-18"), "Intel")  # a future employer is not today's
+        backwards = [{"company": "NVIDIA", "start": "2023-03-01", "end": "2024-01-01"}, {"company": "Intel", "start": None, "end": "2023-03-01"}]
+        self.assertEqual(af.current_company(backwards, "2026-11-18"), "NVIDIA")  # listed newest first: still the latest start
         self.assertEqual(af.current_company(b, "2026-11-18"), "Acme Made from Scratch Ltd")
         self.assertEqual(af.current_company([{"company": "Independent", "start": "2026-01-01", "end": None}], "2026-11-18"), af.NO_EMPLOYER)
 

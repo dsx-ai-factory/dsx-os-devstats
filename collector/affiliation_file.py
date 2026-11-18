@@ -100,10 +100,8 @@ def load_dir(directory):
 
 def company_on(periods, day):
     """The employer on a date ("YYYY-MM-DD"), or None when none of the lines covers it or it says "no employer"."""
-    hit = None
-    for p in periods:
-        if (p["start"] is None or p["start"] <= day) and (p["end"] is None or day < p["end"]):
-            hit = p
+    covering = [p for p in periods if (p["start"] is None or p["start"] <= day) and (p["end"] is None or day < p["end"])]
+    hit = max(covering, key=lambda p: p["start"] or "") if covering else None  # overlapping lines: the one that started last
     return None if hit is None or hit["company"].lower() in NOT_EMPLOYERS else hit["company"]
 
 
@@ -120,4 +118,4 @@ def current_company(periods, today=None):
         c = company_on(periods, today)
         return c if c else NO_EMPLOYER
     started = [p for p in periods if (p["start"] is None or p["start"] <= today) and p["company"].lower() not in NOT_EMPLOYERS]
-    return started[-1]["company"] if started else None
+    return max(started, key=lambda p: p["start"] or "")["company"] if started else None  # latest start, whatever order the entry lists them in
