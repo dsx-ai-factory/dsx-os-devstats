@@ -424,12 +424,35 @@ class ProfileCapTest(unittest.TestCase):
     def test_most_active_missing_first_and_capped(self):
         from datetime import datetime, timezone
         now = datetime(2026, 11, 12, tzinfo=timezone.utc)
-        users = {"old": {"orgs": [], "fetched_at": "2026-01-01T00:00:00Z"},      # stale
-                 "fresh": {"orgs": [], "fetched_at": "2026-11-10T00:00:00Z"}}    # recent: skipped
+        users = {"old": {"orgs": [], "company": "Acme", "email": None, "fetched_at": "2026-01-01T00:00:00Z"},      # stale
+                 "fresh": {"orgs": [], "company": "Acme", "email": None, "fetched_at": "2026-11-10T00:00:00Z"}}    # recent: skipped
         counts = {"small": 1, "big": 50, "old": 99, "fresh": 99, "ci[bot]": 99}
         todo, deferred = collect.profiles_to_fetch(users, counts, now, 2)
         self.assertEqual(todo, ["big", "small"])      # missing before stale, busiest first; bots and fresh profiles skipped
         self.assertEqual(deferred, 1)                 # "old" waits for the next run
+
+
+    def test_profiles_without_a_company_are_looked_up_again_sooner(self):
+        from datetime import datetime, timezone
+        now = datetime(2026, 11, 18, tzinfo=timezone.utc)
+        users = {"no_company_week_old": {"orgs": [], "company": None, "email": None, "fetched_at": "2026-11-10T00:00:00Z"},
+                 "no_company_new": {"orgs": [], "company": None, "email": None, "fetched_at": "2026-11-16T00:00:00Z"},
+                 "company_week_old": {"orgs": [], "company": "Acme", "email": None, "fetched_at": "2026-11-10T00:00:00Z"},
+                 "no_email_field": {"orgs": [], "company": None, "fetched_at": "2026-11-17T00:00:00Z"}}  # saved before the email was kept
+        counts = {k: 1 for k in users}
+        todo, _ = collect.profiles_to_fetch(users, counts, now, 10)
+        self.assertEqual(sorted(todo), ["no_company_week_old", "no_email_field"])
+
+
+class ProfileEmailTest(unittest.TestCase):
+    def setUp(self):
+        self.cfg = aggregate.load_cfg(ROOT / "config" / "affiliations.yml")
+
+    def test_profile_email_domain_names_the_company_after_the_commit_signals(self):
+        p = {"emails": {}, "signoffs": {}}
+        self.assertEqual(aggregate.resolve_company("x", p, {"email": "x@nutanix.com", "company": "Elsewhere"}, self.cfg), ("Nutanix", "profile_email"))
+        self.assertEqual(aggregate.resolve_company("x", p, {"email": "x@gmail.com"}, self.cfg)[1], "unknown")  # free mail says nothing
+        self.assertEqual(aggregate.resolve_company("x", {"emails": {"x@suse.com": ""}, "signoffs": {}}, {"email": "x@nutanix.com"}, self.cfg), ("SUSE", "email"))
 
 
 class UnknownRepoTest(unittest.TestCase):

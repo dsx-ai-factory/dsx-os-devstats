@@ -133,7 +133,7 @@ def _domain_company(emails, cfg):
 
 
 def resolve_company(login, p, profile, cfg):
-    """Return (company, source). Sources, strongest first: manual, dated, email, signoff, event_email, org, profile, gitdm."""
+    """Return (company, source). Sources, strongest first: manual, dated, email, signoff, event_email, profile_email, org, profile, gitdm."""
     entry = cfg["dated"].find(login, p["emails"])  # a hand-written entry with dates; p["history"] keeps the periods whichever signal wins
     if entry:
         p["history"] = entry["periods"]
@@ -152,6 +152,9 @@ def resolve_company(login, p, profile, cfg):
     company = _domain_company({e: "" for e in profile.get("event_emails", [])}, cfg)
     if company:
         return company, "event_email"
+    company = _domain_company({profile["email"]: ""} if profile.get("email") else {}, cfg)  # the email shown on their GitHub profile
+    if company:
+        return company, "profile_email"
     for org in profile.get("orgs", []):
         company = cfg["org_companies"].get(org.lower())
         if company:
@@ -359,7 +362,7 @@ def aggregate(raw_dir, cfg, counted=DEFAULT_COUNTED, exclude_self_comments=True,
     for key, p in people.items():
         if p["company"] != UNKNOWN:
             continue
-        for e in set(p["emails"]) | set(p["signoffs"]):
+        for e in set(p["emails"]) | set(p["signoffs"]) | set(filter(None, [users.get(p["login"] or "", {}).get("email")])):
             dom = e.split("@")[-1]
             if dom not in skip and not dom.endswith("noreply.github.com"):
                 unmapped[dom] += 1

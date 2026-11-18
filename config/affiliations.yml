@@ -48,6 +48,19 @@ email_domains:
   reflectionai.com: Reflection AI
   kanzhun.com: Kanzhun
   mundiapolis.ma: Mundiapolis University
+  nutanix.com: Nutanix
+  meshy.ai: Meshy AI
+  clockwork.io: Clockwork
+  philips.com: Philips
+  kaiko.ai: Kaiko
+  armada.ai: Armada
+  brainomix.com: Brainomix
+  lakala.com: Lakala
+  volkswagen.co.in: Volkswagen
+  sjtu.edu.cn: Shanghai Jiao Tong University
+  ucsd.edu: UC San Diego
+  ucla.edu: UC Los Angeles
+  eng.ox.ac.uk: University of Oxford
 company_aliases:
   aws: AWS
   datadog: Datadog
@@ -124,6 +137,25 @@ login_overrides:
   katepallewarprathmesh-sketch: Madul Tech Software Private Limited
   csy20: Shri Shankaracharya Technical Campus
   sowsan: NVIDIA
+  ZeXi0308: Meshy AI  # Zachary_ZH, GitHub profile company and meshy.ai email
+  changjjjjjjj: SK Telecom  # Changju Kim, GitHub profile company
+  apedriza: Mirantis  # apedriza (no public name on GitHub), GitHub profile company
+  Lins2001: Clockwork  # Lin She, clockwork.io email on GitHub profile
+  wennanhuang: Google  # wennanhuang (no public name on GitHub), google.com email on GitHub profile
+  saileshd1402: Nutanix  # saileshd1402 (no public name on GitHub), nutanix.com email on GitHub profile
+  AyushSawant18588: Nutanix  # Ayush Sawant, nutanix.com email on GitHub profile
+  mkumarbp: Nutanix  # Manoj, nutanix.com email on GitHub profile
+  salexo: AMD  # Alex Saliniemi, amd.com email on GitHub profile
+  Miaoxiang-philips: Philips  # Miaoxiang, philips.com email on GitHub profile
+  ainhoa-mancera: Kaiko  # Ainhoa Mancera, kaiko.ai email on GitHub profile
+  abdulla-yasin-armada: Armada  # abdulla-yasin-armada (no public name on GitHub), armada.ai email on GitHub profile
+  msaeedevops: Brainomix  # Mehran Saeed, brainomix.com email on GitHub profile
+  LognXu: Lakala  # LognXu (no public name on GitHub), lakala.com email on GitHub profile
+  kaifrazaVWITS: Volkswagen  # kaifrazaVWITS (no public name on GitHub), volkswagen.co.in email on GitHub profile
+  Tan-YiFan: Shanghai Jiao Tong University  # Yifan Tan, sjtu.edu.cn email on GitHub profile
+  LawrenceL05: UC San Diego  # Lawrence Li, ucsd.edu email on GitHub profile
+  rune-oai: UC Los Angeles  # Daniel, ucla.edu email on GitHub profile
+  rst0git: University of Oxford  # Radostin Stoyanov, eng.ox.ac.uk email on GitHub profile
   Hagay-RunAI: NVIDIA  # Hagay Sharon, confirmed by Arun
   nv-kmcgill53: NVIDIA  # Kyle McGill, confirmed by Arun
   desrod-nvidia: NVIDIA  # desrod-nvidia (no public name on GitHub); NVIDIA org member, confirmed by Arun
