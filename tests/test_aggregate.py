@@ -438,10 +438,11 @@ class ProfileCapTest(unittest.TestCase):
         users = {"no_company_week_old": {"orgs": [], "company": None, "email": None, "fetched_at": "2026-11-10T00:00:00Z"},
                  "no_company_new": {"orgs": [], "company": None, "email": None, "fetched_at": "2026-11-16T00:00:00Z"},
                  "company_week_old": {"orgs": [], "company": "Acme", "email": None, "fetched_at": "2026-11-10T00:00:00Z"},
-                 "no_email_field": {"orgs": [], "company": None, "fetched_at": "2026-11-17T00:00:00Z"}}  # saved before the email was kept
+                 "no_email_field": {"orgs": [], "company": None, "fetched_at": "2026-11-17T00:00:00Z"},  # saved before the email was kept
+                 "company_no_email_field": {"orgs": [], "company": "Acme", "fetched_at": "2026-11-17T00:00:00Z"}}  # same, but with a company
         counts = {k: 1 for k in users}
         todo, _ = collect.profiles_to_fetch(users, counts, now, 10)
-        self.assertEqual(sorted(todo), ["no_company_week_old", "no_email_field"])
+        self.assertEqual(sorted(todo), ["company_no_email_field", "no_company_week_old", "no_email_field"])  # "email": None is not a missing key
 
 
 class ProfileEmailTest(unittest.TestCase):

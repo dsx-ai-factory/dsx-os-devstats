@@ -253,10 +253,12 @@ def profiles_to_fetch(users, counts, now, limit):
         if u and "orgs" in u:  # entries from older runs lack orgs/event_emails and are refetched
             u.setdefault("fetched_at", now.strftime(ISO))  # stamp old entries rather than refetching them all at once
             age = now - parse_ts(u["fetched_at"])
-            if u.get("company"):
+            if "email" not in u:  # saved before the public email was kept: look it up once, whatever the age or company
+                due = True
+            elif u.get("company"):
                 due = age >= timedelta(days=PROFILE_DAYS)
-            else:  # nothing to place this person by yet: look again sooner, and once for the public email that older entries lack
-                due = "email" not in u or age >= timedelta(days=UNPLACED_PROFILE_DAYS)
+            else:  # nothing to place this person by yet: look again sooner, a person may add a company or a public email
+                due = age >= timedelta(days=UNPLACED_PROFILE_DAYS)
             if not due:
                 continue
             stale.append(login)
