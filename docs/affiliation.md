@@ -8,13 +8,14 @@ Each contributor gets a company **and the signal that decided it** (shown as "Ba
 3. `email`: author email domain (`email_domains`, e.g. `suse.com` -> SUSE); the most recent mapped email wins, so job changes are handled
 4. `signoff`: domain of a `Signed-off-by:` (DCO) trailer, which is often corporate even when the author email is a `noreply` one
 5. `event_email`: emails the user authored in their other public pushes (GitHub public events API, recent activity only)
-6. `org`: public GitHub org membership (`org_companies`, e.g. `Rancher` -> SUSE)
-7. `profile`: the free-text company field on their GitHub profile, cleaned up as described under [Company names](#company-names)
-8. `gitdm`: CNCF gitdm's affiliation files, only for people nothing above identified
-9. otherwise `Unaffiliated / Unknown`
+6. `profile_email`: the public email shown on their GitHub profile, if its domain is in `email_domains`
+7. `org`: public GitHub org membership (`org_companies`, e.g. `Rancher` -> SUSE)
+8. `profile`: the free-text company field on their GitHub profile, cleaned up as described under [Company names](#company-names)
+9. `gitdm`: CNCF gitdm's affiliation files, only for people nothing above identified
+10. otherwise `Unaffiliated / Unknown`
 
 `Co-authored-by:` trailers are intentionally not used: they name other people, so they can't be tied to a login.
-PR-only contributors have no commit email, so they can only be attributed by signals 5-7 or the manual mapping.
+PR-only contributors have no commit email, so they can only be attributed by signals 5-8 or the manual mapping.
 
 Bots, service accounts and deleted accounts are excluded and listed on the dashboard (see [metrics](metrics.md#not-counted)).
 

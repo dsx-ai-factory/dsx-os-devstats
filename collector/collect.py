@@ -71,6 +71,7 @@ def fresh_cache(out, names, since, max_age_hours, now=None):
 
 OVERLAP = timedelta(hours=1)  # re-read a little before the last run so nothing is lost to clock skew or API lag
 PROFILE_DAYS = 30             # a cached GitHub profile is refreshed after this long
+UNPLACED_PROFILE_DAYS = 7     # ...or after this long when it names no company yet: a person may add one, or a public email
 EMPTY = {"commits": [], "prs": [], "issues": [], "comments": []}
 
 
@@ -218,7 +219,7 @@ def slim_commit(c):
 
 
 def fetch_user(login, token):
-    """Profile company, public org memberships and emails the user commits with in other public repos."""
+    """Profile company and public email, public org memberships and emails the user commits with in other public repos."""
     try:
         u, _ = get(f"{API}/users/{login}", token)
         orgs, _ = get(f"{API}/users/{login}/orgs", token)
@@ -227,7 +228,7 @@ def fetch_user(login, token):
         if e.code != 404:
             raise
         print(f"  no profile for {login} (deleted account?)", file=sys.stderr)
-        return {"name": None, "company": None, "avatar_url": None, "orgs": [], "event_emails": []}
+        return {"name": None, "company": None, "email": None, "avatar_url": None, "orgs": [], "event_emails": []}
     names = {n.lower() for n in (login, u.get("name")) if n}
     emails = set()
     for ev in events:
@@ -237,7 +238,7 @@ def fetch_user(login, token):
             a = c.get("author") or {}
             if (a.get("name") or "").lower() in names and a.get("email"):
                 emails.add(a["email"].lower())  # only commits this user authored, not ones they merely pushed
-    return {"name": u.get("name"), "company": u.get("company"), "avatar_url": u.get("avatar_url"),
+    return {"name": u.get("name"), "company": u.get("company"), "email": (u.get("email") or "").lower() or None, "avatar_url": u.get("avatar_url"),
             "orgs": sorted(o["login"] for o in orgs), "event_emails": sorted(emails)}
 
 
@@ -251,7 +252,14 @@ def profiles_to_fetch(users, counts, now, limit):
             continue
         if u and "orgs" in u:  # entries from older runs lack orgs/event_emails and are refetched
             u.setdefault("fetched_at", now.strftime(ISO))  # stamp old entries rather than refetching them all at once
-            if now - parse_ts(u["fetched_at"]) < timedelta(days=PROFILE_DAYS):
+            age = now - parse_ts(u["fetched_at"])
+            if "email" not in u:  # saved before the public email was kept: look it up once, whatever the age or company
+                due = True
+            elif u.get("company"):
+                due = age >= timedelta(days=PROFILE_DAYS)
+            else:  # nothing to place this person by yet: look again sooner, a person may add a company or a public email
+                due = age >= timedelta(days=UNPLACED_PROFILE_DAYS)
+            if not due:
                 continue
             stale.append(login)
         else:
