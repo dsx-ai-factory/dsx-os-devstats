@@ -135,6 +135,7 @@ login_overrides:
   itay-nvn-nv: NVIDIA  # dsx-ai-factory org member, confirmed by Arun
   yossig-runai: NVIDIA  # dsx-ai-factory org member, confirmed by Arun
   rogirun: NVIDIA  # dsx-ai-factory org member, confirmed by Arun, Roee Gil
+  dfeigin-nv: NVIDIA  # dsx-ai-factory org member, confirmed by Arun
 
 bots:
 - dependabot
