@@ -113,6 +113,30 @@ login_overrides:
   katepallewarprathmesh-sketch: Madul Tech Software Private Limited
   csy20: Shri Shankaracharya Technical Campus
   sowsan: NVIDIA
+  Hagay-RunAI: NVIDIA  # Hagay Sharon, confirmed by Arun
+  nv-kmcgill53: NVIDIA  # Kyle McGill, confirmed by Arun
+  desrod-nvidia: NVIDIA  # desrod-nvidia (no public name on GitHub); NVIDIA org member, confirmed by Arun
+  nvda-jake: NVIDIA  # nvda-jake (no public name on GitHub); NVIDIA org member, confirmed by Arun
+  nvcoop: NVIDIA  # John Cooper, NVIDIA org member, confirmed by Arun
+  mvalsecchi-nv: NVIDIA  # mvalsecchi-nv (no public name on GitHub); NVIDIA org member
+  newtonkishore-nv: NVIDIA  # newtonkishore-nv (no public name on GitHub); NVIDIA org member
+  ethany-nv: NVIDIA  # ethany-nv (no public name on GitHub); NVIDIA org member
+  JathavanSriramNVIDIA: NVIDIA  # Jathavan Sriram, NVIDIA org member
+  ahunnargikar-nvidia: NVIDIA  # Ashish Hunnargikar, NVIDIA org member
+  vdhanush-nvidia: NVIDIA  # vdhanush-nvidia (no public name on GitHub); NVIDIA org member
+  hdoostienvidia: NVIDIA  # Hamzeh Doostie, NVIDIA org member
+  yangjunhan: NVIDIA  # yangjunhan (no public name on GitHub); NVIDIA-dev org member
+  SiamakNa: NVIDIA  # SiamakNa (no public name on GitHub); NVIDIA org member
+  ishag1692997: NVIDIA  # ishag1692997 (no public name on GitHub); NVIDIA org member
+  tobias-flitsch: NVIDIA  # Tobias Flitsch, NVIDIA org member
+  sabbanis: NVIDIA  # sabbanis (no public name on GitHub); NVIDIA org member
+  Kushal-Shankar-1: NVIDIA  # Kushal Shankar, NVIDIA org member
+  omerbenedictrunai: NVIDIA  # omerbenedictrunai (no public name on GitHub); dsx-ai-factory org member, confirmed by Arun
+  itay-nvn-nv: NVIDIA  # itay-nvn-nv (no public name on GitHub); dsx-ai-factory org member, confirmed by Arun
+  yossig-runai: NVIDIA  # yossig-runai (no public name on GitHub); dsx-ai-factory org member, confirmed by Arun
+  rogirun: NVIDIA  # Roee Gil, dsx-ai-factory org member, confirmed by Arun
+  dfeigin-nv: NVIDIA  # Dan Feigin, dsx-ai-factory org member, confirmed by Arun
+
 bots:
 - dependabot
 - renovate
