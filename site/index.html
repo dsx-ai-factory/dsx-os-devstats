@@ -17,6 +17,7 @@
   #banner .row { position:relative; max-width:1200px; margin:0 auto; padding:8px 56px 0; text-align:center; }
   h1 { margin:0; font-size:18px; } h1 a { color:inherit; text-decoration:none; } .sub { color:var(--muted); font-size:12px; }
   .gh { position:absolute; right:24px; top:10px; color:var(--text,inherit); display:inline-flex; } .gh:hover { opacity:.7; }
+  .sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
   #gen svg { vertical-align:-1px; } #gen.stale { color:var(--una); font-weight:600; }
   #secnav { display:flex; gap:18px; padding:6px 24px 8px; font-size:13px; overflow-x:auto; white-space:nowrap; }
   #secnav a:first-child { margin-left:auto; } #secnav a:last-child { margin-right:auto; }  /* centred, and still scrollable from the left on a narrow screen */
@@ -169,8 +170,8 @@ function freshness(collectedIso, builtIso, now = Date.now()) {
   const DAY = { month: "short", day: "numeric", ...HM, timeZoneName: "short" }, FULL = { ...DAY, year: "numeric" };
   const hours = (now - c) / 36e5, ago = hours < 1 ? Math.max(1, Math.round(hours * 60)) + " min ago" : hours < 48 ? Math.round(hours) + " h ago" : Math.round(hours / 24) + " days ago";
   const apart = (b - c) / 36e5 > 6, stale = hours > 36;
-  return { stale, label: `Data collected from GitHub ${when(c, FULL)}${apart ? "; site built " + when(b, FULL) : ""}`,
-           html: `${CLOCK_ICON} ${when(c, DAY)}${apart ? " · built " + when(b, HM) : ""}${stale ? " · may be stale" : ""}`,
+  return { stale, label: `Data collected from GitHub ${when(c, FULL)}; site built ${when(b, FULL)}${stale ? "; the data may be stale" : ""}`,  // for screen readers: always both times
+           text: `${when(c, DAY)}${apart ? " · built " + when(b, HM) : ""}${stale ? " · may be stale" : ""}`,
            title: `Data collected from GitHub: ${when(c, FULL)} (${ago})\nSite built: ${when(b, FULL)}` };
 }
 // Headings keep a scroll offset equal to the banner's height, measured here (not after the data loads) and again whenever the banner's size
@@ -200,7 +201,10 @@ fetch("data.json").then(r => r.json()).then(d => {
   const firstDay = (d.window && d.window.since) || (A.rows[0] ? A.rows[0][2] : d.generated.slice(0, 10));
   const lastDay = d.generated.slice(0, 10);
   const gen = document.getElementById("gen"), fresh = freshness(d.activity && d.activity.as_of, d.generated);
-  gen.innerHTML = fresh.html; gen.title = fresh.title; gen.setAttribute("aria-label", fresh.label); gen.classList.toggle("stale", fresh.stale);
+  const seen = document.createElement("span"), said = document.createElement("span");  // what is shown, and the full text for screen readers (a plain span cannot take aria-label)
+  seen.setAttribute("aria-hidden", "true"); seen.insertAdjacentHTML("beforeend", CLOCK_ICON); seen.append(" " + fresh.text);
+  said.className = "sr-only"; said.textContent = fresh.label;
+  gen.replaceChildren(seen, said); gen.title = fresh.title; gen.classList.toggle("stale", fresh.stale);
   const EX = d.excluded || [];
   if (EX.length) {
     document.getElementById("excluded").hidden = false;
