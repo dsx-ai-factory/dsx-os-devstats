@@ -57,10 +57,10 @@ Contributions are defined in [metrics](metrics.md).
   The maintainer step has no good signal yet: `author_association` is stored on PRs, but reads MEMBER for every NVIDIA
   employee, so it is only a fair proxy for external people (COLLABORATOR or OWNER). Episodic vs regular contributors can
   share the same view
-- **Open work health**: open PRs and issues by age band (under 7 days, 7 to 30, 30 to 90, over 90), split NVIDIA / external,
-  the oldest open external PRs, and time to first response from the first comment by someone other than the author (comment
-  times are already stored). "Open" is a snapshot at collection time, so there is no history of the backlog. Time to close
-  needs `closed_at` on PRs and issues, which the collector does not store yet; the weekly full refresh would backfill it
+- **Open work health**
+  - Open PRs and issues by age (under 7 days, 7 to 30, 30 to 90, over 90), split NVIDIA / external, with the oldest open external PRs listed
+  - Time to first response: the first comment from someone other than the author
+  - Time to close, which needs `closed_at` stored for PRs and issues
 - **Contributors by country**: from the profile location (not stored today, so profiles are refetched once). Free text, so
   a share will not resolve and is shown as unknown. Aggregates only; no person's location on the page
 - **Goal tracking** against the current DSX OS targets for external merged PRs, contributing companies and workshop PR
