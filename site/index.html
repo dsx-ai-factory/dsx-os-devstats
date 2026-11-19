@@ -40,6 +40,8 @@
   .scroll { max-height:360px; overflow:auto; } #pscroll { max-height:380px; } .scroll th { position:sticky; top:0; background:var(--card); z-index:1; }
   th button { font:inherit; color:inherit; cursor:pointer; padding:0; margin:0; border:0; background:none; text-align:inherit; }
   th { color:var(--muted); font-weight:600; cursor:pointer; user-select:none; white-space:nowrap; } td.n,th.n { text-align:right; font-variant-numeric:tabular-nums; }
+  .members { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; } .members a { padding:2px 10px; border:1px solid var(--line); border-radius:999px; background:var(--bg); color:var(--fg); text-decoration:none; font-size:13px; } .members a:hover { background:var(--hover); }
+  tr.dim td { opacity:.4; } tr.dim:hover td { opacity:.8; }
   tr.co { cursor:pointer; } tr.co:hover { background:var(--hover); } tr.sub-row td { background:var(--hover); padding-left:28px; }
   .caret { display:inline-block; width:14px; color:var(--muted); } .barcell { width:30%; } .bar { height:12px; border-radius:3px; min-width:2px; } .dot { display:inline-block; width:10px; height:10px; border-radius:2px; } .ctl { display:inline-block; min-width:44px; font-size:12px; color:var(--muted); font-weight:600; text-transform:uppercase; }
   .stack { display:flex; height:14px; border-radius:3px; overflow:hidden; } .stack i { display:block; height:100%; }
@@ -264,12 +266,12 @@ fetch("data.json").then(r => r.json()).then(d => {
   const label = c => c === UNKNOWN ? UNA_LABEL : c;
   const cls = o => kind(o.company);
   const sortState = {}, open = new Set();
-  const table = (id, cols, rows, defSort, limit = Infinity) => {
+  const table = (id, cols, rows, defSort, limit = Infinity, rowCls = null) => {
     const el = document.getElementById(id), st = sortState[id] ??= { key: defSort, desc: true };
     let r = rows(); if (st.key) r = [...r].sort((a, b) => (st.desc ? -1 : 1) * ((a[st.key] > b[st.key]) - (a[st.key] < b[st.key])));
     const total = r.length; r = r.slice(0, limit);  // the limit applies after sorting, so the rows shown are the top ones
     el.innerHTML = "<thead><tr>" + cols.map(c => `<th class="${c.n ? "n" : ""}" data-k="${c.k}"${st.key === c.k ? ` aria-sort="${st.desc ? "descending" : "ascending"}"` : ""}><button type="button">${c.h}</button></th>`).join("") + "</tr></thead><tbody>" +
-      (r.map((x, i) => "<tr>" + cols.map(c => `<td class="${c.n ? "n" : ""}">${c.f ? c.f(x, i) : esc(x[c.k])}</td>`).join("") + "</tr>").join("") || `<tr><td colspan="${cols.length}" class="sub">No activity in this window.</td></tr>`) + "</tbody>";
+      (r.map((x, i) => `<tr${rowCls && rowCls(x) ? ` class="${rowCls(x)}"` : ""}>` + cols.map(c => `<td class="${c.n ? "n" : ""}">${c.f ? c.f(x, i) : esc(x[c.k])}</td>`).join("") + "</tr>").join("") || `<tr><td colspan="${cols.length}" class="sub">No activity in this window.</td></tr>`) + "</tbody>";
     // Each header holds a native button, so it keeps its header role and works from the keyboard. A click anywhere in the cell sorts;
     // render() rebuilds the headers, so a keyboard sort (a click with detail 0) puts focus back on its button.
     el.querySelectorAll("th").forEach(th => th.onclick = e => {
@@ -373,8 +375,10 @@ fetch("data.json").then(r => r.json()).then(d => {
     const bar = document.getElementById("repobar"), gp = groupOf(repoSel), rp = !gp && repoSel && d.repos.find(r => r.name === repoSel);
     bar.hidden = !rp && !gp;
     if (rp) bar.innerHTML = `Showing only <b>${esc(rp.name)}</b> <span class="sub">${esc(rp.description || "")}</span> · <a href="${esc(rp.url)}">View on GitHub ↗</a> · <a href="#" id="clearrepo">Show all repositories</a>`;
-    if (gp) bar.innerHTML = `Showing only the <b>${esc(gp.name)}</b> group <span class="sub" title="${esc(gp.repos.join(", "))}">(${gp.repos.length} ${gp.repos.length === 1 ? "repository" : "repositories"})</span> · <a href="#" id="clearrepo">Show all repositories</a>`;
+    if (gp) bar.innerHTML = `Showing only the <b>${esc(gp.name)}</b> group (${gp.repos.length} ${gp.repos.length === 1 ? "repository" : "repositories"}) · <a href="#" id="clearrepo">Show all repositories</a>
+      <div class="members">${gp.repos.map(n => `<a href="#" class="pick" data-repo="${esc(n)}" title="Show only this repository">${esc(n)}</a>`).join("")}</div>`;
     if (rp || gp) document.getElementById("clearrepo").onclick = e => { e.preventDefault(); setRepo(repoSel); };
+    bar.querySelectorAll(".members a.pick").forEach(a => a.onclick = e => { e.preventDefault(); setRepo(a.dataset.repo); });
 
     // KPIs
     const ppl = R.people, K = DevStats.kpis(d, R, repoSel), M = K.merged_prs, C = K.contributors, n0 = v => v.toLocaleString();
@@ -454,13 +458,15 @@ fetch("data.json").then(r => r.json()).then(d => {
       document.querySelectorAll("#groups a.pick").forEach(a => a.onclick = e => { e.preventDefault(); setRepo(GROUP + a.dataset.group); });
     }
     table("repos", [
-      { k: "name", h: "Repository", f: r => `<a href="#" class="pick" data-repo="${esc(r.name)}" title="Show only this repository"${r.name === repoSel ? ' style="font-weight:700"' : ""}>${esc(r.name)}</a> <a href="${esc(r.url)}" class="sub" title="Open on GitHub">↗</a>` }, { k: "contributors", h: "Contributors", f: r => stackCell(r, maxRepo) },
+      { k: "name", h: "Repository", f: r => `<a href="#" class="pick" data-repo="${esc(r.name)}" title="Show only this repository"${r.name === repoSel ? ' style="font-weight:700"' : ""}>${esc(r.name)}</a> <a href="${esc(r.url)}" class="sub" title="Open on GitHub">↗</a>` },
+      ...(d.groups && d.groups.length ? [{ k: "group", h: "Group", f: r => r.group ? `<a href="#" class="pick gpick" data-group="${esc(r.group)}" title="Show only this group">${esc(r.group)}</a>` : "" }] : []),
+      { k: "contributors", h: "Contributors", f: r => stackCell(r, maxRepo) },
       { k: "external_companies", h: "<span title='Distinct companies other than NVIDIA'>Companies</span>", n: 1 },
       { k: "bus_factor", h: "<span title='People who account for half of this repository&#39;s contributions'>Bus factor</span>", n: 1 },
       { k: "elephant_factor", h: "<span title='Companies who account for half of this repository&#39;s contributions'>Elephant factor</span>", n: 1 },
-    ], () => R.repos, "contributors");
+    ], () => R.repos, "contributors", Infinity, r => gp && !gp.repos.includes(r.name) ? "dim" : "");  // with a group selected, the other repositories are dimmed
 
-    document.querySelectorAll("#repos a.pick").forEach(a => a.onclick = e => { e.preventDefault(); setRepo(a.dataset.repo); });
+    document.querySelectorAll("#repos a.pick").forEach(a => a.onclick = e => { e.preventDefault(); setRepo(a.dataset.group ? GROUP + a.dataset.group : a.dataset.repo); });
 
     // external companies with drilldown
     const incNv = conv.checked;
