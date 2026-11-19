@@ -402,7 +402,7 @@ fetch("data.json").then(r => r.json()).then(d => {
     const peopleN = n => `${n0(n)} ${n === 1 ? "person" : "people"}`, cShare = DevStats.pctLabel(CC.contributions, CC.total), pShare = DevStats.pctLabel(CC.count, CC.people);
     document.getElementById("concsent").innerHTML = !CC.count ? "No contributions in this window." : concMode === "contributions"
       ? `The busiest <b>${peopleN(CC.count)}</b> (${pShare} of the ${n0(CC.people)} contributors) make <b>${cShare}</b> of all contributions${cShare === concX + "%" ? "" : `, the fewest who reach ${concX}%`}.`
-      : `The busiest <b>${peopleN(CC.count)}</b> (${concX}% of the ${n0(CC.people)} contributors) make <b>${cShare}</b> of all contributions.`;
+      : `The busiest <b>${peopleN(CC.count)}</b> (${pShare} of the ${n0(CC.people)} contributors) make <b>${cShare}</b> of all contributions.`;
     document.getElementById("concbar").innerHTML = !CC.count ? "" : `<div class="stack" style="margin:8px 0 6px">${[["nv", "NVIDIA"], ["ext", "External"], ["una", "Unaffiliated"]].map(([k, n]) => CC.groups[k] ? `<i class="${k}" title="${n}: ${n0(CC.groups[k])} (${DevStats.pctLabel(CC.groups[k], CC.count)})" style="flex:${CC.groups[k]}"></i>` : "").join("")}</div>
       <div class="legend"><span><i class="nv"></i>NVIDIA ${n0(CC.groups.nv)}</span><span><i class="ext"></i>External ${n0(CC.groups.ext)}</span><span><i class="una"></i>Unaffiliated ${n0(CC.groups.una)}</span></div>`;
     const topCos = CC.companies.slice(0, 5), moreCos = CC.companies.length - topCos.length;
