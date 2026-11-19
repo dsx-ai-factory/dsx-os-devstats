@@ -13,6 +13,8 @@ repos:
 
   # Model Serving
   - ai-dynamo/grove
+  - ai-dynamo/snapshot
+  - ai-dynamo/modelexpress
   - dsx-ai-factory/model-streamer
   # Workload & GPU Orchestration
   - dsx-ai-factory/run-ai
