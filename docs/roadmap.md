@@ -24,31 +24,31 @@ Contributions are defined in [metrics](metrics.md).
 
 ## Phase 1: Live and trustworthy
 
-- ✅ Pages published, nightly schedule, failure alerts (email and Slack), rate-limit handling, `pulse.json` and `pulse.svg`, merged PRs as the headline, external share three ways, contributor tiers
-- ✅ Enable the DSX OS repos in `config/repos.yml` (56 of them) and time full runs
-- ✅ Affiliation sources beyond email: all ten `cncf/gitdm` `developers_affiliations` files (pinned to a commit), dated
+- ✅ **Live publishing**: Pages published, nightly schedule, failure alerts (email and Slack), rate-limit handling, `pulse.json` and `pulse.svg`, merged PRs as the headline, external share three ways, contributor tiers
+- ✅ **Repo coverage**: enable the DSX OS repos in `config/repos.yml` (56 of them) and time full runs
+- ✅ **Affiliation sources**: beyond email, all ten `cncf/gitdm` `developers_affiliations` files (pinned to a commit), dated
   affiliations (`from` / `until`) for people who changed employer, org membership, profile email and `login_overrides`
-- Keep profile lookups running when the repos were collected less than 24 hours ago (today a manual run inside that window
+- **Profile lookups**: keep them running when the repos were collected less than 24 hours ago (today a manual run inside that window
   skips them, which stalled the lookups after the repos were added)
-- Map the remaining unidentified contributors; normalise profile company names (`company_aliases`)
-- Acquisitions as a dated rule (for example Run:ai to NVIDIA from the acquisition date), instead of one login override at a time
-- First-PR bot that asks new contributors for their affiliation (the agreed step 2); the self-declared file side exists as
+- **Unidentified contributors**: map the remaining ones; normalise profile company names (`company_aliases`)
+- **Acquisitions rule**: acquisitions as a dated rule (for example Run:ai to NVIDIA from the acquisition date), instead of one login override at a time
+- **First-PR bot**: asks new contributors for their affiliation (the agreed step 2); the self-declared file side exists as
   `config/affiliations.yml`
-- ✅ incremental collection (see [architecture](architecture.md#incremental-collection-and-the-cache-rules)), so refreshes stay fast and inside rate limits
+- ✅ **Incremental collection** (see [architecture](architecture.md#incremental-collection-and-the-cache-rules)), so refreshes stay fast and inside rate limits
 
 ## Phase 2: Trends and growth signals
 
-- ✅ date window with presets and start/end dates, applied to the whole dashboard and kept in the URL
+- ✅ **Date window**: presets and start/end dates, applied to the whole dashboard and kept in the URL
 - **Repository groups**: a Group filter and a roll-up per group on the Repositories section, using the DSX stack layers from
   the [DSX stack taxonomy](https://github.com/dsx-ai-factory/dsx-docs/blob/main/data/dsx-stack-taxonomy.json)
-- A draggable window on the Activity chart to set the dates (the trend by kind of contribution already exists there)
-- ✅ First-time contributor trend: new vs returning contributors per month in the Activity view, with a From filter to show only external contributors
-- ✅ First-time contributors in the selected window, split NVIDIA / external / unaffiliated, compared with the previous window (the New contributors card)
-- Weekly PRs vs external PRs, and the external share over time
+- **Draggable window**: set the dates on the Activity chart to set the dates (the trend by kind of contribution already exists there)
+- ✅ **New vs returning**: first-time contributor trend, new vs returning contributors per month in the Activity view, with a From filter to show only external contributors
+- ✅ **First-timer comparison**: first-time contributors in the selected window, split NVIDIA / external / unaffiliated, compared with the previous window (the New contributors card)
+- **External share trend**: weekly PRs vs external PRs, and the external share over time
 - **Release-aligned view**: contributors (total and external) and first-timers per release, with the change from the previous release, using each repo's GitHub releases
-- Stars and forks: current counts and the 30-day change as headline numbers, plus a history. GitHub only returns current counts, so store a daily snapshot (in a data branch, since CI
+- **Stars and forks**: current counts and the 30-day change as headline numbers, plus a history. GitHub only returns current counts, so store a daily snapshot (in a data branch, since CI
   artifacts expire)
-- Annotate the trend with events (workshops, KubeCon, GTC) from a small `config/events.json`, to show their effect
+- **Event annotations**: annotate the trend with events (workshops, KubeCon, GTC) from a small `config/events.json`, to show their effect
 
 ## Phase 3: Health and the contributor funnel
 
@@ -58,29 +58,29 @@ Contributions are defined in [metrics](metrics.md).
   employee, so it is only a fair proxy for external people (COLLABORATOR or OWNER). Episodic vs regular contributors can
   share the same view
 - **Open work health**
-  - Open PRs and issues by age (under 7 days, 7 to 30, 30 to 90, over 90), split NVIDIA / external, with the oldest open external PRs listed
-  - Time to first response: the first comment from someone other than the author
-  - Time to close, which needs `closed_at` stored for PRs and issues
+  - **Age bands**: open PRs and issues by age (under 7 days, 7 to 30, 30 to 90, over 90), split NVIDIA / external, with the oldest open external PRs listed
+  - **First response**: time to the first comment from someone other than the author
+  - **Time to close**: needs `closed_at` stored for PRs and issues
 - **Contributors by country**: from the profile location (not stored today, so profiles are refetched once). Free text, so
   a share will not resolve and is shown as unknown. Aggregates only; no person's location on the page
 - **Goal tracking** against the current DSX OS targets for external merged PRs, contributing companies and workshop PR
   turnaround. The targets come from the program owners and are set in config, not in code
-- Responsiveness: time to first response and time to merge, external vs internal PRs, and external merge rate
-- ✅ bus factor, elephant factor, active-contributor momentum, new vs returning and monthly retention (see
+- **PR responsiveness**: time to first response and time to merge, external vs internal PRs, and external merge rate
+- ✅ **Health factors**: bus factor, elephant factor, active-contributor momentum, new vs returning and monthly retention (see
   [metrics](metrics.md#community-health))
-- ✅ How concentrated the work is: the top X% of contributions (or contributors) and who they are
-- Retention for first-time *external* contributors only (the monthly retention today covers everyone)
-- ✅ New contributors card: first-time contributors in the window, with their first day and repository (merged status is not shown)
+- ✅ **Concentration view**: how concentrated the work is, the top X% of contributions (or contributors) and who they are
+- **External retention**: retention for first-time *external* contributors only (the monthly retention today covers everyone)
+- ✅ **New contributors card**: first-time contributors in the window, with their first day and repository (merged status is not shown)
 - **Review latency**: time to first review and time to merge, split NVIDIA vs external
 - **Issue health**: issues opened vs closed per month, and the share closed
-- Per-company pages and a company-by-repo heatmap
-- Review approvals as a contribution type; distinct threads engaged as a less volume-biased measure
+- **Company pages**: per-company pages and a company-by-repo heatmap
+- **Review approvals**: a contribution type; distinct threads engaged as a less volume-biased measure
 
 ## Phase 4: Beyond GitHub (optional)
 
-- Slack or community channel activity per area, similar to Dynamo's SIG activity
-- Events and releases calendar, slide decks, and an updates feed
-- Embeddable badges or cards for READMEs and slides
+- **Community channels**: Slack or community channel activity per area, similar to Dynamo's SIG activity
+- **Events calendar**: events and releases calendar, slide decks, and an updates feed
+- **Embeddable cards**: embeddable badges or cards for READMEs and slides
 
 ## Risks
 
