@@ -34,7 +34,7 @@ Contributions are defined in [metrics](metrics.md).
 - **Acquisitions rule**: acquisitions as a dated rule (for example Run:ai to NVIDIA from the acquisition date), instead of one login override at a time
 - **First-PR bot**: asks new contributors for their affiliation (the agreed step 2); the self-declared file side exists as
   `config/affiliations.yml`
-- ✅ **Incremental collection** (see [architecture](architecture.md#incremental-collection-and-the-cache-rules)), so refreshes stay fast and inside rate limits
+- ✅ **Incremental collection**: see [architecture](architecture.md#incremental-collection-and-the-cache-rules); refreshes stay fast and inside rate limits
 
 ## Phase 2: Trends and growth signals
 
@@ -63,7 +63,7 @@ Contributions are defined in [metrics](metrics.md).
   - **Time to close**: needs `closed_at` stored for PRs and issues
 - **Contributors by country**: from the profile location (not stored today, so profiles are refetched once). Free text, so
   a share will not resolve and is shown as unknown. Aggregates only; no person's location on the page
-- **Goal tracking** against the current DSX OS targets for external merged PRs, contributing companies and workshop PR
+- **Goal tracking**: against the current DSX OS targets for external merged PRs, contributing companies and workshop PR
   turnaround. The targets come from the program owners and are set in config, not in code
 - **PR responsiveness**: time to first response and time to merge, external vs internal PRs, and external merge rate
 - ✅ **Health factors**: bus factor, elephant factor, active-contributor momentum, new vs returning and monthly retention (see
@@ -84,10 +84,10 @@ Contributions are defined in [metrics](metrics.md).
 
 ## Risks
 
-- **Attribution accuracy** limits every company number: coverage is 56.7% of contributors across the 56 repos (the unaffiliated
+- **Attribution accuracy**: limits every company number: coverage is 56.7% of contributors across the 56 repos (the unaffiliated
   hold under 4% of contributions, so the NVIDIA and external shares move little). The affiliations file and bot are the
   durable fix
 - **Run time**: profile lookups are capped per run, so after adding repos the unaffiliated count falls over several runs;
   runs recently took 10 to 40 minutes
 - **Metric skew**: raw comment counts reward heavy reviewers (see [metrics](metrics.md))
-- **Public comment text** is not stored today; a future Activity panel needs a decision on that
+- **Public comment text**: not stored today; a future Activity panel needs a decision on that
