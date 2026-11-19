@@ -20,19 +20,31 @@ const DevStats = (() => {
   const factor = values => leaders([...values].map(value => ({ value }))).count;
 
   // Everything for one window. `rows` are the daily activity rows (or the recent-event rows), `win` is {from, to},
-  // `repoName` limits the numbers to one repo (the repositories list always covers every repo).
+  // `repoName` limits the numbers to one repo, or to a group of repos when it is "group:<name>" (the repositories list always covers every repo).
+  const GROUP = "group:";
+  // The repos a scope picks, as a test on the repo index; null for everything. A scope that matches nothing is ignored.
+  const repoMatch = (d, scope) => {
+    if (!scope) return null;
+    if (scope.startsWith(GROUP)) {
+      const g = (d.groups || []).find(x => x.name === scope.slice(GROUP.length)), set = new Set(g ? g.repos.map(n => d.repos.findIndex(r => r.name === n)) : []);
+      return set.size ? ri => set.has(ri) : null;
+    }
+    const i = d.repos.findIndex(r => r.name === scope);
+    return i < 0 ? null : ri => ri === i;
+  };
+  const repoCount = (d, scope) => { const m = repoMatch(d, scope); return m ? d.repos.filter((r, i) => m(i)).length : d.repos.length; };
   // `merged` are the merged-PR entries, [contributor, repo, day, count] or, for a window of hours, [contributor, repo, timestamp].
   const compute = (d, rows, win, repoName, merged = []) => {
     const A = d.activity, counted = new Set(d.counted || []), isCounted = A.kinds.map(k => counted.has(k));
     const internal = new Set(d.companies.filter(c => c.internal).map(c => c.company));
-    const coRepos = {}, per = new Map(), repoSets = A.repos.map(() => new Set()), monthly = {}, sel = repoName ? d.repos.findIndex(r => r.name === repoName) : -1;
+    const coRepos = {}, per = new Map(), repoSets = A.repos.map(() => new Set()), monthly = {}, match = repoMatch(d, repoName);
     const repoPeople = A.repos.map(() => new Map()), repoCos = A.repos.map(() => new Map());  // contributions per person and per company in each repo, for the factors
     for (const [pi, ri, day, ...n] of rows) {
       if (day < win.from || day > win.to) continue;
       repoSets[ri].add(pi);                  // the repositories table always lists every repo
       const contrib = n.reduce((a, v, i) => a + (isCounted[i] ? v : 0), 0), co = d.contributors[pi].company;
       repoPeople[ri].set(pi, (repoPeople[ri].get(pi) || 0) + contrib); repoCos[ri].set(co, (repoCos[ri].get(co) || 0) + contrib);
-      if (sel >= 0 && ri !== sel) continue;  // everything else follows the selected repo
+      if (match && !match(ri)) continue;  // everything else follows the selected repo or group
       let p = per.get(pi); if (!p) per.set(pi, p = { n: [0, 0, 0, 0, 0], repos: new Set(), last: "", rc: new Map(), byRepo: new Map() });
       n.forEach((v, i) => p.n[i] += v); p.repos.add(ri);
       // weight for "top repo": counted contributions first, other activity breaks ties
@@ -55,16 +67,26 @@ const DevStats = (() => {
       c.people++; c.contributions += p.contributions; FIELDS.forEach(f => c[f] += p[f]);
     }
     for (const c of Object.values(companies)) c.repos = [...(coRepos[c.company] || [])].map(([ri, v]) => ({ name: d.repos[ri].name, contributions: v.contributions, people: v.people.size })).sort((a, b) => b.contributions - a.contributions);
-    const repos = d.repos.map((r, i) => {
-      const who = [...repoSets[i]].map(pi => d.contributors[pi]), out = who.filter(c => !internal.has(c.company));
-      return { ...r, bus_factor: factor(repoPeople[i].values()), elephant_factor: factor([...repoCos[i]].filter(([c]) => c !== UNKNOWN).map(([, v]) => v)), contributors: who.length, nvidia: who.length - out.length, other_company: out.filter(c => c.company !== UNKNOWN).length, no_company: out.filter(c => c.company === UNKNOWN).length, external_companies: new Set(out.filter(c => c.company !== UNKNOWN).map(c => c.company)).size };
-    });
+    // contributors, factors and company counts for one repo or for a group of repos (people and companies counted once across the group)
+    const rollup = idx => {
+      const set = new Set(), byPerson = new Map(), byCo = new Map();
+      for (const i of idx) {
+        repoSets[i].forEach(pi => set.add(pi));
+        for (const [pi, v] of repoPeople[i]) byPerson.set(pi, (byPerson.get(pi) || 0) + v);
+        for (const [c, v] of repoCos[i]) byCo.set(c, (byCo.get(c) || 0) + v);
+      }
+      const who = [...set].map(pi => d.contributors[pi]), out = who.filter(c => !internal.has(c.company)), named = out.filter(c => c.company !== UNKNOWN);
+      return { bus_factor: factor(byPerson.values()), elephant_factor: factor([...byCo].filter(([c]) => c !== UNKNOWN).map(([, v]) => v)), contributors: who.length, nvidia: who.length - out.length,
+        other_company: named.length, no_company: out.length - named.length, external_companies: new Set(named.map(c => c.company)).size, contributions: [...byPerson.values()].reduce((a, v) => a + v, 0) };
+    };
+    const repos = d.repos.map((r, i) => ({ ...r, ...rollup([i]) }));
+    const groups = (d.groups || []).map(g => ({ name: g.name, repos: g.repos.length, ...rollup(g.repos.map(n => d.repos.findIndex(r => r.name === n)).filter(i => i >= 0)) }));
     const kind = kindFn(d), mergedBy = { nv: 0, ext: 0, una: 0 };
     for (const [pi, ri, day, n = 1] of merged) {
-      if (day < win.from || day > win.to || (sel >= 0 && ri !== sel)) continue;
+      if (day < win.from || day > win.to || (match && !match(ri))) continue;
       mergedBy[kind(d.contributors[pi].company)] += n;
     }
-    return { people, companies: Object.values(companies), repos, monthly, merged: mergedBy };
+    return { people, companies: Object.values(companies), repos, groups, monthly, merged: mergedBy };
   };
 
   // "12%" for display. A count above zero never shows as "0%" ("<1%"), and one short of the total never as "100%" (">99%").
@@ -93,7 +115,7 @@ const DevStats = (() => {
     }).filter(t => t.min > 0 || t.total > 0);  // the no-contribution row appears only when someone is in it
     const counted = new Set(d.counted || []), typeSum = (kind, f) => counted.has(kind) ? ppl.reduce((a, p) => a + p[f], 0) : 0;
     return {
-      repositories: repoName ? 1 : d.repos.length,
+      repositories: repoCount(d, repoName),
       types: { commits: typeSum("commit", "commits"), prs: typeSum("pr", "prs"), issues: typeSum("issue", "issues"), pr_comments: typeSum("pr_comment", "pr_comments"), issue_comments: typeSum("issue_comment", "issue_comments") },
       merged_prs: split(R.merged), contributions: split(by.contributions), contributors: split(by.contributors),
       external_companies: R.companies.filter(c => !c.internal && c.company !== UNKNOWN).length,
@@ -137,7 +159,7 @@ const DevStats = (() => {
   // The first month of the data has no history, so it is marked `baseline` and its people are not called new.
   const peopleByMonth = (d, rows, win, repoName, groups = null) => {
     const A = d.activity, counted = new Set(d.counted || []), isCounted = A.kinds.map(k => counted.has(k)), kind = kindFn(d);
-    const sel = repoName ? d.repos.findIndex(r => r.name === repoName) : -1, hit = n => n.some((v, i) => isCounted[i] && v > 0);
+    const match = repoMatch(d, repoName), hit = n => n.some((v, i) => isCounted[i] && v > 0);
     const skip = pi => groups && !groups.has(kind(d.contributors[pi].company));  // `groups` limits the view to some of "nv", "ext", "una"
     const first = new Map(), everyMonth = {};  // person -> first month in all the data; month -> people active in it in the selected repository
     let start = d.window && d.window.since ? d.window.since.slice(0, 7) : "";  // the first month of the data, whoever is shown: it has no history
@@ -146,11 +168,11 @@ const DevStats = (() => {
       if (!start || mo < start) start = mo;  // activity that is not counted still shows when the data starts
       if (!hit(n) || skip(pi)) continue;
       if (!first.has(pi) || mo < first.get(pi)) first.set(pi, mo);  // new means new to the data, whichever repository is selected
-      if (sel < 0 || ri === sel) (everyMonth[mo] ??= new Set()).add(pi);
+      if (!match || match(ri)) (everyMonth[mo] ??= new Set()).add(pi);
     }
     const inWin = {};
     for (const [pi, ri, day, ...n] of rows) {
-      if (day < win.from || day > win.to || (sel >= 0 && ri !== sel) || !hit(n) || skip(pi)) continue;
+      if (day < win.from || day > win.to || (match && !match(ri)) || !hit(n) || skip(pi)) continue;
       (inWin[day.slice(0, 7)] ??= new Set()).add(pi);
     }
     const shift = (m, by) => { const t = new Date(m + "-01T00:00:00Z"); t.setUTCMonth(t.getUTCMonth() + by); return t.toISOString().slice(0, 7); };
@@ -178,7 +200,7 @@ const DevStats = (() => {
   // Each entry: the person, their first day and repository, and their counted contributions in the window (and repository).
   const newcomerList = (d, win, repoName) => {
     const A = d.activity, counted = new Set(d.counted || []), isCounted = A.kinds.map(k => counted.has(k)), kind = kindFn(d);
-    const sel = repoName ? d.repos.findIndex(r => r.name === repoName) : -1, from = win.from.slice(0, 10), to = win.to.slice(0, 10);
+    const match = repoMatch(d, repoName), from = win.from.slice(0, 10), to = win.to.slice(0, 10);
     let start = d.window && d.window.since ? d.window.since.slice(0, 7) : "";
     const first = new Map(), inWin = new Map();  // person -> [first day, repository index]; person -> counted contributions in the window
     for (const [pi, ri, day, ...n] of A.rows) {
@@ -188,7 +210,7 @@ const DevStats = (() => {
       if (!c) continue;
       const f = first.get(pi);
       if (!f || day < f[0] || (day === f[0] && ri < f[1])) first.set(pi, [day, ri]);
-      if (day >= from && day <= to && (sel < 0 || ri === sel)) inWin.set(pi, (inWin.get(pi) || 0) + c);
+      if (day >= from && day <= to && (!match || match(ri))) inWin.set(pi, (inWin.get(pi) || 0) + c);
     }
     const list = [], by = { nv: 0, ext: 0, una: 0 };
     for (const [pi, [day, ri]] of first) {
@@ -236,6 +258,6 @@ const DevStats = (() => {
   const topCompanies = (R, n) => R.companies.filter(c => !c.internal && c.company !== UNKNOWN)
     .sort((a, b) => b.contributions - a.contributions).slice(0, n).map(c => ({ company: c.company, contributors: c.people, contributions: c.contributions }));
 
-  return { UNKNOWN, FIELDS, addDays, factor, leaders, health, concentration, peopleByMonth, latestRetention, newcomers, active, momentum, compute, kpis, days, previous, topCompanies, pctLabel };
+  return { UNKNOWN, FIELDS, addDays, factor, leaders, health, concentration, repoMatch, repoCount, peopleByMonth, latestRetention, newcomers, active, momentum, compute, kpis, days, previous, topCompanies, pctLabel };
 })();
 if (typeof module !== "undefined") module.exports = DevStats;

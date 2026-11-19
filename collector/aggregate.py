@@ -189,7 +189,33 @@ def recent_merged(merged, person_idx, repo_idx, as_of, hours=RECENT_HOURS):
     return sorted(([person_idx[key], repo_idx[repo], ts[:16]] for key, repo, ts in merged if ts >= cutoff), key=lambda e: e[2])
 
 
-def aggregate(raw_dir, cfg, counted=DEFAULT_COUNTED, exclude_self_comments=True, tiers=None):
+def load_groups(path):
+    """The `groups:` of config/repos.yml as [(name, [owner/name, ...])], in the order they are shown.
+
+    Stops on a group name used twice, a repo that is in two groups, a repo that is not in `repos`, or (once groups are used at all) a repo left out.
+    """
+    cfg = yaml.safe_load(Path(path).read_text(encoding="utf-8")) or {}
+    groups = cfg.get("groups") or []
+    tracked = {r.lower(): r for r in cfg.get("repos") or []}
+    placed, out, names = {}, [], set()
+    for g in groups:
+        if g["name"].lower() in names:
+            raise SystemExit(f"{path}: there are two groups named '{g['name']}'")
+        names.add(g["name"].lower())
+        for r in g.get("repos") or []:
+            if r.lower() not in tracked:
+                raise SystemExit(f"{path}: group '{g['name']}' lists {r}, which is not in `repos`")
+            if r.lower() in placed:
+                raise SystemExit(f"{path}: {r} is in both '{placed[r.lower()]}' and '{g['name']}'")
+            placed[r.lower()] = g["name"]
+        out.append((g["name"], list(g.get("repos") or [])))
+    left_out = [r for k, r in tracked.items() if k not in placed]
+    if groups and left_out:
+        raise SystemExit(f"{path}: not in any group: {', '.join(left_out)}")
+    return out
+
+
+def aggregate(raw_dir, cfg, counted=DEFAULT_COUNTED, exclude_self_comments=True, tiers=None, groups=None):
     raw = Path(raw_dir)
     if not (raw / "repos.json").exists():
         raise SystemExit(f"no collected data in {raw}: run `python3 devstats.py` (or `--collect-only`) first")
@@ -344,14 +370,20 @@ def aggregate(raw_dir, cfg, counted=DEFAULT_COUNTED, exclude_self_comments=True,
           "people": v["people"], "repos": len(v["repos"])}
          for k, v in companies.items()), key=lambda x: -x["contributions"])
 
+    group_of = {full.lower(): name for name, members in groups or [] for full in members}
     repo_rows = []
     for r in repos:
         who = [c for c in contributors if r["name"] in c["repos"]]
         outside = [c for c in who if c["company"] not in internal]  # includes people with no identified company
         repo_rows.append({"name": r["name"], "stars": r["stargazers_count"], "url": r["html_url"],
+                          "group": group_of.get((r.get("full_name") or "").lower(), "Ungrouped") if groups else None,
                           "contributors": len(who),
                           "external_contributors": len(outside),
                           "external_companies": len({c["company"] for c in outside if c["company"] != UNKNOWN})})
+
+    order = [name for name, _ in groups or []] + (["Ungrouped"] if groups else [])
+    group_rows = [{"name": n, "repos": [r["name"] for r in repo_rows if r["group"] == n]} for n in order]
+    group_rows = [g for g in group_rows if g["repos"]]  # a group none of whose repos has been collected is not shown
 
     known = [c for c in company_rows if c["company"] != UNKNOWN]
     attribution = defaultdict(int)
@@ -377,7 +409,7 @@ def aggregate(raw_dir, cfg, counted=DEFAULT_COUNTED, exclude_self_comments=True,
                        "companies": len(known), "attribution": dict(attribution),
                        "coverage": round(1 - sum(c["company"] == UNKNOWN for c in contributors) / max(len(contributors), 1), 3),
                        "external_companies": len([c for c in known if not c["internal"]])},
-            "companies": company_rows, "contributors": contributors, "repos": repo_rows,
+            "companies": company_rows, "contributors": contributors, "repos": repo_rows, "groups": group_rows,
             "unmapped_domains": dict(sorted(unmapped.items(), key=lambda kv: -kv[1])[:25]),
             "monthly": {k: dict(sorted(v.items())) for k, v in monthly.items()}}
 
@@ -388,9 +420,11 @@ def main(argv=None):
     ap.add_argument("--config", default="config/affiliations.yml")
     ap.add_argument("--metrics", default="config/metrics.yml")
     ap.add_argument("--out", default="site/data.json")
+    ap.add_argument("--repos", default="config/repos.yml", help="where the repo groups are defined")
     a = ap.parse_args(argv)
     counted, no_self = load_metrics(a.metrics)
-    out = aggregate(a.raw, load_cfg(a.config), counted, no_self, load_tiers(a.metrics))
+    groups = load_groups(a.repos) if Path(a.repos).exists() else None
+    out = aggregate(a.raw, load_cfg(a.config), counted, no_self, load_tiers(a.metrics), groups)
     Path(a.out).write_text(json.dumps(out))
     t = out["totals"]
     print(f"affiliation sources: {t['attribution']} (coverage {t['coverage']:.0%})")

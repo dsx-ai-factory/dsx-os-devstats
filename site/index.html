@@ -40,6 +40,10 @@
   .scroll { max-height:360px; overflow:auto; } #pscroll { max-height:380px; } .scroll th { position:sticky; top:0; background:var(--card); z-index:1; }
   th button { font:inherit; color:inherit; cursor:pointer; padding:0; margin:0; border:0; background:none; text-align:inherit; }
   th { color:var(--muted); font-weight:600; cursor:pointer; user-select:none; white-space:nowrap; } td.n,th.n { text-align:right; font-variant-numeric:tabular-nums; }
+  .members { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; } .members a { padding:2px 10px; border:1px solid var(--line); border-radius:999px; background:var(--bg); color:var(--fg); text-decoration:none; font-size:13px; } .members a:hover { background:var(--hover); }
+  tr.member td { background:color-mix(in srgb, var(--ext) 12%, transparent); font-weight:600; } tr.member td:first-child { box-shadow:inset 4px 0 0 var(--ext); }
+  tr.member + tr.dim td { border-top:2px solid var(--ext); }
+  tr.dim td { opacity:.3; } tr.dim:hover td { opacity:.8; }
   tr.co { cursor:pointer; } tr.co:hover { background:var(--hover); } tr.sub-row td { background:var(--hover); padding-left:28px; }
   .caret { display:inline-block; width:14px; color:var(--muted); } .barcell { width:30%; } .bar { height:12px; border-radius:3px; min-width:2px; } .dot { display:inline-block; width:10px; height:10px; border-radius:2px; } .ctl { display:inline-block; min-width:44px; font-size:12px; color:var(--muted); font-weight:600; text-transform:uppercase; }
   .stack { display:flex; height:14px; border-radius:3px; overflow:hidden; } .stack i { display:block; height:100%; }
@@ -83,7 +87,7 @@
       <span class="err" id="winerr"></span>
     </div>
   </div>
-  <div class="card" id="repobar" hidden></div>
+  <div class="card" id="repobar"></div>
   <div class="kpis" id="kpis"></div>
   <p class="sub" id="kpinote"><b>External</b> is a company other than NVIDIA. <b>Unaffiliated</b> means no company was identified, so it is not counted as external. Contributions are <a href="#definition">defined below</a>.</p>
 
@@ -139,7 +143,7 @@
     <div id="heat"></div>
     </div></details></div>
 
-  <div class="card" id="repolist"><details open id="rdetails"><summary><h2>Repositories</h2></summary><p class="lede">Contributors per repo, split by NVIDIA, other companies and no company identified. Click a repository to filter the page to it.</p><div class="legend"><span><i class="nv"></i>NVIDIA</span><span><i class="ext"></i>From other companies</span><span><i class="una"></i>No company identified</span></div><table id="repos"></table></details></div>
+  <div class="card" id="repolist"><details open id="rdetails"><summary><h2>Repositories</h2></summary><p class="lede">Contributors per repo, split by NVIDIA, other companies and no company identified. Click a repository or a group to filter the page to it.</p><div class="legend"><span><i class="nv"></i>NVIDIA</span><span><i class="ext"></i>From other companies</span><span><i class="una"></i>No company identified</span></div><div id="groupsbox"><h3>Groups</h3><table id="groups"></table><h3>Repositories</h3></div><table id="repos"></table></details></div>
 
   <div class="card" id="health"><details open id="hdetails"><summary><h2>Community health</h2></summary>
     <p class="lede">How the work is spread across people and companies, and who is new, for the selected window and repository.</p>
@@ -228,11 +232,13 @@ fetch("data.json").then(r => r.json()).then(d => {
   let win = HAS_RECENT && qs.get("last") === "24h" ? { from: H24_FROM, to: AS_OF, hours: true }
     : { from: valid(qs.get("from")) ? qs.get("from") : firstDay, to: valid(qs.get("to")) ? qs.get("to") : lastDay };
   const rowsNow = () => win.hours ? RECENT_ROWS : A.rows;
-  let repoSel = d.repos.some(r => r.name === qs.get("repo")) ? qs.get("repo") : null;  // one repo, or null for all
-  const selIdx = () => d.repos.findIndex(r => r.name === repoSel);
+  const GROUP = "group:", groupOf = scope => scope && scope.startsWith(GROUP) ? (d.groups || []).find(g => g.name === scope.slice(GROUP.length)) : null;
+  // the page follows one repo ("name"), one group ("group:name") or everything (null); the URL carries ?repo= or ?group=
+  let repoSel = d.repos.some(r => r.name === qs.get("repo")) ? qs.get("repo") : (d.groups || []).some(g => g.name === qs.get("group")) ? GROUP + qs.get("group") : null;
   const setRepo = name => {
     repoSel = repoSel === name ? null : name;
-    const url = new URL(location); repoSel ? url.searchParams.set("repo", repoSel) : url.searchParams.delete("repo");
+    const url = new URL(location); url.searchParams.delete("repo"); url.searchParams.delete("group");
+    if (repoSel) url.searchParams.set(groupOf(repoSel) ? "group" : "repo", groupOf(repoSel) ? repoSel.slice(GROUP.length) : repoSel);
     history.replaceState(null, "", url); render();
   };
   const fromEl = document.getElementById("from"), toEl = document.getElementById("to"), errEl = document.getElementById("winerr");
@@ -262,16 +268,20 @@ fetch("data.json").then(r => r.json()).then(d => {
   const label = c => c === UNKNOWN ? UNA_LABEL : c;
   const cls = o => kind(o.company);
   const sortState = {}, open = new Set();
-  const table = (id, cols, rows, defSort, limit = Infinity) => {
-    const el = document.getElementById(id), st = sortState[id] ??= { key: defSort, desc: true };
-    let r = rows(); if (st.key) r = [...r].sort((a, b) => (st.desc ? -1 : 1) * ((a[st.key] > b[st.key]) - (a[st.key] < b[st.key])));
+  const table = (id, cols, rows, defSort, limit = Infinity, rowCls = null) => {
+    const el = document.getElementById(id), st = sortState[id] ??= { key: defSort, desc: defSort !== "name" };  // names start A to Z, numbers highest first
+    const lc = v => typeof v === "string" ? v.toLowerCase() : v;  // so KAI-Scheduler sorts among the k's
+    const cmp = (x, y) => (lc(x) > lc(y)) - (lc(x) < lc(y));
+    // equal values fall back to A to Z by name, whichever way the column runs
+    let r = rows(); if (st.key) r = [...r].sort((a, b) => (st.desc ? -1 : 1) * cmp(a[st.key], b[st.key]) || cmp(a.name, b.name));
+    if (rowCls) r = [...r.filter(x => rowCls(x) === "member"), ...r.filter(x => rowCls(x) !== "member")];  // members of the selected group first, in the chosen order
     const total = r.length; r = r.slice(0, limit);  // the limit applies after sorting, so the rows shown are the top ones
     el.innerHTML = "<thead><tr>" + cols.map(c => `<th class="${c.n ? "n" : ""}" data-k="${c.k}"${st.key === c.k ? ` aria-sort="${st.desc ? "descending" : "ascending"}"` : ""}><button type="button">${c.h}</button></th>`).join("") + "</tr></thead><tbody>" +
-      (r.map((x, i) => "<tr>" + cols.map(c => `<td class="${c.n ? "n" : ""}">${c.f ? c.f(x, i) : esc(x[c.k])}</td>`).join("") + "</tr>").join("") || `<tr><td colspan="${cols.length}" class="sub">No activity in this window.</td></tr>`) + "</tbody>";
+      (r.map((x, i) => `<tr${rowCls && rowCls(x) ? ` class="${rowCls(x)}"` : ""}>` + cols.map(c => `<td class="${c.n ? "n" : ""}">${c.f ? c.f(x, i) : esc(x[c.k])}</td>`).join("") + "</tr>").join("") || `<tr><td colspan="${cols.length}" class="sub">No activity in this window.</td></tr>`) + "</tbody>";
     // Each header holds a native button, so it keeps its header role and works from the keyboard. A click anywhere in the cell sorts;
     // render() rebuilds the headers, so a keyboard sort (a click with detail 0) puts focus back on its button.
     el.querySelectorAll("th").forEach(th => th.onclick = e => {
-      const k = th.dataset.k; st.desc = st.key === k ? !st.desc : k !== "rank"; st.key = k; render();
+      const k = th.dataset.k; st.desc = st.key === k ? !st.desc : !["rank", "name", "group", "login", "company", "toprepo", "source"].includes(k); st.key = k; render();  // a first click runs A to Z for text columns, highest first for numbers
       if (e.detail === 0) el.querySelector(`th[data-k="${k}"] button`)?.focus();
     });
     return total;
@@ -310,11 +320,11 @@ fetch("data.json").then(r => r.json()).then(d => {
     document.getElementById("tlede").textContent = tView === "total" ? "Contributions added up from the start of the selected dates. Customize which kinds count and which groups are included." : tView === "month" ? "Contributions in each month, split by NVIDIA, external companies and unaffiliated." : "People with at least one contribution in each month, split by who they are or by whether they are new.";
   };
   const growth = () => {
-    const sel = GTYPES.filter(t => gOn.has(t[0])).map(t => t[2]), sIdx = repoSel ? selIdx() : -1, span = win.hours ? 1 : daysBetween(win.from, win.to);
+    const sel = GTYPES.filter(t => gOn.has(t[0])).map(t => t[2]), inScope = DevStats.repoMatch(d, repoSel), span = win.hours ? 1 : daysBetween(win.from, win.to);
     const bucket = day => win.hours ? day.slice(0, 13) + ":00" : span > 90 ? addDays(day, -((new Date(day + "T00:00:00Z").getUTCDay() + 6) % 7)) : day;  // weeks starting Monday
     const by = new Map();
     for (const [pi, ri, day, ...n] of rowsNow()) {
-      if (day < win.from || day > win.to || (sIdx >= 0 && ri !== sIdx)) continue;
+      if (day < win.from || day > win.to || (inScope && !inScope(ri))) continue;
       const v = sel.reduce((a, i) => a + n[i], 0); if (!v) continue;
       const b = by.get(bucket(day)) ?? by.set(bucket(day), { nv: 0, ext: 0, una: 0, commit: 0, pr: 0, issue: 0, pr_comment: 0, issue_comment: 0 }).get(bucket(day));
       const grp = kind(d.contributors[pi].company);
@@ -368,10 +378,14 @@ fetch("data.json").then(r => r.json()).then(d => {
     const pr = document.getElementById("presets"); pr.innerHTML = "";
     PRESETS.forEach(([name, f, t, tip, hrs]) => { const b = document.createElement("button"); b.textContent = name; if (tip) b.title = tip; b.className = hrs ? (win.hours ? "on" : "") : (!win.hours && f === win.from && t === win.to ? "on" : ""); b.onclick = () => hrs ? setHours() : setWindow(f, t); pr.appendChild(b); });
 
-    const bar = document.getElementById("repobar"), rp = repoSel && d.repos[selIdx()];
-    bar.hidden = !rp;
+    const bar = document.getElementById("repobar"), gp = groupOf(repoSel), rp = !gp && repoSel && d.repos.find(r => r.name === repoSel);
+    bar.hidden = false;  // always there, so the page does not jump when a repository or group is picked
+    if (!rp && !gp) bar.innerHTML = `Showing <b>all ${d.repos.length} repositories</b> <span class="sub">· pick a group or a repository in <a href="#repolist">the list below</a> to filter the page</span>`;
     if (rp) bar.innerHTML = `Showing only <b>${esc(rp.name)}</b> <span class="sub">${esc(rp.description || "")}</span> · <a href="${esc(rp.url)}">View on GitHub ↗</a> · <a href="#" id="clearrepo">Show all repositories</a>`;
-    if (rp) document.getElementById("clearrepo").onclick = e => { e.preventDefault(); setRepo(repoSel); };
+    if (gp) bar.innerHTML = `Showing only the <b>${esc(gp.name)}</b> group (${gp.repos.length} ${gp.repos.length === 1 ? "repository" : "repositories"}) · <a href="#" id="clearrepo">Show all repositories</a>
+      <div class="members">${[...gp.repos].sort((a, b) => a.toLowerCase().localeCompare(b.toLowerCase())).map(n => `<a href="#" class="pick" data-repo="${esc(n)}" title="Show only this repository">${esc(n)}</a>`).join("")}</div>`;
+    if (rp || gp) document.getElementById("clearrepo").onclick = e => { e.preventDefault(); setRepo(repoSel); };
+    bar.querySelectorAll(".members a.pick").forEach(a => a.onclick = e => { e.preventDefault(); setRepo(a.dataset.repo); });
 
     // KPIs
     const ppl = R.people, K = DevStats.kpis(d, R, repoSel), M = K.merged_prs, C = K.contributors, n0 = v => v.toLocaleString();
@@ -383,7 +397,7 @@ fetch("data.json").then(r => r.json()).then(d => {
     const splitText = g => SPLIT.map(([k, n]) => `${g[k + "_label"]} ${n === "NVIDIA" ? n : n.toLowerCase()}`).join(" · ");  // 62% NVIDIA · 30% external · 8% unaffiliated
     const splitBar = g => `<div class="stack" style="margin:8px 0 6px">${SPLIT.map(([k, n, c]) => g[k] ? `<i class="${c}" title="${n}: ${n0(g[k])} (${g[k + "_label"]})" style="flex:${g[k]}"></i>` : "").join("")}</div>`;
     document.getElementById("kpis").innerHTML = [
-      [K.repositories, repoSel || d.repos.length === 1 ? "repository" : "repositories", repoSel || '<a href="#repolist">see the list below ↓</a>'],
+      [K.repositories, K.repositories === 1 ? "repository" : "repositories", gp ? `${esc(gp.name)} group` : repoSel || '<a href="#repolist">see the list below ↓</a>'],
       [n0(K.contributions.total), "contributions", splitText(K.contributions), K.contributions],
       [n0(M.total), "merged PRs", splitText(M), M],
       [n0(C.total), "contributors", splitText(C), C],
@@ -436,14 +450,30 @@ fetch("data.json").then(r => r.json()).then(d => {
 
     // repositories
     const maxRepo = Math.max(1, ...R.repos.map(r => r.contributors));
+    const stackCell = (r, max) => `<div style="display:flex;align-items:center;gap:8px"><div class="stack" style="width:${100 * r.contributors / max}%;min-width:4px">${[["NVIDIA", r.nvidia, "nv"], ["From other companies", r.other_company, "ext"], ["No company identified", r.no_company, "una"]].map(([n, v, c]) => v ? `<i title="${n}: ${v}" style="flex:${v};background:var(--${c})"></i>` : "").join("")}</div><b>${r.contributors}</b></div>`;  // contributors as a bar split NVIDIA / other companies / none, sized against `max`
+    document.getElementById("groupsbox").hidden = !R.groups.length;
+    if (R.groups.length) {
+      const maxGroup = Math.max(1, ...R.groups.map(g => g.contributors));
+      table("groups", [
+        { k: "name", h: "Group", f: g => `<a href="#" class="pick" data-group="${esc(g.name)}" title="Show only this group"${GROUP + g.name === repoSel ? ' style="font-weight:700"' : ""}>${esc(g.name)}</a>` },
+        { k: "repos", h: "Repos", n: 1 },
+        { k: "contributors", h: "Contributors", f: g => stackCell(g, maxGroup) },
+        { k: "external_companies", h: "<span title='Distinct companies other than NVIDIA'>Companies</span>", n: 1 },
+        { k: "bus_factor", h: "<span title='People who account for half of this group&#39;s contributions'>Bus factor</span>", n: 1 },
+        { k: "elephant_factor", h: "<span title='Companies who account for half of this group&#39;s contributions'>Elephant factor</span>", n: 1 },
+      ], () => R.groups, null);  // in the order of the config until a column is clicked
+      document.querySelectorAll("#groups a.pick").forEach(a => a.onclick = e => { e.preventDefault(); setRepo(GROUP + a.dataset.group); });
+    }
     table("repos", [
-      { k: "name", h: "Repository", f: r => `<a href="#" class="pick" data-repo="${esc(r.name)}" title="Show only this repository"${r.name === repoSel ? ' style="font-weight:700"' : ""}>${esc(r.name)}</a> <a href="${esc(r.url)}" class="sub" title="Open on GitHub">↗</a>` }, { k: "contributors", h: "Contributors", f: r => `<div style="display:flex;align-items:center;gap:8px"><div class="stack" style="width:${100 * r.contributors / maxRepo}%;min-width:4px">${[["NVIDIA", r.nvidia, "nv"], ["From other companies", r.other_company, "ext"], ["No company identified", r.no_company, "una"]].map(([n, v, c]) => v ? `<i title="${n}: ${v}" style="flex:${v};background:var(--${c})"></i>` : "").join("")}</div><b>${r.contributors}</b></div>` },
+      { k: "name", h: "Repository", f: r => `<a href="#" class="pick" data-repo="${esc(r.name)}" title="Show only this repository"${r.name === repoSel ? ' style="font-weight:700"' : ""}>${esc(r.name)}</a> <a href="${esc(r.url)}" class="sub" title="Open on GitHub">↗</a>` },
+      ...(d.groups && d.groups.length ? [{ k: "group", h: "Group", f: r => r.group ? `<a href="#" class="pick gpick" data-group="${esc(r.group)}" title="Show only this group">${esc(r.group)}</a>` : "" }] : []),
+      { k: "contributors", h: "Contributors", f: r => stackCell(r, maxRepo) },
       { k: "external_companies", h: "<span title='Distinct companies other than NVIDIA'>Companies</span>", n: 1 },
       { k: "bus_factor", h: "<span title='People who account for half of this repository&#39;s contributions'>Bus factor</span>", n: 1 },
       { k: "elephant_factor", h: "<span title='Companies who account for half of this repository&#39;s contributions'>Elephant factor</span>", n: 1 },
-    ], () => R.repos, "contributors");
+    ], () => R.repos, "name", Infinity, r => !gp ? "" : gp.repos.includes(r.name) ? "member" : "dim");  // with a group selected, its repositories come first and stand out, the rest are dimmed
 
-    document.querySelectorAll("#repos a.pick").forEach(a => a.onclick = e => { e.preventDefault(); setRepo(a.dataset.repo); });
+    document.querySelectorAll("#repos a.pick").forEach(a => a.onclick = e => { e.preventDefault(); setRepo(a.dataset.group ? GROUP + a.dataset.group : a.dataset.repo); });
 
     // external companies with drilldown
     const incNv = conv.checked;

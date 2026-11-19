@@ -206,3 +206,55 @@ test("concentration of an empty window is empty", () => {
   assert.strictEqual(c.count, 0);
   assert.strictEqual(DevStats.concentration(concPeople([]), concData, "contributors", 50).count, 0);
 });
+
+test("a group scope covers its repos, a repo scope one repo, and an unknown scope everything", () => {
+  const d = { ...data, repos: [{ name: "a" }, { name: "b" }, { name: "c" }], groups: [{ name: "Ab", repos: ["a", "b"] }, { name: "Gone", repos: [] }] };
+  const m = DevStats.repoMatch(d, "group:Ab");
+  assert.deepStrictEqual([0, 1, 2].map(m), [true, true, false]);
+  assert.deepStrictEqual([0, 1, 2].map(DevStats.repoMatch(d, "b")), [false, true, false]);
+  assert.strictEqual(DevStats.repoMatch(d, null), null);
+  assert.strictEqual(DevStats.repoMatch(d, "group:Nope"), null);   // a group that is not there is ignored, as an unknown repo is
+  assert.strictEqual(DevStats.repoMatch(d, "group:Gone"), null);
+  assert.strictEqual(DevStats.repoMatch(d, "zzz"), null);
+  assert.deepStrictEqual([null, "a", "group:Ab"].map(s => DevStats.repoCount(d, s)), [3, 1, 2]);
+});
+
+test("the numbers for a group are those of its repos together", () => {
+  const win = { from: "2026-01-01", to: "2026-01-31" };
+  const d = { ...data, activity: { ...data.activity, rows }, groups: [{ name: "Both", repos: ["a", "b"] }, { name: "OnlyB", repos: ["b"] }] };
+  const both = DevStats.compute(d, rows, win, "group:Both"), all = DevStats.compute(d, rows, win, null);
+  assert.deepStrictEqual(both.people.map(p => p.contributions), all.people.map(p => p.contributions));
+  const onlyB = DevStats.compute(d, rows, win, "group:OnlyB"), b = DevStats.compute(d, rows, win, "b");
+  assert.deepStrictEqual(onlyB.people.map(p => [p.company, p.contributions]), b.people.map(p => [p.company, p.contributions]));
+  assert.strictEqual(DevStats.kpis(d, onlyB, "group:OnlyB").repositories, 1);
+  assert.strictEqual(DevStats.kpis(d, both, "group:Both").repositories, 2);
+  assert.deepStrictEqual(DevStats.newcomers(d, win, "group:OnlyB").count, DevStats.newcomers(d, win, "b").count);
+});
+
+test("newcomers in a group are those who contributed to its repos", () => {
+  // alice starts in January (the baseline month); bob's first work, in February, is in b; carol's is in a
+  const nr = [[0, 0, "2026-01-10", 1], [1, 1, "2026-02-05", 3], [2, 0, "2026-02-06", 2]];
+  const d = { ...data, activity: { ...data.activity, rows: nr }, groups: [{ name: "OnlyB", repos: ["b"] }, { name: "OnlyA", repos: ["a"] }] };
+  const win = { from: "2026-02-01", to: "2026-02-28" };
+  assert.strictEqual(DevStats.newcomers(d, win, null).count, 2);
+  const g = DevStats.newcomers(d, win, "group:OnlyB");
+  assert.strictEqual(g.count, 1);
+  assert.deepStrictEqual(g.list.map(n => n.repo), ["b"]);
+  assert.strictEqual(DevStats.newcomers(d, win, "group:OnlyA").count, 1);
+});
+
+test("a group is rolled up with its people and companies counted once", () => {
+  const win = { from: "2026-01-01", to: "2026-01-31" };
+  const d = { ...data, groups: [{ name: "Both", repos: ["a", "b"] }, { name: "OnlyB", repos: ["b"] }] };
+  const R = DevStats.compute(d, rows, win, null), g = Object.fromEntries(R.groups.map(x => [x.name, x]));
+  assert.strictEqual(g.Both.contributors, 3);          // bob works in both repos and is one person
+  assert.strictEqual(g.Both.repos, 2);
+  assert.strictEqual(g.Both.contributions, 20);
+  assert.strictEqual(g.Both.bus_factor, 2);            // the same as for the whole portfolio
+  assert.strictEqual(g.OnlyB.contributors, 2);
+  assert.strictEqual(g.OnlyB.nvidia, 0);
+  assert.strictEqual(g.OnlyB.external_companies, 1);   // Acme; carol has no company
+  assert.strictEqual(g.OnlyB.no_company, 1);
+  assert.deepStrictEqual(R.repos.map(r => r.contributors), [2, 2]);  // single repos are unchanged
+  assert.deepStrictEqual(DevStats.compute({ ...data }, rows, win, null).groups, []);  // no groups configured
+});

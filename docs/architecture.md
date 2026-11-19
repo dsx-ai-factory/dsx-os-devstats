@@ -61,6 +61,12 @@ this repo.
 from a GitHub org, so a new repo is not counted until it is added. The file lists the DSX OS repos whichever org they live
 in, for example `NVIDIA/aicr`. The dashboard header links to it.
 
+The same file has a `groups:` list that puts each repo in one group, the DSX stack layers, in the order they are shown.
+The aggregate step stops on a repo that is in two groups, a group that names a repo not in `repos`, or a tracked repo left
+out of every group, so a new repo has to be added in both places. The groups go into `data.json`; the Repositories section
+rolls each group up (people and companies counted once across its repos), and picking a group, like picking a repo, limits
+the whole page to it and is kept in the URL as `?group=`.
+
 ## What the dashboard shows
 
 The page has six sections, linked from the bar at the top:
