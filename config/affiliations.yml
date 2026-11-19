@@ -86,6 +86,8 @@ non_companies:
   - retired
   - ^formerly\b
   - ^previously\b
+  - ^kubernetes$
+  - ^\(?robots\)?$
   - ^ex[- ]
   - ^(none|n/?a|-)$
 login_overrides:
