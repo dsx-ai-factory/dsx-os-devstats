@@ -34,7 +34,6 @@ Contributions are defined in [metrics](metrics.md).
 - Acquisitions as a dated rule (for example Run:ai to NVIDIA from the acquisition date), instead of one login override at a time
 - First-PR bot that asks new contributors for their affiliation (the agreed step 2); the self-declared file side exists as
   `config/affiliations.yml`
-- Contributor opt-out: a list in config of people who ask not to be shown by name
 - ✅ incremental collection (see [architecture](architecture.md#incremental-collection-and-the-cache-rules)), so refreshes stay fast and inside rate limits
 
 ## Phase 2: Trends and growth signals
