@@ -281,7 +281,7 @@ fetch("data.json").then(r => r.json()).then(d => {
     // Each header holds a native button, so it keeps its header role and works from the keyboard. A click anywhere in the cell sorts;
     // render() rebuilds the headers, so a keyboard sort (a click with detail 0) puts focus back on its button.
     el.querySelectorAll("th").forEach(th => th.onclick = e => {
-      const k = th.dataset.k; st.desc = st.key === k ? !st.desc : !["rank", "name", "group"].includes(k); st.key = k; render();  // a first click runs A to Z for names and groups, highest first for numbers
+      const k = th.dataset.k; st.desc = st.key === k ? !st.desc : !["rank", "name", "group", "login", "company", "toprepo", "source"].includes(k); st.key = k; render();  // a first click runs A to Z for text columns, highest first for numbers
       if (e.detail === 0) el.querySelector(`th[data-k="${k}"] button`)?.focus();
     });
     return total;
