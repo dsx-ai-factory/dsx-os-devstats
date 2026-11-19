@@ -85,7 +85,7 @@
       <span class="err" id="winerr"></span>
     </div>
   </div>
-  <div class="card" id="repobar" hidden></div>
+  <div class="card" id="repobar"></div>
   <div class="kpis" id="kpis"></div>
   <p class="sub" id="kpinote"><b>External</b> is a company other than NVIDIA. <b>Unaffiliated</b> means no company was identified, so it is not counted as external. Contributions are <a href="#definition">defined below</a>.</p>
 
@@ -373,7 +373,8 @@ fetch("data.json").then(r => r.json()).then(d => {
     PRESETS.forEach(([name, f, t, tip, hrs]) => { const b = document.createElement("button"); b.textContent = name; if (tip) b.title = tip; b.className = hrs ? (win.hours ? "on" : "") : (!win.hours && f === win.from && t === win.to ? "on" : ""); b.onclick = () => hrs ? setHours() : setWindow(f, t); pr.appendChild(b); });
 
     const bar = document.getElementById("repobar"), gp = groupOf(repoSel), rp = !gp && repoSel && d.repos.find(r => r.name === repoSel);
-    bar.hidden = !rp && !gp;
+    bar.hidden = false;  // always there, so the page does not jump when a repository or group is picked
+    if (!rp && !gp) bar.innerHTML = `Showing <b>all ${d.repos.length} repositories</b> <span class="sub">· pick a group or a repository in <a href="#repolist">the list below</a> to filter the page</span>`;
     if (rp) bar.innerHTML = `Showing only <b>${esc(rp.name)}</b> <span class="sub">${esc(rp.description || "")}</span> · <a href="${esc(rp.url)}">View on GitHub ↗</a> · <a href="#" id="clearrepo">Show all repositories</a>`;
     if (gp) bar.innerHTML = `Showing only the <b>${esc(gp.name)}</b> group (${gp.repos.length} ${gp.repos.length === 1 ? "repository" : "repositories"}) · <a href="#" id="clearrepo">Show all repositories</a>
       <div class="members">${gp.repos.map(n => `<a href="#" class="pick" data-repo="${esc(n)}" title="Show only this repository">${esc(n)}</a>`).join("")}</div>`;
