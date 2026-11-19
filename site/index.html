@@ -269,14 +269,16 @@ fetch("data.json").then(r => r.json()).then(d => {
   const table = (id, cols, rows, defSort, limit = Infinity, rowCls = null) => {
     const el = document.getElementById(id), st = sortState[id] ??= { key: defSort, desc: defSort !== "name" };  // names start A to Z, numbers highest first
     const lc = v => typeof v === "string" ? v.toLowerCase() : v;  // so KAI-Scheduler sorts among the k's
-    let r = rows(); if (st.key) r = [...r].sort((a, b) => (st.desc ? -1 : 1) * ((lc(a[st.key]) > lc(b[st.key])) - (lc(a[st.key]) < lc(b[st.key]))));
+    const cmp = (x, y) => (lc(x) > lc(y)) - (lc(x) < lc(y));
+    // equal values fall back to A to Z by name, whichever way the column runs
+    let r = rows(); if (st.key) r = [...r].sort((a, b) => (st.desc ? -1 : 1) * cmp(a[st.key], b[st.key]) || cmp(a.name, b.name));
     const total = r.length; r = r.slice(0, limit);  // the limit applies after sorting, so the rows shown are the top ones
     el.innerHTML = "<thead><tr>" + cols.map(c => `<th class="${c.n ? "n" : ""}" data-k="${c.k}"${st.key === c.k ? ` aria-sort="${st.desc ? "descending" : "ascending"}"` : ""}><button type="button">${c.h}</button></th>`).join("") + "</tr></thead><tbody>" +
       (r.map((x, i) => `<tr${rowCls && rowCls(x) ? ` class="${rowCls(x)}"` : ""}>` + cols.map(c => `<td class="${c.n ? "n" : ""}">${c.f ? c.f(x, i) : esc(x[c.k])}</td>`).join("") + "</tr>").join("") || `<tr><td colspan="${cols.length}" class="sub">No activity in this window.</td></tr>`) + "</tbody>";
     // Each header holds a native button, so it keeps its header role and works from the keyboard. A click anywhere in the cell sorts;
     // render() rebuilds the headers, so a keyboard sort (a click with detail 0) puts focus back on its button.
     el.querySelectorAll("th").forEach(th => th.onclick = e => {
-      const k = th.dataset.k; st.desc = st.key === k ? !st.desc : k !== "rank"; st.key = k; render();
+      const k = th.dataset.k; st.desc = st.key === k ? !st.desc : !["rank", "name", "group"].includes(k); st.key = k; render();  // a first click runs A to Z for names and groups, highest first for numbers
       if (e.detail === 0) el.querySelector(`th[data-k="${k}"] button`)?.focus();
     });
     return total;
