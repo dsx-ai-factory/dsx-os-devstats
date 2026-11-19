@@ -267,8 +267,9 @@ fetch("data.json").then(r => r.json()).then(d => {
   const cls = o => kind(o.company);
   const sortState = {}, open = new Set();
   const table = (id, cols, rows, defSort, limit = Infinity, rowCls = null) => {
-    const el = document.getElementById(id), st = sortState[id] ??= { key: defSort, desc: true };
-    let r = rows(); if (st.key) r = [...r].sort((a, b) => (st.desc ? -1 : 1) * ((a[st.key] > b[st.key]) - (a[st.key] < b[st.key])));
+    const el = document.getElementById(id), st = sortState[id] ??= { key: defSort, desc: defSort !== "name" };  // names start A to Z, numbers highest first
+    const lc = v => typeof v === "string" ? v.toLowerCase() : v;  // so KAI-Scheduler sorts among the k's
+    let r = rows(); if (st.key) r = [...r].sort((a, b) => (st.desc ? -1 : 1) * ((lc(a[st.key]) > lc(b[st.key])) - (lc(a[st.key]) < lc(b[st.key]))));
     const total = r.length; r = r.slice(0, limit);  // the limit applies after sorting, so the rows shown are the top ones
     el.innerHTML = "<thead><tr>" + cols.map(c => `<th class="${c.n ? "n" : ""}" data-k="${c.k}"${st.key === c.k ? ` aria-sort="${st.desc ? "descending" : "ascending"}"` : ""}><button type="button">${c.h}</button></th>`).join("") + "</tr></thead><tbody>" +
       (r.map((x, i) => `<tr${rowCls && rowCls(x) ? ` class="${rowCls(x)}"` : ""}>` + cols.map(c => `<td class="${c.n ? "n" : ""}">${c.f ? c.f(x, i) : esc(x[c.k])}</td>`).join("") + "</tr>").join("") || `<tr><td colspan="${cols.length}" class="sub">No activity in this window.</td></tr>`) + "</tbody>";
@@ -377,7 +378,7 @@ fetch("data.json").then(r => r.json()).then(d => {
     if (!rp && !gp) bar.innerHTML = `Showing <b>all ${d.repos.length} repositories</b> <span class="sub">· pick a group or a repository in <a href="#repolist">the list below</a> to filter the page</span>`;
     if (rp) bar.innerHTML = `Showing only <b>${esc(rp.name)}</b> <span class="sub">${esc(rp.description || "")}</span> · <a href="${esc(rp.url)}">View on GitHub ↗</a> · <a href="#" id="clearrepo">Show all repositories</a>`;
     if (gp) bar.innerHTML = `Showing only the <b>${esc(gp.name)}</b> group (${gp.repos.length} ${gp.repos.length === 1 ? "repository" : "repositories"}) · <a href="#" id="clearrepo">Show all repositories</a>
-      <div class="members">${gp.repos.map(n => `<a href="#" class="pick" data-repo="${esc(n)}" title="Show only this repository">${esc(n)}</a>`).join("")}</div>`;
+      <div class="members">${[...gp.repos].sort((a, b) => a.toLowerCase().localeCompare(b.toLowerCase())).map(n => `<a href="#" class="pick" data-repo="${esc(n)}" title="Show only this repository">${esc(n)}</a>`).join("")}</div>`;
     if (rp || gp) document.getElementById("clearrepo").onclick = e => { e.preventDefault(); setRepo(repoSel); };
     bar.querySelectorAll(".members a.pick").forEach(a => a.onclick = e => { e.preventDefault(); setRepo(a.dataset.repo); });
 
@@ -465,7 +466,7 @@ fetch("data.json").then(r => r.json()).then(d => {
       { k: "external_companies", h: "<span title='Distinct companies other than NVIDIA'>Companies</span>", n: 1 },
       { k: "bus_factor", h: "<span title='People who account for half of this repository&#39;s contributions'>Bus factor</span>", n: 1 },
       { k: "elephant_factor", h: "<span title='Companies who account for half of this repository&#39;s contributions'>Elephant factor</span>", n: 1 },
-    ], () => R.repos, "contributors", Infinity, r => gp && !gp.repos.includes(r.name) ? "dim" : "");  // with a group selected, the other repositories are dimmed
+    ], () => R.repos, "name", Infinity, r => gp && !gp.repos.includes(r.name) ? "dim" : "");  // with a group selected, the other repositories are dimmed
 
     document.querySelectorAll("#repos a.pick").forEach(a => a.onclick = e => { e.preventDefault(); setRepo(a.dataset.group ? GROUP + a.dataset.group : a.dataset.repo); });
 
