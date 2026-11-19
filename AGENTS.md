@@ -52,6 +52,5 @@ and the tests in the same change.
 Fork, branch, sign off every commit (`git commit -s`), and open a pull
 request. Do not merge it yourself.
 
-<!-- Enable once main is protected (issue #1):
-Do not push to `main`.
--->
+Do not push to `main`. A branch ruleset requires a pull request and the
+`test` check, and rejects direct pushes.
