@@ -598,3 +598,45 @@ class CommitFlagTest(unittest.TestCase):
         self.assertEqual(flag(mk("Merge branch 'main' into feature", 2)), (False, True))   # any other merge commit
         self.assertEqual(flag(mk("Fix typo")), (False, False))                             # direct
         self.assertEqual(flag(mk("Mention issue (#5) in docs")), (False, False))           # "(#5)" not at the end of the title
+
+
+class GroupsTest(unittest.TestCase):
+    def load(self, text):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            p = Path(tmp) / "repos.yml"
+            p.write_text(text, encoding="utf-8")
+            return aggregate.load_groups(p)
+
+    def test_every_tracked_repo_is_in_exactly_one_group(self):
+        # load_groups stops on a repo in two groups, an unknown repo or one left out, so loading is the check
+        groups = aggregate.load_groups(ROOT / "config" / "repos.yml")
+        placed = [r for _, repos in groups for r in repos]
+        self.assertEqual(sorted(placed, key=str.lower), sorted(collect.load_repos(), key=str.lower))
+
+    def test_groups_keep_their_order(self):
+        groups = self.load("repos: [o/a, o/b]\ngroups:\n  - {name: Second, repos: [o/b]}\n  - {name: First, repos: [o/a]}\n")
+        self.assertEqual([n for n, _ in groups], ["Second", "First"])
+
+    def test_bad_groups_stop_the_run(self):
+        with self.assertRaisesRegex(SystemExit, "not in `repos`"):
+            self.load("repos: [o/a]\ngroups:\n  - {name: G, repos: [o/a, o/typo]}\n")
+        with self.assertRaisesRegex(SystemExit, "both 'G' and 'H'"):
+            self.load("repos: [o/a]\ngroups:\n  - {name: G, repos: [o/a]}\n  - {name: H, repos: [o/a]}\n")
+        with self.assertRaisesRegex(SystemExit, "not in any group: o/b"):
+            self.load("repos: [o/a, o/b]\ngroups:\n  - {name: G, repos: [o/a]}\n")
+
+    def test_no_groups_is_fine(self):
+        self.assertEqual(self.load("repos: [o/a]\n"), [])
+
+    def test_names_match_without_regard_to_case(self):
+        self.assertEqual(self.load("repos: [Org/Repo]\ngroups:\n  - {name: G, repos: [org/repo]}\n"), [("G", ["org/repo"])])
+
+    def test_aggregate_lists_groups_and_marks_each_repo(self):
+        cfg = aggregate.load_cfg(ROOT / "config" / "affiliations.yml")
+        out = aggregate.aggregate(ROOT / "tests" / "fixtures" / "raw", cfg, groups=[("Empty", ["o/other"]), ("Demo", ["o/demo"])])
+        self.assertEqual(out["groups"], [{"name": "Ungrouped", "repos": ["demo"]}])  # the fixture repo has no full name, so it matches neither
+        self.assertEqual(out["repos"][0]["group"], "Ungrouped")
+        plain = aggregate.aggregate(ROOT / "tests" / "fixtures" / "raw", cfg)
+        self.assertEqual(plain["groups"], [])
+        self.assertIsNone(plain["repos"][0]["group"])

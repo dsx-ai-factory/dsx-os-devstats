@@ -139,7 +139,7 @@
     <div id="heat"></div>
     </div></details></div>
 
-  <div class="card" id="repolist"><details open id="rdetails"><summary><h2>Repositories</h2></summary><p class="lede">Contributors per repo, split by NVIDIA, other companies and no company identified. Click a repository to filter the page to it.</p><div class="legend"><span><i class="nv"></i>NVIDIA</span><span><i class="ext"></i>From other companies</span><span><i class="una"></i>No company identified</span></div><table id="repos"></table></details></div>
+  <div class="card" id="repolist"><details open id="rdetails"><summary><h2>Repositories</h2></summary><p class="lede">Contributors per repo, split by NVIDIA, other companies and no company identified. Click a repository or a group to filter the page to it.</p><div class="legend"><span><i class="nv"></i>NVIDIA</span><span><i class="ext"></i>From other companies</span><span><i class="una"></i>No company identified</span></div><div id="groupsbox"><h3>Groups</h3><table id="groups"></table><h3>Repositories</h3></div><table id="repos"></table></details></div>
 
   <div class="card" id="health"><details open id="hdetails"><summary><h2>Community health</h2></summary>
     <p class="lede">How the work is spread across people and companies, and who is new, for the selected window and repository.</p>
@@ -228,11 +228,13 @@ fetch("data.json").then(r => r.json()).then(d => {
   let win = HAS_RECENT && qs.get("last") === "24h" ? { from: H24_FROM, to: AS_OF, hours: true }
     : { from: valid(qs.get("from")) ? qs.get("from") : firstDay, to: valid(qs.get("to")) ? qs.get("to") : lastDay };
   const rowsNow = () => win.hours ? RECENT_ROWS : A.rows;
-  let repoSel = d.repos.some(r => r.name === qs.get("repo")) ? qs.get("repo") : null;  // one repo, or null for all
-  const selIdx = () => d.repos.findIndex(r => r.name === repoSel);
+  const GROUP = "group:", groupOf = scope => scope && scope.startsWith(GROUP) ? (d.groups || []).find(g => g.name === scope.slice(GROUP.length)) : null;
+  // the page follows one repo ("name"), one group ("group:name") or everything (null); the URL carries ?repo= or ?group=
+  let repoSel = d.repos.some(r => r.name === qs.get("repo")) ? qs.get("repo") : (d.groups || []).some(g => g.name === qs.get("group")) ? GROUP + qs.get("group") : null;
   const setRepo = name => {
     repoSel = repoSel === name ? null : name;
-    const url = new URL(location); repoSel ? url.searchParams.set("repo", repoSel) : url.searchParams.delete("repo");
+    const url = new URL(location); url.searchParams.delete("repo"); url.searchParams.delete("group");
+    if (repoSel) url.searchParams.set(groupOf(repoSel) ? "group" : "repo", groupOf(repoSel) ? repoSel.slice(GROUP.length) : repoSel);
     history.replaceState(null, "", url); render();
   };
   const fromEl = document.getElementById("from"), toEl = document.getElementById("to"), errEl = document.getElementById("winerr");
@@ -310,11 +312,11 @@ fetch("data.json").then(r => r.json()).then(d => {
     document.getElementById("tlede").textContent = tView === "total" ? "Contributions added up from the start of the selected dates. Customize which kinds count and which groups are included." : tView === "month" ? "Contributions in each month, split by NVIDIA, external companies and unaffiliated." : "People with at least one contribution in each month, split by who they are or by whether they are new.";
   };
   const growth = () => {
-    const sel = GTYPES.filter(t => gOn.has(t[0])).map(t => t[2]), sIdx = repoSel ? selIdx() : -1, span = win.hours ? 1 : daysBetween(win.from, win.to);
+    const sel = GTYPES.filter(t => gOn.has(t[0])).map(t => t[2]), inScope = DevStats.repoMatch(d, repoSel), span = win.hours ? 1 : daysBetween(win.from, win.to);
     const bucket = day => win.hours ? day.slice(0, 13) + ":00" : span > 90 ? addDays(day, -((new Date(day + "T00:00:00Z").getUTCDay() + 6) % 7)) : day;  // weeks starting Monday
     const by = new Map();
     for (const [pi, ri, day, ...n] of rowsNow()) {
-      if (day < win.from || day > win.to || (sIdx >= 0 && ri !== sIdx)) continue;
+      if (day < win.from || day > win.to || (inScope && !inScope(ri))) continue;
       const v = sel.reduce((a, i) => a + n[i], 0); if (!v) continue;
       const b = by.get(bucket(day)) ?? by.set(bucket(day), { nv: 0, ext: 0, una: 0, commit: 0, pr: 0, issue: 0, pr_comment: 0, issue_comment: 0 }).get(bucket(day));
       const grp = kind(d.contributors[pi].company);
@@ -368,10 +370,11 @@ fetch("data.json").then(r => r.json()).then(d => {
     const pr = document.getElementById("presets"); pr.innerHTML = "";
     PRESETS.forEach(([name, f, t, tip, hrs]) => { const b = document.createElement("button"); b.textContent = name; if (tip) b.title = tip; b.className = hrs ? (win.hours ? "on" : "") : (!win.hours && f === win.from && t === win.to ? "on" : ""); b.onclick = () => hrs ? setHours() : setWindow(f, t); pr.appendChild(b); });
 
-    const bar = document.getElementById("repobar"), rp = repoSel && d.repos[selIdx()];
-    bar.hidden = !rp;
+    const bar = document.getElementById("repobar"), gp = groupOf(repoSel), rp = !gp && repoSel && d.repos.find(r => r.name === repoSel);
+    bar.hidden = !rp && !gp;
     if (rp) bar.innerHTML = `Showing only <b>${esc(rp.name)}</b> <span class="sub">${esc(rp.description || "")}</span> · <a href="${esc(rp.url)}">View on GitHub ↗</a> · <a href="#" id="clearrepo">Show all repositories</a>`;
-    if (rp) document.getElementById("clearrepo").onclick = e => { e.preventDefault(); setRepo(repoSel); };
+    if (gp) bar.innerHTML = `Showing only the <b>${esc(gp.name)}</b> group <span class="sub" title="${esc(gp.repos.join(", "))}">(${gp.repos.length} ${gp.repos.length === 1 ? "repository" : "repositories"})</span> · <a href="#" id="clearrepo">Show all repositories</a>`;
+    if (rp || gp) document.getElementById("clearrepo").onclick = e => { e.preventDefault(); setRepo(repoSel); };
 
     // KPIs
     const ppl = R.people, K = DevStats.kpis(d, R, repoSel), M = K.merged_prs, C = K.contributors, n0 = v => v.toLocaleString();
@@ -383,7 +386,7 @@ fetch("data.json").then(r => r.json()).then(d => {
     const splitText = g => SPLIT.map(([k, n]) => `${g[k + "_label"]} ${n === "NVIDIA" ? n : n.toLowerCase()}`).join(" · ");  // 62% NVIDIA · 30% external · 8% unaffiliated
     const splitBar = g => `<div class="stack" style="margin:8px 0 6px">${SPLIT.map(([k, n, c]) => g[k] ? `<i class="${c}" title="${n}: ${n0(g[k])} (${g[k + "_label"]})" style="flex:${g[k]}"></i>` : "").join("")}</div>`;
     document.getElementById("kpis").innerHTML = [
-      [K.repositories, repoSel || d.repos.length === 1 ? "repository" : "repositories", repoSel || '<a href="#repolist">see the list below ↓</a>'],
+      [K.repositories, K.repositories === 1 ? "repository" : "repositories", gp ? `${esc(gp.name)} group` : repoSel || '<a href="#repolist">see the list below ↓</a>'],
       [n0(K.contributions.total), "contributions", splitText(K.contributions), K.contributions],
       [n0(M.total), "merged PRs", splitText(M), M],
       [n0(C.total), "contributors", splitText(C), C],
@@ -436,8 +439,22 @@ fetch("data.json").then(r => r.json()).then(d => {
 
     // repositories
     const maxRepo = Math.max(1, ...R.repos.map(r => r.contributors));
+    const stackCell = (r, max) => `<div style="display:flex;align-items:center;gap:8px"><div class="stack" style="width:${100 * r.contributors / max}%;min-width:4px">${[["NVIDIA", r.nvidia, "nv"], ["From other companies", r.other_company, "ext"], ["No company identified", r.no_company, "una"]].map(([n, v, c]) => v ? `<i title="${n}: ${v}" style="flex:${v};background:var(--${c})"></i>` : "").join("")}</div><b>${r.contributors}</b></div>`;  // contributors as a bar split NVIDIA / other companies / none, sized against `max`
+    document.getElementById("groupsbox").hidden = !R.groups.length;
+    if (R.groups.length) {
+      const maxGroup = Math.max(1, ...R.groups.map(g => g.contributors));
+      table("groups", [
+        { k: "name", h: "Group", f: g => `<a href="#" class="pick" data-group="${esc(g.name)}" title="Show only this group"${GROUP + g.name === repoSel ? ' style="font-weight:700"' : ""}>${esc(g.name)}</a>` },
+        { k: "repos", h: "Repos", n: 1 },
+        { k: "contributors", h: "Contributors", f: g => stackCell(g, maxGroup) },
+        { k: "external_companies", h: "<span title='Distinct companies other than NVIDIA'>Companies</span>", n: 1 },
+        { k: "bus_factor", h: "<span title='People who account for half of this group&#39;s contributions'>Bus factor</span>", n: 1 },
+        { k: "elephant_factor", h: "<span title='Companies who account for half of this group&#39;s contributions'>Elephant factor</span>", n: 1 },
+      ], () => R.groups, null);  // in the order of the config until a column is clicked
+      document.querySelectorAll("#groups a.pick").forEach(a => a.onclick = e => { e.preventDefault(); setRepo(GROUP + a.dataset.group); });
+    }
     table("repos", [
-      { k: "name", h: "Repository", f: r => `<a href="#" class="pick" data-repo="${esc(r.name)}" title="Show only this repository"${r.name === repoSel ? ' style="font-weight:700"' : ""}>${esc(r.name)}</a> <a href="${esc(r.url)}" class="sub" title="Open on GitHub">↗</a>` }, { k: "contributors", h: "Contributors", f: r => `<div style="display:flex;align-items:center;gap:8px"><div class="stack" style="width:${100 * r.contributors / maxRepo}%;min-width:4px">${[["NVIDIA", r.nvidia, "nv"], ["From other companies", r.other_company, "ext"], ["No company identified", r.no_company, "una"]].map(([n, v, c]) => v ? `<i title="${n}: ${v}" style="flex:${v};background:var(--${c})"></i>` : "").join("")}</div><b>${r.contributors}</b></div>` },
+      { k: "name", h: "Repository", f: r => `<a href="#" class="pick" data-repo="${esc(r.name)}" title="Show only this repository"${r.name === repoSel ? ' style="font-weight:700"' : ""}>${esc(r.name)}</a> <a href="${esc(r.url)}" class="sub" title="Open on GitHub">↗</a>` }, { k: "contributors", h: "Contributors", f: r => stackCell(r, maxRepo) },
       { k: "external_companies", h: "<span title='Distinct companies other than NVIDIA'>Companies</span>", n: 1 },
       { k: "bus_factor", h: "<span title='People who account for half of this repository&#39;s contributions'>Bus factor</span>", n: 1 },
       { k: "elephant_factor", h: "<span title='Companies who account for half of this repository&#39;s contributions'>Elephant factor</span>", n: 1 },

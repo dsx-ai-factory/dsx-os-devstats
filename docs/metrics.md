@@ -62,7 +62,7 @@ thresholds, not weights. Clicking a tier in the Contributors card limits the con
 
 ## Community health
 
-All of these follow the selected window and repository, and use the contributions defined above.
+All of these follow the selected window and repository (or group of repositories), and use the contributions defined above.
 
 - **Bus factor**: the smallest number of people who together account for at least half of all contributions. The Who list names them with their shares and repositories.
 - **Elephant factor**: the same count for companies. NVIDIA counts as a company; "unaffiliated" is not one company, so those people are left out and the percentages are of what identified companies contributed. It is 0 when no company has any contributions.
