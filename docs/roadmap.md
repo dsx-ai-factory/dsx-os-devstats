@@ -40,9 +40,7 @@ Contributions are defined in [metrics](metrics.md).
 
 - ✅ date window with presets and start/end dates, applied to the whole dashboard and kept in the URL
 - **Repository groups**: a Group filter and a roll-up per group on the Repositories section, using the DSX stack layers from
-  `dsx-docs/data/dsx-stack-taxonomy.json`. Open decisions: whether to add `ai-dynamo/dynamo`, `snapshot` and `modelexpress`,
-  which group the 18 tracked repos the taxonomy does not list belong to (mostly GPU Operator sub-components), and whether the
-  taxonomy is copied into this repo or fetched at build time
+  the [DSX stack taxonomy](https://github.com/dsx-ai-factory/dsx-docs/blob/main/data/dsx-stack-taxonomy.json)
 - A draggable window on the Activity chart to set the dates (the trend by kind of contribution already exists there)
 - ✅ First-time contributor trend: new vs returning contributors per month in the Activity view, with a From filter to show only external contributors
 - ✅ First-time contributors in the selected window, split NVIDIA / external / unaffiliated, compared with the previous window (the New contributors card)
