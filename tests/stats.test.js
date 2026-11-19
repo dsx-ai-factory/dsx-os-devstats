@@ -166,3 +166,43 @@ test("the summary card escapes percentage labels such as <1%", () => {
   assert.ok(svg.includes("&lt;1%"));
   assert.ok(!svg.includes("<1%"));
 });
+
+// how concentrated the work is: people ranked by contributions, split by kind of company
+const concData = {
+  companies: [{ company: "NVIDIA", internal: true }, { company: "Acme", internal: false }, { company: "Globex", internal: false }],
+};
+const concPeople = (list) => ({ people: list.map(([contributions, company], i) => ({ contributions, company, login: "p" + i, repos: [] })) });
+
+test("concentration by contributions: the fewest people who reach the share", () => {
+  const R = concPeople([[50, "NVIDIA"], [30, "Acme"], [20, DevStats.UNKNOWN]]);
+  const at = pct => DevStats.concentration(R, concData, "contributions", pct);
+  assert.strictEqual(at(50).count, 1);                      // the first one is exactly half
+  assert.strictEqual(at(51).count, 2);
+  assert.strictEqual(at(100).count, 3);
+  assert.strictEqual(at(10).contributions, 50);             // the people who reach it, and what they made together
+  const withCompanies = { ...R, companies: [] };               // health() also reads the companies, which it does not need here
+  assert.strictEqual(at(50).count, DevStats.health(withCompanies).bus.count);  // 50% is the bus factor
+});
+
+test("concentration by contributors: the busiest share of the people who contributed", () => {
+  const R = concPeople([[9, "NVIDIA"], [8, "NVIDIA"], [7, "Acme"], [6, "Acme"], [5, DevStats.UNKNOWN], [4, DevStats.UNKNOWN], [3, "Globex"], [2, "Globex"], [1, "Globex"], [1, "Globex"], [0, "Globex"]]);
+  const at = pct => DevStats.concentration(R, concData, "contributors", pct);
+  assert.strictEqual(at(100).people, 10);                   // the person with no contributions is not counted
+  assert.strictEqual(at(10).count, 1);
+  assert.strictEqual(at(25).count, 3);                      // 2.5 people rounds up: a share of people is never less than asked
+  assert.strictEqual(at(100).count, 10);
+  assert.strictEqual(at(1).count, 1);                       // always at least one person
+});
+
+test("concentration splits the set and names its companies, not the people with no company", () => {
+  const R = concPeople([[40, "NVIDIA"], [30, "NVIDIA"], [20, "Acme"], [6, DevStats.UNKNOWN], [4, "Globex"]]);
+  const c = DevStats.concentration(R, concData, "contributors", 100);
+  assert.deepStrictEqual(c.groups, { nv: 2, ext: 2, una: 1 });
+  assert.deepStrictEqual(c.companies, [{ name: "NVIDIA", count: 2 }, { name: "Acme", count: 1 }, { name: "Globex", count: 1 }]);
+});
+
+test("concentration of an empty window is empty", () => {
+  const c = DevStats.concentration(concPeople([[0, "NVIDIA"]]), concData, "contributions", 50);
+  assert.strictEqual(c.count, 0);
+  assert.strictEqual(DevStats.concentration(concPeople([]), concData, "contributors", 50).count, 0);
+});

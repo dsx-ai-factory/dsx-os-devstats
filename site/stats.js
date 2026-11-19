@@ -110,6 +110,25 @@ const DevStats = (() => {
     elephant: leaders(R.companies.filter(c => c.company !== UNKNOWN).map(c => ({ name: c.company, repos: c.repos.map(r => r.name), value: c.contributions }))),
   });
 
+  // How concentrated the contributions are, for a result of compute(). "contributions" mode: the fewest people whose contributions add up to
+  // at least `pct`% of the total (50 gives the bus factor). "contributors" mode: the busiest `pct`% of the people who made a contribution.
+  // Either way the set is split into NVIDIA / external / unaffiliated and its companies are named; people with no company are not one company.
+  const concentration = (R, d, mode, pct) => {
+    const kind = kindFn(d), people = R.people.filter(p => p.contributions > 0)
+      .sort((a, b) => b.contributions - a.contributions || String(a.login || a.name).localeCompare(String(b.login || b.name)));
+    const total = people.reduce((a, p) => a + p.contributions, 0), n = people.length;
+    let count = 0, sum = 0;
+    if (mode === "contributors") count = n ? Math.min(n, Math.max(1, Math.ceil(n * pct / 100))) : 0;
+    else while (count < n && sum * 100 < total * pct) sum += people[count++].contributions;
+    const top = people.slice(0, count), groups = { nv: 0, ext: 0, una: 0 }, byCompany = new Map();
+    for (const p of top) {
+      groups[kind(p.company)]++;
+      if (p.company !== UNKNOWN) byCompany.set(p.company, (byCompany.get(p.company) || 0) + 1);
+    }
+    const companies = [...byCompany].map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+    return { mode, pct, count, people: n, total, contributions: top.reduce((a, p) => a + p.contributions, 0), groups, companies };
+  };
+
   // People with at least one counted contribution in each month of the window, for the "Active contributors" view.
   // `rows` are the daily rows for the window; first appearances are looked up in all the data, so a window that starts late does not
   // make everyone "new". For each month: the people split by NVIDIA / external / unaffiliated, how many are new (their first month with a
@@ -217,6 +236,6 @@ const DevStats = (() => {
   const topCompanies = (R, n) => R.companies.filter(c => !c.internal && c.company !== UNKNOWN)
     .sort((a, b) => b.contributions - a.contributions).slice(0, n).map(c => ({ company: c.company, contributors: c.people, contributions: c.contributions }));
 
-  return { UNKNOWN, FIELDS, addDays, factor, leaders, health, peopleByMonth, latestRetention, newcomers, active, momentum, compute, kpis, days, previous, topCompanies, pctLabel };
+  return { UNKNOWN, FIELDS, addDays, factor, leaders, health, concentration, peopleByMonth, latestRetention, newcomers, active, momentum, compute, kpis, days, previous, topCompanies, pctLabel };
 })();
 if (typeof module !== "undefined") module.exports = DevStats;
