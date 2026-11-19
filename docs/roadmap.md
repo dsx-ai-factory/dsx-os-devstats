@@ -40,7 +40,7 @@ Contributions are defined in [metrics](metrics.md).
 
 - ✅ **Date window**: presets and start/end dates, applied to the whole dashboard and kept in the URL
 - **Repository groups**: a Group filter and a roll-up per group on the Repositories section, using the DSX stack layers
-- **Draggable window**: set the dates on the Activity chart to set the dates (the trend by kind of contribution already exists there)
+- **Draggable window**: set the dates by dragging on the Activity chart (the trend by kind of contribution already exists there)
 - ✅ **New vs returning**: first-time contributor trend, new vs returning contributors per month in the Activity view, with a From filter to show only external contributors
 - ✅ **First-timer comparison**: first-time contributors in the selected window, split NVIDIA / external / unaffiliated, compared with the previous window (the New contributors card)
 - **External share trend**: weekly PRs vs external PRs, and the external share over time
