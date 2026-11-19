@@ -623,6 +623,8 @@ class GroupsTest(unittest.TestCase):
             self.load("repos: [o/a]\ngroups:\n  - {name: G, repos: [o/a, o/typo]}\n")
         with self.assertRaisesRegex(SystemExit, "both 'G' and 'H'"):
             self.load("repos: [o/a]\ngroups:\n  - {name: G, repos: [o/a]}\n  - {name: H, repos: [o/a]}\n")
+        with self.assertRaisesRegex(SystemExit, "two groups named 'g'"):
+            self.load("repos: [o/a, o/b]\ngroups:\n  - {name: G, repos: [o/a]}\n  - {name: g, repos: [o/b]}\n")
         with self.assertRaisesRegex(SystemExit, "not in any group: o/b"):
             self.load("repos: [o/a, o/b]\ngroups:\n  - {name: G, repos: [o/a]}\n")
 
@@ -637,6 +639,16 @@ class GroupsTest(unittest.TestCase):
         out = aggregate.aggregate(ROOT / "tests" / "fixtures" / "raw", cfg, groups=[("Empty", ["o/other"]), ("Demo", ["o/demo"])])
         self.assertEqual(out["groups"], [{"name": "Ungrouped", "repos": ["demo"]}])  # the fixture repo has no full name, so it matches neither
         self.assertEqual(out["repos"][0]["group"], "Ungrouped")
+        import json, shutil, tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            raw = Path(tmp) / "raw"
+            shutil.copytree(ROOT / "tests" / "fixtures" / "raw", raw)
+            repos = json.loads((raw / "repos.json").read_text(encoding="utf-8"))
+            repos[0]["full_name"] = "O/Demo"  # the config spells it differently: matching is by lower case
+            (raw / "repos.json").write_text(json.dumps(repos), encoding="utf-8")
+            named = aggregate.aggregate(raw, cfg, groups=[("Empty", ["o/other"]), ("Demo", ["o/demo"])])
+        self.assertEqual(named["groups"], [{"name": "Demo", "repos": ["demo"]}])  # the empty group is dropped
+        self.assertEqual(named["repos"][0]["group"], "Demo")
         plain = aggregate.aggregate(ROOT / "tests" / "fixtures" / "raw", cfg)
         self.assertEqual(plain["groups"], [])
         self.assertIsNone(plain["repos"][0]["group"])

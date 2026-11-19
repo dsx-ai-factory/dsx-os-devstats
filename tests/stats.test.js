@@ -231,6 +231,18 @@ test("the numbers for a group are those of its repos together", () => {
   assert.deepStrictEqual(DevStats.newcomers(d, win, "group:OnlyB").count, DevStats.newcomers(d, win, "b").count);
 });
 
+test("newcomers in a group are those who contributed to its repos", () => {
+  // alice starts in January (the baseline month); bob's first work, in February, is in b; carol's is in a
+  const nr = [[0, 0, "2026-01-10", 1], [1, 1, "2026-02-05", 3], [2, 0, "2026-02-06", 2]];
+  const d = { ...data, activity: { ...data.activity, rows: nr }, groups: [{ name: "OnlyB", repos: ["b"] }, { name: "OnlyA", repos: ["a"] }] };
+  const win = { from: "2026-02-01", to: "2026-02-28" };
+  assert.strictEqual(DevStats.newcomers(d, win, null).count, 2);
+  const g = DevStats.newcomers(d, win, "group:OnlyB");
+  assert.strictEqual(g.count, 1);
+  assert.deepStrictEqual(g.list.map(n => n.repo), ["b"]);
+  assert.strictEqual(DevStats.newcomers(d, win, "group:OnlyA").count, 1);
+});
+
 test("a group is rolled up with its people and companies counted once", () => {
   const win = { from: "2026-01-01", to: "2026-01-31" };
   const d = { ...data, groups: [{ name: "Both", repos: ["a", "b"] }, { name: "OnlyB", repos: ["b"] }] };

@@ -192,13 +192,16 @@ def recent_merged(merged, person_idx, repo_idx, as_of, hours=RECENT_HOURS):
 def load_groups(path):
     """The `groups:` of config/repos.yml as [(name, [owner/name, ...])], in the order they are shown.
 
-    Stops on a repo that is in two groups, a repo that is not in `repos`, or (once groups are used at all) a repo left out.
+    Stops on a group name used twice, a repo that is in two groups, a repo that is not in `repos`, or (once groups are used at all) a repo left out.
     """
     cfg = yaml.safe_load(Path(path).read_text(encoding="utf-8")) or {}
     groups = cfg.get("groups") or []
     tracked = {r.lower(): r for r in cfg.get("repos") or []}
-    placed, out = {}, []
+    placed, out, names = {}, [], set()
     for g in groups:
+        if g["name"].lower() in names:
+            raise SystemExit(f"{path}: there are two groups named '{g['name']}'")
+        names.add(g["name"].lower())
         for r in g.get("repos") or []:
             if r.lower() not in tracked:
                 raise SystemExit(f"{path}: group '{g['name']}' lists {r}, which is not in `repos`")
