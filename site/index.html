@@ -31,6 +31,7 @@
   .lens { margin:10px 0 16px; } .lens .legend { margin:6px 0 0; } .lens b { font-size:14px; }
   .kpis .card { margin:0; } .kpi table { margin-top:6px; font-size:12px; } .kpi th, .kpi td { padding:3px 6px; } .kpi th { color:var(--muted); font-weight:500; } .kpi td.n, .kpi th.n { text-align:right; } .kpi td span { display:inline; color:inherit; font-size:inherit; } .kpi b { display:block; font-size:26px; line-height:1.2; } .kpi em { font-style:normal; font-size:13px; display:block; } .kpi span { color:var(--muted); font-size:12px; display:block; }
   h2 { font-size:15px; margin:0 0 4px; } .lede { color:var(--muted); font-size:12px; margin:0 0 10px; }
+  .conc h3 { margin:14px 0 6px; font-size:14px; } .conc input[type=range] { width:260px; max-width:60vw; } .conc output { font-weight:600; min-width:3ch; } #concsent { margin:6px 0; }
   .legend { display:flex; gap:14px; font-size:12px; color:var(--muted); margin:4px 0 12px; flex-wrap:wrap; }
   .legend.groups { gap:8px 12px; } .legend .lg { display:flex; gap:6px 14px; flex-wrap:wrap; align-items:center; padding:6px 12px; border:1px solid var(--line); border-radius:8px; background:var(--bg); } .legend .lg .ctl { min-width:0; color:var(--fg); font-weight:700; }
   .legend i { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:5px; }
@@ -143,6 +144,14 @@
   <div class="card" id="health"><details open id="hdetails"><summary><h2>Community health</h2></summary>
     <p class="lede">How the work is spread across people and companies, and who is new, for the selected window and repository.</p>
     <div class="kpis" id="healthkpis"></div>
+    <div class="conc" id="conc">
+      <h3>How concentrated is the work?</h3>
+      <div class="controls"><label><input type="radio" name="concmode" value="contributions" checked> Top share of contributions</label><label><input type="radio" name="concmode" value="contributors"> Top share of contributors</label></div>
+      <div class="controls"><label for="concpct" id="conclabel">Share of contributions</label><input type="range" id="concpct" min="1" max="100" step="1" value="10"><output id="concval" for="concpct">10%</output></div>
+      <p id="concsent" aria-live="polite"></p>
+      <div id="concbar"></div>
+      <p class="sub" id="conccos"></p>
+    </div>
     <details><summary>What bus factor and elephant factor mean</summary>
       <p>The <b>bus factor</b> is the smallest number of people who together account for at least half of all contributions in the window. A low number means the work depends on a few people: if they left, much of it would stall. The <b>elephant factor</b> is the same count for companies, so 1 means a single company does half the work or more. NVIDIA counts as a company. People with no company identified are left out of the elephant factor, because "unaffiliated" is not one company.</p>
       <p>Percentages are shares of the contributions in the window (for the elephant factor, of what identified companies contributed). Both use the <a href="#definition">contributions</a> defined below. They are a rough health signal, not a score: a small project will always have a low bus factor.</p></details></details></div>
@@ -344,6 +353,8 @@ fetch("data.json").then(r => r.json()).then(d => {
   pkBox.innerHTML = '<b class="ctl">Count</b> ' + PK.map(([k, f, n]) => `<label><input type="checkbox" value="${f}" checked> ${n}</label>`).join(" ");
   pkBox.querySelectorAll("input").forEach(i => i.onchange = () => render());
   q.oninput = () => render();
+  const concPct = document.getElementById("concpct"), concModes = document.querySelectorAll('input[name="concmode"]');
+  concPct.oninput = () => render(); concModes.forEach(i => i.onchange = () => render());
   ex.querySelectorAll("input").forEach(i => i.onchange = () => render());
   const coSync = () => { const m = document.querySelector("input[name=coview]:checked").value === "month"; document.getElementById("cotable").hidden = m; document.getElementById("comonth").hidden = !m; };
   document.querySelectorAll("input[name=coview]").forEach(r => r.onchange = coSync); coSync();  // also on load, in case the browser restored a choice
@@ -384,6 +395,20 @@ fetch("data.json").then(r => r.json()).then(d => {
     const HL = DevStats.health(R), whoList = (g, one, many, head, row, repos = true, none = "no contributions in this window") => g.count ? `<span>${g.count === 1 ? one : many} ${g.count === 1 ? "accounts" : "account"} for ${g.pct}% of ${g.what}</span>
       <details><summary>Who</summary><table><thead><tr><th class="n">#</th>${head.map(h => `<th>${h}</th>`).join("")}<th class="n">Share</th>${repos ? "<th>Repositories</th>" : ""}</tr></thead><tbody>${g.top.map((x, i) => `<tr><td class="n">${i + 1}</td>${row(x).map(c => `<td>${c}</td>`).join("")}<td class="n">${x.pct}%</td>${repos ? `<td>${reposOf(x.repos)}</td>` : ""}</tr>`).join("")}</tbody></table></details>` : `<span>${none}</span>`;
     HL.bus.what = "all contributions"; HL.elephant.what = "contributions from companies";
+    // concentration: the people behind the top share of contributions, or the top share of contributors
+    const concMode = [...concModes].find(i => i.checked).value, concX = +concPct.value, CC = DevStats.concentration(R, d, concMode, concX);
+    document.getElementById("concval").textContent = concX + "%";
+    document.getElementById("conclabel").textContent = concMode === "contributions" ? "Share of contributions" : "Share of contributors";
+    const peopleN = n => `${n0(n)} ${n === 1 ? "person" : "people"}`, cShare = DevStats.pctLabel(CC.contributions, CC.total), pShare = DevStats.pctLabel(CC.count, CC.people);
+    document.getElementById("concsent").innerHTML = !CC.count ? "No contributions in this window." : concMode === "contributions"
+      ? `The busiest <b>${peopleN(CC.count)}</b> (${pShare} of the ${n0(CC.people)} contributors) make <b>${cShare}</b> of all contributions${cShare === concX + "%" ? "" : `, the fewest who reach ${concX}%`}.`
+      : `The busiest <b>${peopleN(CC.count)}</b> (${concX}% of the ${n0(CC.people)} contributors) make <b>${cShare}</b> of all contributions.`;
+    document.getElementById("concbar").innerHTML = !CC.count ? "" : `<div class="stack" style="margin:8px 0 6px">${[["nv", "NVIDIA"], ["ext", "External"], ["una", "Unaffiliated"]].map(([k, n]) => CC.groups[k] ? `<i class="${k}" title="${n}: ${n0(CC.groups[k])} (${DevStats.pctLabel(CC.groups[k], CC.count)})" style="flex:${CC.groups[k]}"></i>` : "").join("")}</div>
+      <div class="legend"><span><i class="nv"></i>NVIDIA ${n0(CC.groups.nv)}</span><span><i class="ext"></i>External ${n0(CC.groups.ext)}</span><span><i class="una"></i>Unaffiliated ${n0(CC.groups.una)}</span></div>`;
+    const topCos = CC.companies.slice(0, 5), moreCos = CC.companies.length - topCos.length;
+    document.getElementById("conccos").innerHTML = !CC.count ? "" : CC.companies.length
+      ? "Companies: " + topCos.map(c => `${esc(c.name)} ${n0(c.count)}`).join(" · ") + (moreCos > 0 ? ` · +${n0(moreCos)} more` : "")
+      : "None of them has an identified company.";
     document.getElementById("healthkpis").innerHTML = [
       [HL.bus, "bus factor", whoList(HL.bus, "person", "people", ["Contributor", "Company"], p => [p.login ? `<a href="https://github.com/${esc(p.login)}">${esc(p.name || p.login)}</a>` : esc(p.name), esc(label(p.company))])],
       [HL.elephant, "elephant factor", whoList(HL.elephant, "company", "companies", ["Company"], c => [esc(label(c.name))], false, "no contributions attributed to identified companies in this window")],
@@ -402,7 +427,7 @@ fetch("data.json").then(r => r.json()).then(d => {
     const tierOf = c => K.tiers.find(t => c.contributions >= t.min && (t.max == null || c.contributions <= t.max));
     document.getElementById("tiers").hidden = !K.tiers.length;
     document.getElementById("tiers").innerHTML = `<h3>Contributor tiers</h3>
-      <p class="lede">People by contributions in this window: ${K.tiers.filter(t => t.min > 0).map(t => `<b>${esc(t.name)}</b> (${range(t)})`).join(", ")}. ${K.tiers.some(t => t.min === 0) ? "Rows add up to all contributors. " : ""}Bars are scaled to the biggest tier. Click a tier to filter the table below.</p>
+      <p class="lede">People by contributions in this window: ${K.tiers.filter(t => t.min > 0).map(t => `<b>${esc(t.name)}</b> (${range(t)})`).join(", ")}. ${K.tiers.some(t => t.min === 0) ? "Rows add up to all contributors. " : ""}Bars are scaled to the biggest tier. Click a tier to filter the table below. <a href="#conc">How concentrated is the work?</a></p>
       ${K.tiers.map(t => `<div class="tierrow${t.name === tierSel ? " on" : ""}" role="button" tabindex="0" aria-pressed="${t.name === tierSel}" data-tier="${esc(t.name)}" title="${t.name === tierSel ? "Show everyone again" : "Show only this tier in the table"}">${lens(esc(t.name) + " (" + range(t) + ")", n0(t.total) + " people", t, 100 * t.total / maxTier)}</div>`).join("")}`;
     document.querySelectorAll("#tiers .tierrow").forEach(el => {
       const pick = () => { tierSel = tierSel === el.dataset.tier ? null : el.dataset.tier; render(); document.querySelector(`#tiers .tierrow[data-tier="${CSS.escape(el.dataset.tier)}"]`)?.focus(); };
