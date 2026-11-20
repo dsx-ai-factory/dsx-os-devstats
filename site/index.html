@@ -216,7 +216,7 @@
     </div>
     <div id="ctmap" hidden></div>
     </div>
-    <div id="repolist" hidden><p class="lede">Contributors per repo, split by NVIDIA, external and unaffiliated. Click a repository or a group to filter the page to it. <b>Bus factor</b> is the fewest people who account for half of a repository's contributions, and <b>elephant factor</b> is the same for companies; <b>external companies</b> are companies other than NVIDIA.</p><div class="legend"><span title="NVIDIA and other internal companies"><i class="nv"></i>NVIDIA</span><span title="A company other than NVIDIA was identified"><i class="ext"></i>External</span><span title="No company identified, so not counted as external"><i class="una"></i>Unaffiliated</span></div><div id="groupsbox"><h3>Groups</h3><table id="groups"></table><h3>Repositories</h3></div><table id="repos"></table></div>
+    <div id="repolist" hidden><p class="lede">Contributors per repo, split by NVIDIA, external and unaffiliated. Click a repository or a group to filter the page to it. <b>Bus factor</b> is the fewest people who account for half of a repository's contributions, and <b>elephant factor</b> is the same for companies; <b>external companies</b> are companies other than NVIDIA.</p><div class="legend"><span title="NVIDIA and other internal companies"><i class="nv"></i>NVIDIA</span><span title="A company other than NVIDIA was identified"><i class="ext"></i>External</span><span title="No company identified, so not counted as external"><i class="una"></i>Unaffiliated</span></div><div id="groupsbox"><h3>Groups</h3><table id="groups"></table><h3>Repositories</h3></div><div class="controls"><input type="search" id="rq" placeholder="Search repositories"><span class="sub" id="rqcount" aria-live="polite"></span></div><table id="repos"></table></div>
     </details></div>
 
   <div class="card" id="definition"><details><summary>What counts as a contribution</summary>
@@ -473,6 +473,7 @@ fetch("data.json").then(r => r.json()).then(d => {
   const ctSync = () => { const m = document.querySelector("input[name=ctview]:checked").value === "map"; document.getElementById("cttable").hidden = m; document.getElementById("ctmap").hidden = !m; document.getElementById("ctshade").hidden = !m; };
   document.querySelectorAll("input[name=ctview], input[name=ctshade]").forEach(r => r.onchange = () => { ctSync(); render(); });
   const ctq = document.getElementById("ctq"); ctq.oninput = () => render();
+  const rq = document.getElementById("rq"); rq.oninput = () => render();
   let world = null;  // the outlines for the map (site/world.json), fetched the first time the map is shown
   const coSync = () => { const m = document.querySelector("input[name=coview]:checked").value === "month"; document.getElementById("cotable").hidden = m; document.getElementById("comonth").hidden = !m; };
   document.querySelectorAll("input[name=coview]").forEach(r => r.onchange = coSync); coSync();  // also on load, in case the browser restored a choice
@@ -648,6 +649,8 @@ fetch("data.json").then(r => r.json()).then(d => {
     // repositories
     const maxRepo = Math.max(1, ...R.repos.map(r => r.contributors));
     const stackCell = (r, max) => `<div style="display:flex;align-items:center;gap:8px"><div class="stack" style="width:${100 * r.contributors / max}%;min-width:4px">${[["NVIDIA", r.nvidia, "nv"], ["External", r.other_company, "ext"], ["Unaffiliated", r.no_company, "una"]].map(([n, v, c]) => v ? `<i title="${n}: ${v}" style="flex:${v};background:var(--${c})"></i>` : "").join("")}</div><b>${r.contributors.toLocaleString()}</b></div>`;  // contributors as a bar split NVIDIA / other companies / none, sized against `max`
+    const rqn = R.repos.filter(r => !rq.value.trim() || `${r.name} ${r.group || ""}`.toLowerCase().includes(rq.value.trim().toLowerCase())).length;
+    document.getElementById("rqcount").textContent = rq.value.trim() ? `${rqn.toLocaleString()} of ${R.repos.length.toLocaleString()} repositories` : "";
     document.getElementById("groupsbox").hidden = !R.groups.length;
     if (R.groups.length) {
       const maxGroup = Math.max(1, ...R.groups.map(g => g.contributors));
@@ -668,7 +671,7 @@ fetch("data.json").then(r => r.json()).then(d => {
       { k: "external_companies", h: "<span title='Distinct companies other than NVIDIA'>External companies</span>", n: 1 },
       { k: "bus_factor", h: "<span title='People who account for half of this repository&#39;s contributions'>Bus factor</span>", n: 1 },
       { k: "elephant_factor", h: "<span title='Companies who account for half of this repository&#39;s contributions'>Elephant factor</span>", n: 1 },
-    ], () => R.repos, "name", Infinity, r => !gp ? "" : gp.repos.includes(r.name) ? "member" : "dim");  // with a group selected, its repositories come first and stand out, the rest are dimmed
+    ], () => R.repos.filter(r => !rq.value.trim() || `${r.name} ${r.group || ""}`.toLowerCase().includes(rq.value.trim().toLowerCase())), "name", Infinity, r => !gp ? "" : gp.repos.includes(r.name) ? "member" : "dim", "No repository matches the search.");  // with a group selected, its repositories come first and stand out, the rest are dimmed
 
     // countries, a view of the Contributions card: follows the window and the selected repo or group like the rest of the page
     const CT = R.countries, hasCt = CT.length > 0;
