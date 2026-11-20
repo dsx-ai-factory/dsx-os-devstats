@@ -506,7 +506,7 @@ fetch("data.json").then(r => r.json()).then(d => {
       const dur = m => m == null ? "–" : m < 60 ? `${Math.round(m)} min` : m < 2880 ? `${+(m / 60).toFixed(1)} h` : `${+(m / 1440).toFixed(1)} days`;
       const KINDS = [["nv", "NVIDIA"], ["ext", "External"], ["una", "Unaffiliated"], ["all", "All"]], W = RP.window, P = RP.previous;
       const days = win.hours ? 0 : daysBetween(win.from, win.to);
-      document.getElementById("resplede").textContent = W ? `PRs opened in the ${days} days of the window, by who opened them. A reply is a comment from someone other than the author; bots are left out.` : "Reply and merge times are for a range of dates, not the last 24 hours. Pick a date range to see them.";
+      document.getElementById("resplede").textContent = W ? `PRs opened in the ${days} days of the window, by who opened them. Percentages are of the PRs opened, except the merge rate, which is of the PRs resolved. A reply is a comment from someone other than the author; bots are left out.` : "Reply and merge times are for a range of dates, not the last 24 hours. Pick a date range to see them.";
       // a cell is [number, unit, muted text beside it]: three fixed columns, so the digits line up down a column whatever the unit
       const NONE = ["–", "", ""], cell = (g, f) => g.opened ? f(g) : NONE, was = (k, key) => P && P[k][key] != null ? `was ${dur(P[k][key])}` : "";
       const durParts = m => m < 60 ? [Math.round(m), "min"] : m < 2880 ? [+(m / 60).toFixed(1), "h"] : [+(m / 1440).toFixed(1), "days"];
@@ -518,8 +518,8 @@ fetch("data.json").then(r => r.json()).then(d => {
       const rows = !W ? [] : [
         { group: "Volume" },
         ["PRs opened", "opened", k => cell(W[k], g => [g.opened.toLocaleString(), "", ""])],
-        [`<span title="Merged or closed. The rest are still open.">PRs resolved</span>`, "resolved", k => cell(W[k], g => [g.resolved.toLocaleString(), "", ""])],
-        ["PRs merged", "merged", k => cell(W[k], g => [g.merged.toLocaleString(), "", ""])],
+        [`<span title="Merged or closed. The rest are still open.">PRs resolved</span>`, "resolved", k => cell(W[k], g => share(g.resolved, g))],
+        ["PRs merged", "merged", k => cell(W[k], g => share(g.merged, g))],
         { group: "Responsiveness" },
         [`<span title="Time to first reply (TTFR): the middle PR, half were answered faster, half slower">Typical time to first reply</span>`, "replied", k => cell(W[k], g => [...durParts(g.medianReply), was(k, "medianReply")])],
         [`<span title="${replyTip}">9 in 10 get a first reply within</span>`, "slowreply", k => cell(W[k], g => g.slowReply == null ? NONE : [...durParts(g.slowReply), was(k, "slowReply")])],

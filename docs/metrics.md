@@ -92,7 +92,7 @@ The Response time view of Community health. It follows the selected repository (
 
 *Volume*
 - **PRs opened:** the denominator for everything else.
-- **PRs resolved:** how many of them are merged or closed; the rest are still open. This is the denominator of the merge rate. The three Volume rows are counts, with no percentages; the merge rate is the one share of merged PRs.
+- **PRs resolved:** how many of them are merged or closed; the rest are still open. This is the denominator of the merge rate. Its share, like every percentage in the Volume and Responsiveness rows, is of the PRs opened.
 - **PRs merged:** how many of them have been merged since, with the share. Recent PRs have had less time.
 
 *Responsiveness*
@@ -104,7 +104,7 @@ The Response time view of Community health. It follows the selected repository (
 Because neglect is counted directly, a PR that was merged without a comment is not counted against anyone. Internal PRs are often merged without comments.
 
 *Throughput*
-- **Merge rate:** merged out of resolved, that is merged or closed. PRs still open are left out, so it is not diluted by recent PRs.
+- **Merge rate:** merged out of resolved, that is merged or closed. This is the one percentage that is not of the PRs opened. PRs still open are left out, so it is not diluted by recent PRs.
 - **Typical time to merge** and **9 in 10 are merged within:** from opening to the merge, among merged PRs: the median and the 90th percentile, with the same 20-PR rule and "was" figure.
 
 **Click a number** to list the PRs behind it, under the tables: the PR (linked; the title is known only for PRs still open, the others show as `#123`), repository, author, company, when it was opened, its status, the time to the first reply and to the merge or how long it has been open. A list shows 50 rows and a "Show more" button, can be sorted by Opened, First reply or the last column, and has the same count as the number you clicked. The slowest-tenth lists start with the slowest PR.
