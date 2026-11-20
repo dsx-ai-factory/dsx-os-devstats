@@ -133,6 +133,7 @@
       <span id="ctshade" hidden><b class="ctl">Shade by</b><label><input type="radio" name="ctshade" value="contributors" checked autocomplete="off"> Contributors</label><label><input type="radio" name="ctshade" value="contributions" autocomplete="off"> Contributions</label></span></div>
     <p class="sub" id="ctcount"></p>
     <div id="cttable">
+    <div class="controls"><input type="search" id="ctq" placeholder="Search countries"></div>
     <div class="legend"><span><i class="nv"></i>NVIDIA</span><span><i class="ext"></i>From other companies</span><span><i class="una"></i>No company identified</span></div>
     <table id="countries"></table>
     </div>
@@ -282,7 +283,7 @@ fetch("data.json").then(r => r.json()).then(d => {
   const label = c => c === UNKNOWN ? UNA_LABEL : c;
   const cls = o => kind(o.company);
   const sortState = {}, open = new Set();
-  const table = (id, cols, rows, defSort, limit = Infinity, rowCls = null) => {
+  const table = (id, cols, rows, defSort, limit = Infinity, rowCls = null, emptyMsg = "No activity in this window.") => {
     const el = document.getElementById(id), st = sortState[id] ??= { key: defSort, desc: defSort !== "name" };  // names start A to Z, numbers highest first
     const lc = v => typeof v === "string" ? v.toLowerCase() : v;  // so KAI-Scheduler sorts among the k's
     const cmp = (x, y) => (lc(x) > lc(y)) - (lc(x) < lc(y));
@@ -291,7 +292,7 @@ fetch("data.json").then(r => r.json()).then(d => {
     if (rowCls) r = [...r.filter(x => rowCls(x) === "member"), ...r.filter(x => rowCls(x) !== "member")];  // members of the selected group first, in the chosen order
     const total = r.length; r = r.slice(0, limit);  // the limit applies after sorting, so the rows shown are the top ones
     el.innerHTML = "<thead><tr>" + cols.map(c => `<th class="${c.n ? "n" : ""}" data-k="${c.k}"${st.key === c.k ? ` aria-sort="${st.desc ? "descending" : "ascending"}"` : ""}><button type="button">${c.h}</button></th>`).join("") + "</tr></thead><tbody>" +
-      (r.map((x, i) => `<tr${rowCls && rowCls(x) ? ` class="${rowCls(x)}"` : ""}>` + cols.map(c => `<td class="${c.n ? "n" : ""}">${c.f ? c.f(x, i) : esc(x[c.k])}</td>`).join("") + "</tr>").join("") || `<tr><td colspan="${cols.length}" class="sub">No activity in this window.</td></tr>`) + "</tbody>";
+      (r.map((x, i) => `<tr${rowCls && rowCls(x) ? ` class="${rowCls(x)}"` : ""}>` + cols.map(c => `<td class="${c.n ? "n" : ""}">${c.f ? c.f(x, i) : esc(x[c.k])}</td>`).join("") + "</tr>").join("") || `<tr><td colspan="${cols.length}" class="sub">${emptyMsg}</td></tr>`) + "</tbody>";
     // Each header holds a native button, so it keeps its header role and works from the keyboard. A click anywhere in the cell sorts;
     // render() rebuilds the headers, so a keyboard sort (a click with detail 0) puts focus back on its button.
     el.querySelectorAll("th").forEach(th => th.onclick = e => {
@@ -395,6 +396,7 @@ fetch("data.json").then(r => r.json()).then(d => {
   document.querySelectorAll("input[name=pview]").forEach(r => r.onchange = pvSync);
   const ctSync = () => { const m = document.querySelector("input[name=ctview]:checked").value === "map"; document.getElementById("cttable").hidden = m; document.getElementById("ctmap").hidden = !m; document.getElementById("ctshade").hidden = !m; };
   document.querySelectorAll("input[name=ctview], input[name=ctshade]").forEach(r => r.onchange = () => { ctSync(); render(); });
+  const ctq = document.getElementById("ctq"); ctq.oninput = () => render();
   let world = null;  // the outlines for the map (site/world.json), fetched the first time the map is shown
   const coSync = () => { const m = document.querySelector("input[name=coview]:checked").value === "month"; document.getElementById("cotable").hidden = m; document.getElementById("comonth").hidden = !m; };
   document.querySelectorAll("input[name=coview]").forEach(r => r.onchange = coSync); coSync();  // also on load, in case the browser restored a choice
@@ -517,7 +519,7 @@ fetch("data.json").then(r => r.json()).then(d => {
         { k: "contributors", h: "Contributors", f: r => stackCell(r, maxCt) },
         { k: "share", h: "Share", n: 1, f: r => DevStats.pctLabel(r.contributors, total) },
         { k: "contributions", h: "Contributions", n: 1, f: r => r.contributions.toLocaleString() },
-      ], () => CT.map(r => ({ ...r, share: r.contributors / total })), "contributors");
+      ], () => CT.filter(r => !ctq.value.trim() || r.country.toLowerCase().includes(ctq.value.trim().toLowerCase())).map(r => ({ ...r, share: r.contributors / total })), "contributors", Infinity, null, "No country matches the search.");
       ctSync();
       if (document.querySelector("input[name=ctview]:checked").value === "map") {
         const shade = document.querySelector("input[name=ctshade]:checked").value;
