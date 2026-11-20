@@ -306,17 +306,19 @@ const DevStats = (() => {
     };
     const prev = win && previous(win), firstDay = ((d.window && d.window.since) || P.base).slice(0, 10);  // where collection starts: a quiet first weeks still count as covered
     const titles = new Map(P.open.map(([ri, n, title, url]) => [ri + ":" + n, { title, url }]));
-    const bands = BANDS.map(([lo, hi, label]) => ({ label, nv: 0, ext: 0, una: 0, all: 0 })), oldest = [];
+    const bands = BANDS.map(([lo, hi, label]) => ({ label, nv: 0, ext: 0, una: 0, all: 0 })), oldest = [], ages = { nv: [], ext: [], una: [], all: [] };
     for (const [pi, ri, t, status, , reply, number] of P.rows) {
       if (status !== 0 || (match && !match(ri))) continue;
       const age = Math.max(0, (asOf - t) / DAY), c = d.contributors[pi], k = kind(c.company), b = bands[BANDS.findIndex(([lo, hi]) => age >= lo && age < hi)];  // a PR opened after the data was fetched (age below 0) counts as under 7 days
-      b[k]++; b.all++;
+      b[k]++; b.all++; ages[k].push(age); ages.all.push(age);
       if (k === "ext") oldest.push({ repo: d.repos[ri].name, number, ...(titles.get(ri + ":" + number) || {}), author: c.name || c.login || "", login: c.login, company: c.company, days: age, replied: reply >= 0 });
     }
     oldest.sort((a, b) => b.days - a.days);
+    // how long the open PRs have been open, in days: the middle one and the longest, per kind of author (the mean is left out: a few stuck PRs make it misleading)
+    const age = Object.fromEntries(Object.entries(ages).map(([k, a]) => [k, { count: a.length, median: median(a), oldest: a.length ? a.reduce((m, x) => Math.max(m, x), 0) : null }]));
     return {
       window: win ? over(win) : null, previous: prev && prev.from >= firstDay ? over(prev) : null,
-      open: { bands, total: bands.reduce((a, b) => a + b.all, 0), oldestExternal: oldest },
+      open: { bands, total: bands.reduce((a, b) => a + b.all, 0), age, oldestExternal: oldest },
     };
   };
 

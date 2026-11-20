@@ -275,6 +275,8 @@ test("responsiveness: first reply, merge time and open PRs per kind of author", 
   assert.strictEqual(R.previous, null);                              // December is before the data starts
   assert.deepStrictEqual(R.open.bands.map(b => [b.label, b.ext, b.una, b.all]), [["Under 7 days", 1, 0, 1], ["7 to 30 days", 0, 1, 1], ["30 to 90 days", 0, 0, 0], ["Over 90 days", 0, 0, 0]]);
   assert.strictEqual(R.open.total, 2);
+  // how long the open PRs have been open, in days: bob's is 1 day old, carol's 27; nobody from NVIDIA has one open
+  assert.deepStrictEqual(R.open.age, { nv: { count: 0, median: null, oldest: null }, ext: { count: 1, median: 1, oldest: 1 }, una: { count: 1, median: 27, oldest: 27 }, all: { count: 2, median: 14, oldest: 27 } });
   assert.deepStrictEqual(R.open.oldestExternal.map(p => [p.repo, p.number, p.title, p.days, p.replied]), [["a", 9, "Add a thing", 1, true]]);  // external ones only
   assert.strictEqual(DevStats.responsiveness(d, win, "b").window.ext.opened, 1);                  // one repo
   assert.strictEqual(DevStats.responsiveness(d, win, "group:OnlyB").open.total, 1);                // one group
