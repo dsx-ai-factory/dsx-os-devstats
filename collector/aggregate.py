@@ -31,6 +31,7 @@ def load_metrics(path):
 
 
 DEFAULT_TIERS = [{"name": "Drive-by", "max": 2}, {"name": "Regular", "max": 10}, {"name": "Core"}]
+UNMAPPED_DOMAINS = 200  # how many unmapped email domains data.json lists, most common first; the log shows the top 25
 
 
 def build_tiers(raw, where="tiers"):
@@ -447,7 +448,7 @@ def aggregate(raw_dir, cfg, counted=DEFAULT_COUNTED, exclude_self_comments=True,
                        "coverage": round(1 - sum(c["company"] == UNKNOWN for c in contributors) / max(len(contributors), 1), 3),
                        "external_companies": len([c for c in known if not c["internal"]])},
             "companies": company_rows, "contributors": contributors, "repos": repo_rows, "groups": group_rows,
-            "unmapped_domains": dict(sorted(unmapped.items(), key=lambda kv: -kv[1])[:25]),
+            "unmapped_domains": dict(sorted(unmapped.items(), key=lambda kv: (-kv[1], kv[0]))[:UNMAPPED_DOMAINS]),
             "monthly": {k: dict(sorted(v.items())) for k, v in monthly.items()}}
 
 
@@ -468,7 +469,7 @@ def main(argv=None):
     t = out["totals"]
     print(f"affiliation sources: {t['attribution']} (coverage {t['coverage']:.0%})")
     if out["unmapped_domains"]:
-        print("unmapped email domains (add to config/affiliations.yml?):", out["unmapped_domains"])
+        print(f"unmapped email domains (add to config/affiliations.yml?), top 25 of {len(out['unmapped_domains'])}:", dict(list(out["unmapped_domains"].items())[:25]))
     print(f"{t['contributors']} contributors ({t['external_contributors']} external) from {t['companies']} companies across {t['repos']} repos")
 
 
