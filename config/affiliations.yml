@@ -68,6 +68,9 @@ email_domains:
   hcompany.ai: H Company
   lyceum.technology: Lyceum
   latitude.sh: Latitude.sh
+  osc.edu: Ohio Supercomputer Center
+  usc.edu: University of Southern California
+  umich.edu: University of Michigan
 company_aliases:
   aws: AWS
   datadog: Datadog
@@ -247,6 +250,19 @@ login_overrides:
   rsalagame-nvidia: NVIDIA  # NVIDIA marker in the login
   ymankad-nvidia: NVIDIA  # NVIDIA marker in the login
   asivanadi0: Tesla  # Anpoo Sivanadi, confirmed by Arun
+  ziyodovanvar: Powergen  # confirmed by Arun
+  v0ropaev: ITQ Ltd  # Dmitry Voropaev, confirmed by Arun
+  amitaekbote: Fireworks  # Amita Ekbote, confirmed by Arun
+  AdheipSingh: Baaz  # confirmed by Arun
+  singh1203: Sutherland  # Saurabh, confirmed by Arun
+  Niv-Fadida: Elbit Systems  # Niv Fadida, confirmed by Arun
+  ron-arbo-hpe: HPE  # HPE in the login, accepted by Arun
+  dang-kaiko: Kaiko  # Kaiko in the login, accepted by Arun
+  jnations-reflection: Reflection AI  # Reflection AI in the login, accepted by Arun
+  harshit-anyscale: Anyscale  # Anyscale in the login, accepted by Arun
+  yshiftanlightricks: Lightricks  # Yonatan Shiftan, Lightricks in the login, accepted by Arun
+  mbatuhan-openzeka: OpenZeka  # OpenZeka in the login, accepted by Arun
+  avi-airis: Airis Labs  # Airis in the login, accepted by Arun
 
 bots:
 - dependabot
