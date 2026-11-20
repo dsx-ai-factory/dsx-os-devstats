@@ -206,6 +206,7 @@
     </div>
     <p class="sub" id="cocount"></p>
     <div class="scroll"><table id="companies"></table></div>
+    <p class="sub" id="coaff"></p>
     </div>
     <div id="comonth" hidden>
     <p class="lede">Contributions per company per month; darker is more.</p>
@@ -229,7 +230,7 @@
   <div id="definition" hidden>  <!-- the source of the definition box (the "?" notes and the links to "contributions" show it) -->
     <p id="defn"></p>
     <p>Bots are excluded, and comment text is never stored. A <b>direct commit</b> is one that is not the squash or merge commit of a pull request, so a PR is never counted twice (once as the PR and once as its commit). Merge commits are not counted. Review approvals without a comment are not counted.</p>
-    <p><b>Merged PRs</b> are counted on the day they were merged, for their author; they are part of the PRs opened, not extra contributions. <b>External</b> means a company other than NVIDIA was identified. <b>Unaffiliated</b> people are those we found no company for; they are not counted as external, because some may be NVIDIA employees using private emails. Each person's "Basis" column shows how their company was determined. <b>Tiers</b> group people by contributions in the window.</p></div>
+    <p><b>Merged PRs</b> are counted on the day they were merged, for their author; they are part of the PRs opened, not extra contributions. <b>External</b> means a company other than NVIDIA was identified. <b>Unaffiliated</b> people are those we found no company for; they are not counted as external, because some may be NVIDIA employees using private emails. Each person's "Basis" column shows how their company was determined. <b>Tiers</b> group people by contributions in the window. If a company is missing or wrong, <a href="https://github.com/dsx-ai-factory/dsx-os-devstats/issues/new?template=affiliation.yml" target="_blank" rel="noopener">send an affiliation request</a>.</p></div>
 </main>
 <script src="stats.js"></script>
 <script>
@@ -269,12 +270,16 @@ const daysBetween = (a, b) => Math.round((new Date(b + "T00:00:00Z") - new Date(
 // The "contributions" links in the text show the full definition of a contribution in a box too. A click elsewhere, Escape or the x closes the box.
 // Without JS the "?" is still a link to the definition, which is in the page but hidden.
 // every note has the same shape: one sentence on what the section shows, then the terms it uses; what counts as a contribution is explained once, in Overview
+// The Affiliation request form (.github/ISSUE_TEMPLATE/affiliation.yml). GitHub fills its fields from the address: `company` and `logins`.
+const AFF = "https://github.com/dsx-ai-factory/dsx-os-devstats/issues/new?template=affiliation.yml";
+const affUrl = (fields = {}) => AFF + Object.entries(fields).map(([k, v]) => `&${k}=${encodeURIComponent(v)}`).join("");
+const affLink = (text, fields) => `<a href="${esc(affUrl(fields))}" target="_blank" rel="noopener">${text}</a>`;
 const note = (intro, terms) => `<p>${intro}</p><ul>${terms.map(([t, x]) => `<li>${t ? `<b>${t}</b>: ` : ""}${x}</li>`).join("")}</ul>`;
 const HELP = {
   overview: ["Overview", () => note("The scope card sets the dates and repositories that every section follows; the cards give the headline numbers for them, and the link on a card opens the view behind the number.", [
     ["Contribution", defnText().replace(/^A <b>contribution<\/b> is /, "")],
     ["External", "a company other than NVIDIA was identified."],
-    ["Unaffiliated", "no company was found for the person, so they are not counted as external."]])],
+    ["Unaffiliated", `no company was found for the person, so they are not counted as external. Is a company missing or wrong? ${affLink("Send an affiliation request", {})}.`]])],
   activity: ["Activity", () => note("Contributions over the selected dates.", [
     ["Running total", "contributions added up from the start of the dates."],
     ["Per month", "contributions in each month."],
@@ -781,12 +786,13 @@ fetch("data.json").then(r => r.json()).then(d => {
     const rows = ext.map(c => {
       const kids = (open.has(c.company) ? ppl.filter(p => p.company === c.company).sort((a, b) => b.contributions - a.contributions).map(p => `<tr class="sub-row"><td></td><td>
         ${p.login ? `<a href="https://github.com/${esc(p.login)}">${esc(p.name || p.login)}</a> <span class="sub">@${esc(p.login)}</span>` : esc(p.name)}</td><td></td>${showRepos ? `<td class="sub">${p.repos.map(r => `${esc(r.name)} ${r.contributions}`).join(" · ")}</td>` : ""}
-        <td class="barcell"><span class="sub">${p.contributions} · ${p.commits} commits, ${p.prs} PRs, ${p.issues} issues, ${cm(p)} comments · ${esc(BASIS[p.source] || p.source)}</span></td></tr>`).join("") : "");
+        <td class="barcell"><span class="sub">${p.contributions} · ${p.commits} commits, ${p.prs} PRs, ${p.issues} issues, ${cm(p)} comments · ${esc(BASIS[p.source] || p.source)}</span></td></tr>`).join("") + (c.company === UNKNOWN ? "" : `<tr class="sub-row"><td></td><td colspan="${ncol - 1}" class="sub">${affLink(`Add people to ${esc(label(c.company))}`, { company: c.company })}</td></tr>`) : "");
       return `<tr class="co" data-co="${esc(c.company)}"><td class="n"><span class="sub">${rankView.get(c.company) ?? rankAll.get(c.company)}</span></td><td><span class="caret">${open.has(c.company) ? "▾" : "▸"}</span><span class="tag ${kind(c.company)}">${esc(label(c.company))}</span></td>
         <td class="n">${c.people.toLocaleString()}</td>${!showRepos ? "" : `<td class="sub corepo" title="${esc(c.repos.map(r => r.name).join(", "))}">${c.repos.length} ${c.repos.length === 1 ? "repo" : "repos"}: ${esc(c.repos.slice(0, 3).map(r => r.name).join(", "))}${c.repos.length > 3 ? ` +${c.repos.length - 3}` : ""}</td>`}<td class="barcell"><div style="display:flex;align-items:center;gap:8px"><div class="stack" style="width:${100 * c.contributions / maxExt}%">${[...(counted.has("commit") ? [["Direct commits", c.commits, "commit"]] : []), ["PRs", c.prs, "pr"], ["Issues", c.issues, "issue"], ["Comments", cm(c), "comment"]].map(([n, v, t]) => v ? `<i title="${n}: ${v}" style="flex:${v};background:var(--t-${t})"></i>` : "").join("")}</div><b>${c.contributions.toLocaleString()}</b></div></td></tr>${kids}`;
     }).join("");
     const cc = document.getElementById("cocount");
     cc.innerHTML = `${ext.length.toLocaleString()} ${ext.length === 1 ? "company" : "companies"}` + (cq ? ` (matching, out of ${R.companies.filter(c => showNv || !c.internal).length.toLocaleString()})` : "") + (cq && !incNv ? " (NVIDIA included while searching)" : "");
+    document.getElementById("coaff").innerHTML = `Is your company missing, or listed under another name? ${affLink("Send an affiliation request", {})}.`;
     document.getElementById("companies").classList.toggle("withrepos", showRepos);
     document.getElementById("companies").innerHTML = `<thead><tr><th class="n corank">#</th><th class="coname">Company</th><th class="n cocnt">Contributors</th>${showRepos ? '<th class="corepo">Repositories</th>' : ""}<th class="cocon">Contributions</th></tr></thead><tbody>${rows || '<tr><td colspan="' + ncol + '" class="sub">' + (cq ? "No company or person matches." : "No contributors in this window.") + '</td></tr>'}</tbody>`;
     document.querySelectorAll("#companies tr.co").forEach(tr => tr.onclick = () => { const c = tr.dataset.co; open.has(c) ? open.delete(c) : open.add(c); render(); });
@@ -837,7 +843,7 @@ fetch("data.json").then(r => r.json()).then(d => {
     const shownPeople = table("people", [
       { k: "rank", n: true, h: "<span title='Rank by contributions; it stays with the person when you sort by another column'>#</span>", f: c => `<span class="sub">${c.rank.toLocaleString()}</span>` },
       { k: "login", h: "Contributor", f: c => c.login ? `<a href="https://github.com/${esc(c.login)}">${esc(c.name || c.login)}</a> <span class="sub">@${esc(c.login)}</span>` : esc(c.name) },
-      { k: "company", h: "Company", f: c => `<span class="tag ${cls(c)}">${esc(label(c.company))}</span>` },
+      { k: "company", h: "Company", f: c => `<span class="tag ${cls(c)}">${esc(label(c.company))}</span>` + (c.company === UNKNOWN && c.login ? ` <span class="sub">${affLink("add", { logins: c.login })}</span>` : "") },
       { k: "tiermin", h: "Tier", f: c => esc(c.tier) },
       { k: "shown", h: "<span title='Bar length uses a square-root scale so smaller contributors stay visible'>Contributions</span>", f: c => `<div style="display:flex;align-items:center;gap:8px;min-width:200px"><div class="stack" style="width:${Math.max(3, 80 * Math.sqrt(c.shown / maxPerson))}%;min-width:4px">${[["Direct commits", "commits", "commit"], ["PRs", "prs", "pr"], ["Issues", "issues", "issue"], ["PR comments", "pr_comments", "prc"], ["Issue comments", "issue_comments", "ic"]].filter(([, f]) => pkOn.includes(f)).map(([n, f, t]) => [n, c[f], t]).map(([n, v, t]) => v ? `<i title="${n}: ${v}" style="flex:${v};background:var(--t-${t})"></i>` : "").join("")}</div><b>${c.shown.toLocaleString()}</b></div>` },
       { k: "toprepo", h: "<span title='The repository where this person contributes most in this window'>Top repo</span>", f: c => esc(c.toprepo) + (c.nrepos > 1 ? ` <span class="sub">+${c.nrepos - 1} more</span>` : "") },
@@ -846,6 +852,8 @@ fetch("data.json").then(r => r.json()).then(d => {
     ], () => pf, "shown");
     const pn = document.getElementById("pplnote");
     pn.innerHTML = `${shownPeople.toLocaleString()} ${shownPeople === 1 ? "contributor" : "contributors"}` + (tierSel != null ? ` in ${esc(tierSel)}` : "") + (ppl.length !== shownPeople ? ` (filtered from ${ppl.length.toLocaleString()})` : "");
+    const noCompany = ppl.filter(c => c.company === UNKNOWN).length;
+    if (noCompany) pn.innerHTML += ` · ${noCompany.toLocaleString()} ${noCompany === 1 ? "has" : "have"} no company yet. Is that you or your team? ${affLink("Send an affiliation request", {})}`;
   };
 
   document.getElementById("defn").innerHTML = "A <b>contribution</b> is any one of: " + (d.counted || []).map(k => TYPE_NAMES[k] || k).join("; ") +

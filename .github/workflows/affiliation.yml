@@ -1,0 +1,60 @@
+name: Affiliation request
+
+# Turns an issue made with .github/ISSUE_TEMPLATE/affiliation.yml into a pull request that edits config/affiliations.yml.
+# A maintainer reviews and merges it like any other change. The issue text is untrusted: it reaches the script through
+# a file, never through the shell (see tools/affiliation_request.py).
+on:
+  issues:
+    types: [opened]
+
+permissions:
+  actions: write
+  contents: write
+  pull-requests: write
+  issues: write
+
+concurrency:
+  group: affiliation-${{ github.event.issue.number }}
+
+jobs:
+  request:
+    if: contains(github.event.issue.labels.*.name, 'affiliation')
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      ISSUE: ${{ github.event.issue.number }}
+      ISSUE_BODY: ${{ github.event.issue.body }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Read the request
+        run: |
+          printf '%s' "$ISSUE_BODY" > "$RUNNER_TEMP/body.txt"
+          python tools/affiliation_request.py --issue "$ISSUE" --body-file "$RUNNER_TEMP/body.txt" \
+            --report "$RUNNER_TEMP/report.md" --changed "$RUNNER_TEMP/changed.txt"
+      - name: Open the pull request
+        run: |
+          if [ "$(cat "$RUNNER_TEMP/changed.txt")" = true ]; then
+            branch="affiliation/issue-$ISSUE"
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git switch -c "$branch"
+            git commit -s -am "config: affiliation request from #$ISSUE"
+            git push origin "$branch"
+            {
+              echo "Made from #$ISSUE by the affiliation request workflow. Review the changed lines in \`config/affiliations.yml\`."
+              echo
+              cat "$RUNNER_TEMP/report.md"
+              echo
+              echo "Closes #$ISSUE"
+            } > "$RUNNER_TEMP/pr.md"
+            url=$(gh pr create --title "config: affiliation request from #$ISSUE" --body-file "$RUNNER_TEMP/pr.md")
+            printf '\n\nPull request: %s\n' "$url" >> "$RUNNER_TEMP/report.md"
+            # A pull request made with the workflow token does not start the other workflows, so start the required check by hand.
+            gh workflow run test.yml --ref "$branch"
+          fi
+          gh issue comment "$ISSUE" --body-file "$RUNNER_TEMP/report.md"
