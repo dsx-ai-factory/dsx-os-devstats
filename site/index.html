@@ -514,7 +514,7 @@ fetch("data.json").then(r => r.json()).then(d => {
       const focusCell = sel => sel && document.querySelector(`#hresp .cellpick[data-k="${sel.k}"][data-w="${sel.w}"]`)?.focus();  // back to the number that opened the list
       const dur = m => m == null ? "–" : m < 60 ? `${Math.round(m)} min` : m < 2880 ? `${+(m / 60).toFixed(1)} h` : `${+(m / 1440).toFixed(1)} days`;
       const KINDS = [["nv", "NVIDIA"], ["ext", "External"], ["una", "Unaffiliated"], ["all", "All"]], W = RP.window, P = RP.previous;
-      document.getElementById("resplede").textContent = `PRs opened in ${win.hours ? "the window you last chose (not the last 24 hours)" : "the selected window"}, by who opened them. Percentages are of the PRs opened. A reply is a comment from someone other than the author; bots do not count.`;
+      document.getElementById("resplede").textContent = "PRs opened in the selected window, by who opened them. Percentages are of the PRs opened. A reply is a comment from someone other than the author; bots do not count.";
       // a cell is [number, unit, muted text beside it]: three fixed columns, so the digits line up down a column whatever the unit
       const dash = why => ["–", "", "", why], NONE = dash("No PRs opened in this group"), cell = (g, f) => g.opened ? f(g) : NONE, was = (k, key) => P && P[k][key] != null ? `was ${dur(P[k][key])}` : "";
       const durParts = m => m < 60 ? [Math.round(m), "min"] : m < 2880 ? [+(m / 60).toFixed(1), "h"] : [+(m / 1440).toFixed(1), "days"];
