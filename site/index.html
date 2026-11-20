@@ -419,6 +419,11 @@ fetch("data.json").then(r => r.json()).then(d => {
       ${world.markers.map(m => { const r = by.get(m.name); return `<circle cx="${m.x}" cy="${m.y}" r="4" style="fill:${fill(r && r[shade])};stroke:var(--muted);stroke-width:.7"><title>${esc(tip(m.name, r))}</title></circle>`; }).join("")}</svg>
       <div class="legend"><span>Fewer ${label}</span><span style="width:160px;height:10px;border-radius:5px;border:1px solid var(--line);background:linear-gradient(to right,${fill(1)},${fill(max)})"></span><span>${max.toLocaleString()} ${label} in the busiest country</span>${unknown ? `<span>· Unknown: ${unknown.contributors.toLocaleString()} contributors, not on the map</span>` : ""}</div>`;
   };
+  // a link into the Summary view (such as #conc) has to show it first: fragment navigation does not reveal hidden content
+  const showTarget = el => { if (el && el.closest("#hsummary") && document.getElementById("hsummary").hidden) { document.querySelector("input[name=hview][value=summary]").checked = true; hvSync(); el.scrollIntoView(); } };
+  const hashTarget = () => location.hash.length > 1 ? document.getElementById(decodeURIComponent(location.hash.slice(1))) : null;
+  window.addEventListener("hashchange", () => showTarget(hashTarget()));
+  document.addEventListener("click", e => { const a = e.target.closest && e.target.closest('a[href^="#"]'); if (a && a.getAttribute("href").length > 1) showTarget(document.getElementById(decodeURIComponent(a.getAttribute("href").slice(1)))); });
   const hvSync = () => { const r = document.querySelector("input[name=hview]:checked").value === "responsiveness"; document.getElementById("hsummary").hidden = r; document.getElementById("hresp").hidden = !r; };
   document.querySelectorAll("input[name=hview]").forEach(r => r.onchange = hvSync);
   const pvSync = () => { const c = document.querySelector("input[name=pview]:checked").value === "countries"; document.getElementById("ppeople").hidden = c; document.getElementById("pcountries").hidden = !c; };
@@ -503,6 +508,7 @@ fetch("data.json").then(r => r.json()).then(d => {
       bar.hidden = !RP;  // the Response time view only exists when the data has PR times
       if (!RP) { document.querySelector("input[name=hview][value=summary]").checked = true; hvSync(); return; }
       hvSync();
+      const focusCell = sel => sel && document.querySelector(`#hresp .cellpick[data-k="${sel.k}"][data-w="${sel.w}"]`)?.focus();  // back to the number that opened the list
       const dur = m => m == null ? "–" : m < 60 ? `${Math.round(m)} min` : m < 2880 ? `${+(m / 60).toFixed(1)} h` : `${+(m / 1440).toFixed(1)} days`;
       const KINDS = [["nv", "NVIDIA"], ["ext", "External"], ["una", "Unaffiliated"], ["all", "All"]], W = RP.window, P = RP.previous;
       const days = win.hours ? 0 : daysBetween(win.from, win.to);
@@ -545,11 +551,12 @@ fetch("data.json").then(r => r.json()).then(d => {
         box.innerHTML = `<h3>${esc(kn)} · ${band ? "open for " + esc(band.toLowerCase()) : esc(slowWhat || WHAT[rSel.w])} <span class="sub">(${L.total.toLocaleString()})</span> <button type="button" class="cellpick" id="rclose">Close</button></h3>
           <div class="scroll"><table><thead><tr><th>PR</th><th>Repository</th><th>Author</th><th>Company</th>${th("opened", "Opened")}<th>Status</th>${th("reply", "First reply", 1)}${th("merge", "Merged after / open for", 1)}</tr></thead><tbody>${shown.map(r => `<tr><td>${r.url ? `<a href="${esc(r.url)}">${esc(r.title || `#${r.number}`)}</a>` : esc(r.title || `#${r.number}`)}</td><td>${esc(r.repo)}</td><td>${r.login ? `<a href="https://github.com/${esc(r.login)}">${esc(r.author || r.login)}</a>` : esc(r.author)}</td><td>${esc(label(r.company))}</td><td style="white-space:nowrap">${r.opened}</td><td>${r.status}</td><td class="n">${r.reply >= 0 ? dur(r.reply) : "–"}</td><td class="n">${r.status === "merged" ? dur(r.merge) : r.status === "open" ? dur(r.days * 1440) : "–"}</td></tr>`).join("") || '<tr><td colspan="8" class="sub">No PRs.</td></tr>'}</tbody></table></div>
           ${rowsL.length > shown.length ? `<p><button type="button" class="cellpick" id="rmore">Show ${Math.min(50, rowsL.length - shown.length)} more of ${(rowsL.length - shown.length).toLocaleString()} left</button></p>` : ""}`;
-        document.getElementById("rclose").onclick = () => { rSel = null; render(); };
-        const more = document.getElementById("rmore"); if (more) more.onclick = () => { rShown += 50; render(); };
-        box.querySelectorAll("[data-sort]").forEach(b => b.onclick = () => { const k = b.dataset.sort; rSort = rSort && rSort.key === k ? { key: k, desc: !rSort.desc } : { key: k, desc: k !== "opened" }; render(); });
+        // render() replaces these buttons, so each handler puts the focus back on the new one: a keyboard user can press Enter again
+        document.getElementById("rclose").onclick = () => { const was = rSel; rSel = null; render(); focusCell(was); };
+        const more = document.getElementById("rmore"); if (more) more.onclick = () => { rShown += 50; render(); (document.getElementById("rmore") || document.getElementById("rclose")).focus(); };
+        box.querySelectorAll("[data-sort]").forEach(b => b.onclick = () => { const k = b.dataset.sort; rSort = rSort && rSort.key === k ? { key: k, desc: !rSort.desc } : { key: k, desc: k !== "opened" }; render(); document.querySelector(`#rlist [data-sort="${k}"]`)?.focus(); });
       }
-      document.querySelectorAll("#hresp .cellpick[data-k]").forEach(b => b.onclick = () => { const sel = { k: b.dataset.k, w: b.dataset.w }; rSel = rSel && rSel.k === sel.k && rSel.w === sel.w ? null : sel; rShown = 50; rSort = null; render(); if (rSel) document.getElementById("rlist").scrollIntoView({ behavior: "smooth", block: "nearest" }); });  // the list is below both tables: bring it into view
+      document.querySelectorAll("#hresp .cellpick[data-k]").forEach(b => b.onclick = () => { const sel = { k: b.dataset.k, w: b.dataset.w }; rSel = rSel && rSel.k === sel.k && rSel.w === sel.w ? null : sel; rShown = 50; rSort = null; render(); focusCell(sel); if (rSel) document.getElementById("rlist").scrollIntoView({ behavior: "smooth", block: "nearest" }); });  // the list is below both tables: bring it into view
       const old = O.oldestExternal.slice(0, 10);
       document.getElementById("oldest").hidden = !old.length;
       document.getElementById("oldestsum").textContent = `Oldest open external PRs (${old.length} of ${O.oldestExternal.length})`;

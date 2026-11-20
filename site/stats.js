@@ -303,12 +303,12 @@ const DevStats = (() => {
       for (const k of Object.keys(by)) { const x = by[k]; g[k] = { opened: x.opened, replied: x.replied, merged: x.merged, resolved: x.resolved, closedNoReply: x.closedNoReply, openNoReply: x.openNoReply, medianReply: median(x.reply), medianMerge: median(x.merge), slowReply: slow(x.reply), slowMerge: slow(x.merge) }; }
       return g;
     };
-    const prev = win && previous(win), firstDay = P.base.slice(0, 10);
+    const prev = win && previous(win), firstDay = ((d.window && d.window.since) || P.base).slice(0, 10);  // where collection starts: a quiet first weeks still count as covered
     const titles = new Map(P.open.map(([ri, n, title, url]) => [ri + ":" + n, { title, url }]));
     const bands = BANDS.map(([lo, hi, label]) => ({ label, nv: 0, ext: 0, una: 0, all: 0 })), oldest = [];
     for (const [pi, ri, t, status, , reply, number] of P.rows) {
       if (status !== 0 || (match && !match(ri))) continue;
-      const age = (asOf - t) / DAY, c = d.contributors[pi], k = kind(c.company), b = bands[BANDS.findIndex(([lo, hi]) => age >= lo && age < hi)];
+      const age = Math.max(0, (asOf - t) / DAY), c = d.contributors[pi], k = kind(c.company), b = bands[BANDS.findIndex(([lo, hi]) => age >= lo && age < hi)];  // a PR opened after the data was fetched (age below 0) counts as under 7 days
       b[k]++; b.all++;
       if (k === "ext") oldest.push({ repo: d.repos[ri].name, number, ...(titles.get(ri + ":" + number) || {}), author: c.name || c.login || "", login: c.login, company: c.company, days: age, replied: reply >= 0 });
     }
@@ -337,7 +337,7 @@ const DevStats = (() => {
       if (match && !match(ri)) continue;
       const c = d.contributors[pi];
       if (kindSel !== "all" && kind(c.company) !== kindSel) continue;
-      const age = (asOf - t) / DAY;
+      const age = Math.max(0, (asOf - t) / DAY);
       if (open) { if (status !== 0 || BANDS.findIndex(([lo, hi]) => age >= lo && age < hi) !== band) continue; }
       else if (!win || t < from || t > to) continue;
       if (what === "replied" && reply < 0) continue;

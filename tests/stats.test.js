@@ -328,6 +328,30 @@ test("the PR lists agree with the counts in the table", () => {
   assert.strictEqual(DevStats.prList(d, null, null, "all", "open0").total, R.open.bands[0].all);
 });
 
+test("the previous window is covered from where collection starts, not from the first PR", () => {
+  // collection starts on 2026-01-01 but the first PR is on the 22nd; the window of 27 Jan to 2 Feb has the week of 20 to 26 Jan before it
+  const prs = { base: "2026-01-22T00:00:00Z", open: [], rows: [[0, 0, 0, 1, 100, 10, 1], [0, 0, 6 * 1440, 1, 100, 20, 2]] };
+  const d = { ...data, prs, window: { since: "2026-01-01" }, repos: [{ name: "a" }], activity: { ...data.activity, as_of: "2026-02-10T00:00:00Z" } };
+  const R = DevStats.responsiveness(d, { from: "2026-01-29", to: "2026-02-04" }, null);
+  assert.strictEqual(R.previous.all.opened, 2);                       // 22 to 28 Jan: both PRs are in it
+  assert.ok(DevStats.responsiveness(d, { from: "2026-01-08", to: "2026-01-14" }, null).previous);   // 1 to 7 Jan: a quiet week, but collected
+  assert.strictEqual(DevStats.responsiveness(d, { from: "2026-01-01", to: "2026-01-07" }, null).previous, null);  // before collection started
+  const noSince = { ...d, window: undefined };                        // no start date in the data: fall back to the first PR
+  assert.strictEqual(DevStats.responsiveness(noSince, { from: "2026-01-29", to: "2026-02-04" }, null).previous.all.opened, 2);
+  assert.strictEqual(DevStats.responsiveness(noSince, { from: "2026-01-08", to: "2026-01-14" }, null).previous, null);
+});
+
+test("a PR opened after the data was fetched does not break the open PR bands", () => {
+  // as_of is the 10th; this open PR was opened on the 11th, so its age is below zero; the other is a day old
+  const prs = { base: "2026-02-01T00:00:00Z", open: [[0, 7, "From the future", "https://x/7"]], rows: [[1, 0, 10 * 1440 + 600, 0, -1, -1, 7], [1, 0, 8 * 1440, 0, -1, -1, 8]] };
+  const d = { ...data, prs, repos: [{ name: "a", url: "https://github.com/o/a" }], activity: { ...data.activity, as_of: "2026-02-10T00:00:00Z" } };
+  const R = DevStats.responsiveness(d, { from: "2026-02-01", to: "2026-02-28" }, null);
+  assert.deepStrictEqual(R.open.bands.map(b => b.ext), [2, 0, 0, 0]);   // both under 7 days; the odd one is counted as the youngest
+  assert.strictEqual(R.open.total, 2);
+  assert.strictEqual(DevStats.prList(d, null, null, "ext", "open0").total, 2);   // and it is in the same list
+  assert.deepStrictEqual(DevStats.prList(d, null, null, "ext", "open0").rows.map(r => r.days >= 0), [true, true]);
+});
+
 test("a group is rolled up with its people and companies counted once", () => {
   const win = { from: "2026-01-01", to: "2026-01-31" };
   const d = { ...data, groups: [{ name: "Both", repos: ["a", "b"] }, { name: "OnlyB", repos: ["b"] }] };
