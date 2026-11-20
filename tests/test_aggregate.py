@@ -41,6 +41,15 @@ class AggregateTest(unittest.TestCase):
         self.assertAlmostEqual(t["coverage"], 1 - 2 / t["contributors"], places=3)
         self.assertIn("example.org", self.out["unmapped_domains"])
 
+    def test_unmapped_domains_are_capped(self):
+        self.assertGreater(aggregate.UNMAPPED_DOMAINS, 25)
+        aggregate.UNMAPPED_DOMAINS, was = 0, aggregate.UNMAPPED_DOMAINS
+        try:
+            out = aggregate.aggregate(ROOT / "tests" / "fixtures" / "raw", aggregate.load_cfg(ROOT / "config" / "affiliations.yml"))
+        finally:
+            aggregate.UNMAPPED_DOMAINS = was
+        self.assertEqual(out["unmapped_domains"], {})
+
     def test_bots_excluded(self):
         self.assertNotIn("dependabot[bot]", self.by_login)
         self.assertNotIn("renovate[bot]", self.by_login)

@@ -33,8 +33,9 @@ A profile company is still the person's own words. Most external companies on th
 
 ## Improving accuracy
 
-`aggregate.py` prints `unmapped_domains`: non-free email domains seen on unaffiliated contributors. Review them and add
-the ones you recognise to `email_domains`. Use `login_overrides` for individuals the signals miss. Changes to the
+`data.json` lists `unmapped_domains`: the 200 most common non-free email domains seen on unaffiliated contributors (the
+log shows the top 25). Review them and add the ones you recognise to `email_domains`; a university's domain maps to the
+university. Use `login_overrides` for individuals the signals miss. Changes to the
 config are made via MR.
 
 ## Employers over time
