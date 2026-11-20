@@ -92,8 +92,8 @@ The Response time view of Community health. It follows the selected repository (
 
 *Volume*
 - **PRs opened:** the denominator for everything else.
-- **PRs resolved:** how many of them are merged or closed; the rest are still open. This is the denominator of the merge rate. Its share, like every percentage in the Volume and Responsiveness rows, is of the PRs opened.
-- **PRs merged:** how many of them have been merged since, with the share. Recent PRs have had less time.
+- **PRs resolved:** how many of them are merged or closed; the rest are still open. Its share is of the PRs opened, like every percentage in the table.
+- **PRs merged:** how many of them have been merged since, with the share of the PRs opened. Recent PRs have had less time. The hover also gives the share of the resolved PRs that were merged (the merge rate, merged ÷ resolved), which is not diluted by PRs still open.
 
 *Responsiveness*
 - **Typical time to first reply** (TTFR, called time to first response elsewhere): the median, the middle PR (half were answered faster, half slower), among the PRs that got a **reply**. A reply is the first comment on the PR from someone other than its author, not counting bots and the accounts under "Excluded accounts". A bare approval or a merge with no comment leaves no comment, so neither is a reply. A "was" figure beside it is the same for the window of the same length before, when the data reaches back that far.
@@ -104,7 +104,6 @@ The Response time view of Community health. It follows the selected repository (
 Because neglect is counted directly, a PR that was merged without a comment is not counted against anyone. Internal PRs are often merged without comments.
 
 *Throughput*
-- **Merge rate:** merged out of resolved, that is merged or closed. This is the one percentage that is not of the PRs opened. PRs still open are left out, so it is not diluted by recent PRs.
 - **Typical time to merge** and **9 in 10 are merged within:** from opening to the merge, among merged PRs: the median and the 90th percentile, with the same 20-PR rule and "was" figure.
 
 **Click a number** to list the PRs behind it, under the tables: the PR (linked; the title is known only for PRs still open, the others show as `#123`), repository, author, company, when it was opened, its status, the time to the first reply and to the merge or how long it has been open. A list shows 50 rows and a "Show more" button, can be sorted by Opened, First reply or the last column, and has the same count as the number you clicked. The slowest-tenth lists start with the slowest PR.

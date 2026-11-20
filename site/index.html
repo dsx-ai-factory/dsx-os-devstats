@@ -506,7 +506,7 @@ fetch("data.json").then(r => r.json()).then(d => {
       const dur = m => m == null ? "–" : m < 60 ? `${Math.round(m)} min` : m < 2880 ? `${+(m / 60).toFixed(1)} h` : `${+(m / 1440).toFixed(1)} days`;
       const KINDS = [["nv", "NVIDIA"], ["ext", "External"], ["una", "Unaffiliated"], ["all", "All"]], W = RP.window, P = RP.previous;
       const days = win.hours ? 0 : daysBetween(win.from, win.to);
-      document.getElementById("resplede").textContent = W ? `PRs opened in the ${days} days of the window, by who opened them. Percentages are of the PRs opened, except the merge rate, which is of the PRs resolved. A reply is a comment from someone other than the author; bots are left out.` : "Reply and merge times are for a range of dates, not the last 24 hours. Pick a date range to see them.";
+      document.getElementById("resplede").textContent = W ? `PRs opened in the ${days} days of the window, by who opened them. Percentages are of the PRs opened. A reply is a comment from someone other than the author; bots are left out.` : "Reply and merge times are for a range of dates, not the last 24 hours. Pick a date range to see them.";
       // a cell is [number, unit, muted text beside it]: three fixed columns, so the digits line up down a column whatever the unit
       const NONE = ["–", "", ""], cell = (g, f) => g.opened ? f(g) : NONE, was = (k, key) => P && P[k][key] != null ? `was ${dur(P[k][key])}` : "";
       const durParts = m => m < 60 ? [Math.round(m), "min"] : m < 2880 ? [+(m / 60).toFixed(1), "h"] : [+(m / 1440).toFixed(1), "days"];
@@ -519,14 +519,13 @@ fetch("data.json").then(r => r.json()).then(d => {
         { group: "Volume" },
         ["PRs opened", "opened", k => cell(W[k], g => [g.opened.toLocaleString(), "", ""])],
         [`<span title="Merged or closed. The rest are still open.">PRs resolved</span>`, "resolved", k => cell(W[k], g => share(g.resolved, g))],
-        ["PRs merged", "merged", k => cell(W[k], g => share(g.merged, g))],
+        ["PRs merged", "merged", k => cell(W[k], g => { const r = share(g.merged, g); return g.resolved ? [r[0], r[1], r[2], `${r[2]} of the ${g.opened.toLocaleString()} PRs opened. Of the ${g.resolved.toLocaleString()} that are resolved (merged or closed), ${DevStats.pctLabel(g.merged, g.resolved)} were merged.`] : r; })],
         { group: "Responsiveness" },
         [`<span title="Time to first reply (TTFR): the middle PR, half were answered faster, half slower">Typical time to first reply</span>`, "replied", k => cell(W[k], g => [...durParts(g.medianReply), was(k, "medianReply")])],
         [`<span title="${replyTip}">9 in 10 get a first reply within</span>`, "slowreply", k => cell(W[k], g => g.slowReply == null ? NONE : [...durParts(g.slowReply), was(k, "slowReply")])],
         [`<span title="Closed without a merge, and nobody but the author commented">Closed without a response</span>`, "closednoreply", k => cell(W[k], g => share(g.closedNoReply, g))],
         [`<span title="Opened in the window, still open, and nobody but the author has commented. All open PRs are in the table below.">Open with no reply yet</span>`, "opennoreply", k => cell(W[k], g => share(g.openNoReply, g))],
         { group: "Throughput" },
-        [`<span title="Merged out of resolved (merged or closed). PRs still open are left out.">Merge rate</span>`, "resolved", k => W[k].resolved ? [...pctParts(W[k].merged, W[k].resolved), `of ${W[k].resolved.toLocaleString()}`, `Of the ${W[k].resolved.toLocaleString()} PRs that are resolved (merged or closed). The other ${(W[k].opened - W[k].resolved).toLocaleString()} are still open.`] : NONE],
         [`<span title="The middle PR: half were merged faster, half slower">Typical time to merge</span>`, "merged", k => cell(W[k], g => [...durParts(g.medianMerge), was(k, "medianMerge")])],
         [`<span title="${mergeTip}">9 in 10 are merged within</span>`, "slowmerge", k => cell(W[k], g => g.slowMerge == null ? NONE : [...durParts(g.slowMerge), was(k, "slowMerge")])],
       ];
@@ -555,7 +554,7 @@ fetch("data.json").then(r => r.json()).then(d => {
       document.getElementById("oldest").hidden = !old.length;
       document.getElementById("oldestsum").textContent = `Oldest open external PRs (${old.length} of ${O.oldestExternal.length})`;
       document.getElementById("oldesttable").innerHTML = `<thead><tr><th>PR</th><th>Repository</th><th>Author</th><th>Company</th><th class="n">Open for</th><th>Replied</th></tr></thead><tbody>${old.map(p => `<tr><td>${p.url ? `<a href="${esc(p.url)}">${esc(p.title || "#" + p.number)}</a>` : esc(p.title || "#" + p.number)}</td><td>${esc(p.repo)}</td><td>${p.login ? `<a href="https://github.com/${esc(p.login)}">${esc(p.author || p.login)}</a>` : esc(p.author)}</td><td>${esc(label(p.company))}</td><td class="n">${dur(p.days * 1440)}</td><td>${p.replied ? "yes" : "no"}</td></tr>`).join("")}</tbody>`;
-      document.getElementById("respnote").textContent = `Every row is about the PRs opened in the window, as they stand now. A bare approval leaves no comment, so it is not a reply. The merge rate leaves out PRs still open. Counts show their share of the PRs opened. "was" is the same figure for the window of the same length before.`;
+      document.getElementById("respnote").textContent = `Every row is about the PRs opened in the window, as they stand now. A bare approval leaves no comment, so it is not a reply. Every percentage is of the PRs opened. "was" is the same figure for the window of the same length before.`;
     })();
 
     const range = t => t.max == null ? `${t.min}+` : t.min === t.max ? `${t.min}` : `${t.min}–${t.max}`, maxTier = Math.max(1, ...K.tiers.map(t => t.total));
