@@ -23,12 +23,13 @@ flowchart LR
 | Step | Reads | Writes | Notes |
 |---|---|---|---|
 | Collect | `config/repos.yml`, GitHub API, `GITHUB_TOKEN` | `data/raw/` (git-ignored) | Slow and rate-limited. Comment text is never stored |
-| Aggregate | `data/raw/`, `config/affiliations.yml`, `config/metrics.yml` | `site/data.json` | Takes seconds, so affiliation or metric changes re-run offline without re-fetching |
+| Aggregate | `data/raw/`, `config/affiliations.yml`, `config/metrics.yml`, `config/repos.yml` (groups), `config/locations.yml` | `site/data.json` | Takes seconds, so affiliation or metric changes re-run offline without re-fetching |
 | Dashboard | `site/data.json`, `site/stats.js` | nothing | Static page, no server logic. Recomputes every number in the browser for the selected date window |
 | Pulse | `site/data.json`, `site/stats.js` | `site/pulse.json`, `site/pulse.svg` | Headline numbers for slides and other sites. Runs under Node |
 
 Python 3.11+ with one dependency, PyYAML, for the config files. `data.json` carries daily activity rows (person, repo, day,
 counts per type) and merged PRs by merge day (`activity.merged`), which is what lets the page recompute for any date window.
+It also carries a compact row per PR (`prs`: author, repo, when it was opened, its state, and the minutes to the first reply and to the merge), about 36 bytes each, which is what the Response time view is computed from; titles are kept only for PRs still open.
 
 ## Pulse
 
