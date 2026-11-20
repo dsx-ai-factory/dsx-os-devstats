@@ -41,6 +41,15 @@ class AggregateTest(unittest.TestCase):
         self.assertAlmostEqual(t["coverage"], 1 - 2 / t["contributors"], places=3)
         self.assertIn("example.org", self.out["unmapped_domains"])
 
+    def test_subdomain_of_a_mapped_domain_has_the_same_company(self):
+        m = {"nvidia.com": "NVIDIA", "ox.ac.uk": "University of Oxford", "eng.ox.ac.uk": "Oxford Engineering"}
+        self.assertEqual(aggregate.company_of_domain("nvidia.com", m), "NVIDIA")
+        self.assertEqual(aggregate.company_of_domain("ipp1-0265.ipp1a1.colossus.NVIDIA.com", m), "NVIDIA")
+        self.assertEqual(aggregate.company_of_domain("robots.ox.ac.uk", m), "University of Oxford")
+        self.assertEqual(aggregate.company_of_domain("eng.ox.ac.uk", m), "Oxford Engineering")  # the exact entry wins
+        self.assertIsNone(aggregate.company_of_domain("nvidia.com.example.org", m))
+        self.assertIsNone(aggregate.company_of_domain("com", m))
+
     def test_unmapped_domains_are_capped(self):
         self.assertGreater(aggregate.UNMAPPED_DOMAINS, 25)
         aggregate.UNMAPPED_DOMAINS, was = 0, aggregate.UNMAPPED_DOMAINS

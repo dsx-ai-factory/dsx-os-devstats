@@ -125,10 +125,20 @@ def excluded_kind(login, cfg):
     return "bot" if s.endswith("[bot]") else cfg["excluded"].get(s, "bot")
 
 
+def company_of_domain(domain, mapping):
+    """Company for a domain, or for its nearest mapped parent (a host under nvidia.com counts as nvidia.com)."""
+    parts = domain.lower().split(".")
+    for i in range(len(parts) - 1):
+        company = mapping.get(".".join(parts[i:]))
+        if company:
+            return company
+    return None
+
+
 def _domain_company(emails, cfg):
     """Company for the most recently used email whose domain is mapped (people change employers)."""
     for e, _ in sorted(emails.items(), key=lambda kv: kv[1], reverse=True):
-        company = cfg["email_domains"].get(e.split("@")[-1].lower())
+        company = company_of_domain(e.split("@")[-1], cfg["email_domains"])
         if company:
             return company
     return None
@@ -427,14 +437,14 @@ def aggregate(raw_dir, cfg, counted=DEFAULT_COUNTED, exclude_self_comments=True,
     attribution = defaultdict(int)
     for c in contributors:
         attribution[c["source"]] += 1
-    skip = set(cfg["free_email_domains"]) | set(cfg["email_domains"])
+    skip = set(cfg["free_email_domains"])
     unmapped = defaultdict(int)  # candidate corporate domains to add to config/affiliations.yml
     for key, p in people.items():
         if p["company"] != UNKNOWN:
             continue
         for e in set(p["emails"]) | set(p["signoffs"]) | set(filter(None, [users.get(p["login"] or "", {}).get("email")])):
             dom = e.split("@")[-1]
-            if dom not in skip and not dom.endswith("noreply.github.com"):
+            if dom not in skip and not company_of_domain(dom, cfg["email_domains"]) and not dom.endswith("noreply.github.com"):
                 unmapped[dom] += 1
     return {"window": window, "activity": activity, "prs": prs, "generated": generated,
             "counted": list(counted), "exclude_self_comments": exclude_self_comments,

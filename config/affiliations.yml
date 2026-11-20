@@ -71,6 +71,24 @@ email_domains:
   osc.edu: Ohio Supercomputer Center
   usc.edu: University of Southern California
   umich.edu: University of Michigan
+  applied.co: Applied Intuition
+  nvdia.com: NVIDIA  # a misspelling of nvidia.com
+  lambda.ai: Lambda
+  anthropic.com: Anthropic
+  canva.com: Canva
+  cast.ai: Cast AI
+  siderolabs.com: Sidero Labs
+  inworld.ai: Inworld AI
+  opera.com: Opera
+  musinsa.com: Musinsa
+  zattoo.com: Zattoo
+  postfinance.ch: PostFinance
+  jh.edu: Johns Hopkins University
+  uw.edu: University of Washington
+  siu.edu: Southern Illinois University
+  g.skku.edu: Sungkyunkwan University
+  robots.ox.ac.uk: University of Oxford
+  mail.polimi.it: Politecnico di Milano
 company_aliases:
   aws: AWS
   datadog: Datadog
@@ -327,3 +345,13 @@ free_email_domains:
 - qq.com
 - 163.com
 - 126.com
+- foxmail.com
+- naver.com
+- duck.com
+- pm.me
+- tutanota.com
+- yandex.ru
+- ya.ru
+- yeah.net
+- hotmail.ca
+- hotmail.es
