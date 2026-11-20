@@ -14,6 +14,8 @@ function pulse(d) {
     const R = DevStats.compute(d, rows, win, null, merged), prev = DevStats.previous(win);
     const N = DevStats.newcomers(d, win, null);  // people whose first contribution falls in the window; `previous` is the count for the window before it (null when there is none)
     out.windows[name] = { ...win, ...DevStats.kpis(d, R, null), new_contributors: { total: N.count, nvidia: N.nv, external: N.ext, unaffiliated: N.una, previous: N.previous }, top_external_companies: DevStats.topCompanies(R, 5), previous: null };
+    const RP = DevStats.responsiveness(d, win, null);  // null when the data has no PR times
+    if (RP && RP.window) { const E = RP.window.ext, V = RP.window.nv; out.windows[name].pr_handling = { external: { opened: E.opened, median_first_reply_minutes: E.medianReply, no_response: E.closedNoReply + E.openNoReply }, nvidia: { opened: V.opened, median_first_reply_minutes: V.medianReply } }; }
     if (name !== "all" && prev.from >= first) out.windows[name].previous = { ...prev, ...DevStats.kpis(d, DevStats.compute(d, rows, prev, null, merged), null) };  // only if it has a full period of data
   }
   return out;
@@ -24,6 +26,8 @@ const W = 680, PAD = 24, BAR = W - 2 * PAD, MUTED = "#656d76";
 const COLOR = { nv: "#76b900", ext: "#2563eb", una: "#d97706", commits: "#475569", prs: "#7c3aed", issues: "#0d9488", pr_comments: "#0ea5e9", issue_comments: "#e11d48" };
 const UP = "#1a7f37", DOWN = "#cf222e";
 const n0 = v => v.toLocaleString("en-US");
+const dur = m => m == null ? "–" : m < 60 ? `${Math.round(m)} min` : m < 2880 ? `${+(m / 60).toFixed(1)} h` : `${+(m / 1440).toFixed(1)} days`;  // the same wording as the page's dur() in site/index.html
+const pacific = iso => new Date(iso).toLocaleString("en-US", { timeZone: "America/Los_Angeles", month: "short", day: "numeric", year: "numeric", hour: "2-digit", minute: "2-digit", timeZoneName: "short" });  // times are Pacific, like the page's top bar
 
 // Repo names as up to two lines of text, ending in "+N more" when they do not all fit.
 function repoLines(names, perLine = Math.floor(BAR / 6.6)) {
@@ -92,6 +96,8 @@ function card(p, window = "last_30_days") {
   const tr = (cur, before) => prev ? trend(cur, before, days) : "";
   put(row(y, n0(k.contributions.total), "contributions", [["Direct commits", t.commits, COLOR.commits], ["PRs", t.prs, COLOR.prs], ["Issues", t.issues, COLOR.issues], ["PR comments", t.pr_comments, COLOR.pr_comments], ["Issue comments", t.issue_comments, COLOR.issue_comments]], k.contributions.total, "", tr(k.contributions.total, prev?.contributions.total), whoLegend("By who:", k.contributions)), 100);
   put(row(y, n0(k.merged_prs.total), "merged PRs", whoParts(k.merged_prs), k.merged_prs.total, "", tr(k.merged_prs.total, prev?.merged_prs.total)), 84);
+  const ph = k.pr_handling;  // not there when the data has no PR times
+  if (ph) put(row(y, dur(ph.external.median_first_reply_minutes), "typical first reply, External PRs", [], 0, `NVIDIA ${dur(ph.nvidia.median_first_reply_minutes)} · ${ph.external.opened ? DevStats.pctLabel(ph.external.no_response, ph.external.opened) : "–"} of External PRs had no response`), 44);
   put(row(y, n0(k.contributors.total), "contributors", whoParts(k.contributors), k.contributors.total, "", prev ? trend(k.contributors.total, prev.contributors.total, days) + `<tspan fill="${MUTED}"> · external </tspan>` + arrow(k.contributors.external_pct - prev.contributors.external_pct, `${Math.abs(k.contributors.external_pct - prev.contributors.external_pct)} pts`) : ""), 84);
   const nc = k.new_contributors;
   put(nc.total ? row(y, n0(nc.total), "new contributors", whoParts(nc), nc.total, "", nc.previous == null ? "" : trend(nc.total, nc.previous, days)) : row(y, "0", "new contributors", [], 0, "first contribution in this period", nc.previous == null ? "" : trend(0, nc.previous, days)), nc.total ? 84 : 44);
@@ -102,7 +108,7 @@ function card(p, window = "last_30_days") {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${height}" viewBox="0 0 ${W} ${height}" font-family="-apple-system,Segoe UI,Helvetica,Arial,sans-serif">
 <title>DSX OS DevStats</title><rect x=".5" y=".5" width="${W - 1}" height="${height - 1}" rx="8" fill="#fff" stroke="#d0d7de"/><rect x="1" y="1" width="${W - 2}" height="6" rx="3" fill="${COLOR.nv}"/>
 <text x="${PAD}" y="40" font-size="18" font-weight="700" fill="#1f2328">DSX OS DevStats</text>
-<text x="${PAD}" y="58" font-size="12" fill="${MUTED}">${esc(WINDOW_NAMES[window])}: ${esc(k.from)} to ${esc(k.to)} (${days} days) · refreshed ${esc(p.generated.slice(0, 10))}</text>
+<text x="${PAD}" y="58" font-size="12" fill="${MUTED}">${esc(WINDOW_NAMES[window])}: ${esc(k.from)} to ${esc(k.to)} (${days} days) · refreshed ${esc(pacific(p.generated))}</text>
 <text x="${PAD}" y="${Y0}"><tspan font-size="26" font-weight="700" fill="#1f2328">${n0(k.repositories)}</tspan><tspan dx="8" font-size="15" fill="#1f2328">repositories</tspan></text>
 <text x="${PAD}" y="84" font-size="14" font-weight="600" fill="#1f2328">${n0(k.repositories)} repos · ${n0(k.contributions.total)} contributions · ${n0(k.merged_prs.total)} merged PRs · ${n0(k.contributors.total)} contributors</text>
 ${names}

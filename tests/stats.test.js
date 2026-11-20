@@ -167,6 +167,30 @@ test("the summary card escapes percentage labels such as <1%", () => {
   assert.ok(!svg.includes("<1%"));
 });
 
+test("the summary card shows the typical first reply to External PRs, and the refresh time in Pacific", () => {
+  const pulse = require("../tools/pulse.js");
+  // minutes after 2026-03-01: [contributor, repo, opened, state (0 open, 1 merged, 2 closed), minutes to merge, minutes to first reply, number]
+  const prs = { base: "2026-03-01T00:00:00Z", open: [[1, 3, "Stuck", "https://x/3"]], rows: [
+    [0, 0, 27360, 1, 1440, 60, 1],   // NVIDIA, answered in an hour
+    [1, 0, 28800, 1, 7200, 600, 2],  // Acme, answered in 10 hours
+    [1, 1, 30240, 0, -1, -1, 3],     // Acme, still open with no reply
+  ] };
+  // generated at 03:30 UTC on April 1, which is the evening of March 31 in Pacific time
+  const d = { ...data, generated: "2026-04-01T03:30:00Z", window: { since: "2026-01-01" }, prs,
+    activity: { kinds: ["pr"], repos: ["a", "b"], as_of: "2026-04-01T00:00:00Z", rows: [[0, 0, "2026-03-20", 1], [1, 0, "2026-03-25", 1]] } };
+  const p = pulse.pulse(d), ph = p.windows.all.pr_handling, svg = pulse.card(p, "all");
+  assert.deepStrictEqual(ph.external, { opened: 2, median_first_reply_minutes: 600, no_response: 1 });
+  assert.deepStrictEqual([ph.nvidia.opened, ph.nvidia.median_first_reply_minutes], [1, 60]);
+  assert.ok(svg.includes("typical first reply, External PRs"));
+  assert.ok(svg.includes("10 h"));
+  assert.ok(svg.includes("NVIDIA 1 h · 50% of External PRs had no response"));
+  assert.ok(svg.includes("refreshed Mar 31, 2026, 08:30 PM PDT"));
+  assert.ok(!svg.includes("refreshed 2026-04-01"));
+  const none = pulse.pulse({ ...d, prs: { base: null, rows: [], open: [] } });   // data without PR times: no row and no pr_handling
+  assert.strictEqual(none.windows.all.pr_handling, undefined);
+  assert.ok(!pulse.card(none, "all").includes("typical first reply"));
+});
+
 // how concentrated the work is: people ranked by contributions, split by kind of company
 const concData = {
   companies: [{ company: "NVIDIA", internal: true }, { company: "Acme", internal: false }, { company: "Globex", internal: false }],
