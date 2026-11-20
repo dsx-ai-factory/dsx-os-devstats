@@ -160,5 +160,6 @@ from the cached data. The dashboard's definition panel reads the list from the d
 
 Everything else is counted by calendar day (UTC). "Last 24 hours" is exact: it covers the 24 hours before the data was
 refreshed (`activity.as_of` in `data.json`), down to the minute. To support it, the aggregator keeps a timestamp for every
-event in the last 48 hours (`activity.recent` and `activity.merged_recent`, a few kilobytes); older events keep only their date. The preset is stored
+event in the last 48 hours (`activity.recent` and `activity.merged_recent`, a few kilobytes); older events keep only their date. The window's start and end are shown in Pacific time, like the
+top bar; the dates of every other window are UTC days. The preset is stored
 in the URL as `?last=24h`. The window is relative to the refresh time, not to when you open the page.
