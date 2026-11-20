@@ -15,7 +15,8 @@ Rebuilt every night at midnight Pacific; the banner shows when the data was last
 [summary card](https://automatic-adventure-2my4nez.pages.github.io/pulse.svg) of the last 30 days is published
 alongside, for slides and status updates.
 
-The repositories are listed in [config/repos.yml](config/repos.yml).
+The repositories are listed in [config/repos.yml](config/repos.yml). Is a company missing or wrong? Open an
+[Affiliation request](https://github.com/dsx-ai-factory/dsx-os-devstats/issues/new?template=affiliation.yml).
 
 Inspired by [CNCF DevStats](https://devstats.cncf.io/); affiliations also use [cncf/gitdm](https://github.com/cncf/gitdm).
 What is counted is defined in [docs/metrics.md](docs/metrics.md).
