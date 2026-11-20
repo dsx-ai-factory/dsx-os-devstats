@@ -564,7 +564,7 @@ fetch("data.json").then(r => r.json()).then(d => {
       <div class="members">${[...gp.repos].sort((a, b) => a.toLowerCase().localeCompare(b.toLowerCase())).map(n => `<a href="#" class="pick" data-repo="${esc(n)}" title="Show only this repository">${esc(n)}</a>`).join("")}</div>`;
     // the scope line pinned under the top bar: what every number below is about
     const winText = win.hours ? "the last 24 hours" : win.from === firstDay && win.to === lastDay ? `all time (${win.from} to ${win.to})` : `${win.from} to ${win.to}`;
-    document.getElementById("scopetext").innerHTML = `Showing <b>${esc(winText)}</b> <a href="#windowcard" title="Change the dates">change</a> · <b>${gp ? esc(gp.name) + " group" : rp ? esc(rp.name) : "all " + d.repos.length + " repositories"}</b> <a href="#repolist" title="Pick a group or a repository">change</a>${rp || gp ? ' · <a href="#" id="scopeclear">show all</a>' : ""}`;
+    document.getElementById("scopetext").innerHTML = `Showing <b>${esc(winText)}</b> <a href="#windowcard" aria-label="Change dates" title="Change the dates">change</a> · <b>${gp ? esc(gp.name) + " group" : rp ? esc(rp.name) : "all " + d.repos.length + " repositories"}</b> <a href="#repolist" aria-label="Change repository or group" title="Pick a group or a repository">change</a>${rp || gp ? ' · <a href="#" id="scopeclear">show all</a>' : ""}`;
     const sc = document.getElementById("scopeclear"); if (sc) sc.onclick = e => { e.preventDefault(); setRepo(repoSel); };
     if (rp || gp) document.getElementById("clearrepo").onclick = e => { e.preventDefault(); setRepo(repoSel); };
     bar.querySelectorAll(".members a.pick").forEach(a => a.onclick = e => { e.preventDefault(); setRepo(a.dataset.repo); });
