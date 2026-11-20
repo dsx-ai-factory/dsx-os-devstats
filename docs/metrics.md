@@ -97,7 +97,7 @@ The Response time view of Community health. It follows the selected repository (
 
 *Responsiveness*
 - **Typical time to first reply** (TTFR, called time to first response elsewhere): the median, the middle PR (half were answered faster, half slower), among the PRs that got a **reply**. A reply is the first comment on the PR from someone other than its author, not counting bots and the accounts under "Excluded accounts". A bare approval or a merge with no comment leaves no comment, so neither is a reply. A "was" figure beside it is the same for the window of the same length before, when the data reaches back that far.
-- **Slowest 1 in 10 to first reply:** the 90th percentile, the wait that 9 in 10 PRs beat. The median hides the PRs that wait a long time, and those are the ones people remember. It is shown only for 20 or more PRs, since with fewer the top tenth is one or two PRs. There is no 99th percentile for the same reason.
+- **9 in 10 get a first reply within:** the 90th percentile: of the PRs that got a reply, 9 in 10 were answered within this time, and the slowest 1 in 10 waited longer. The median hides the PRs that wait a long time, and those are the ones people remember. Clicking it lists those slowest PRs, the ones past the mark; PRs with no reply at all are not in it (see "Closed without a response" and "Open with no reply yet"). It is shown only for 20 or more PRs, since with fewer the top tenth is one or two PRs. There is no 99th percentile for the same reason.
 - **Closed without a response:** closed without a merge, and nobody but the author commented. The worst outcome: someone contributed and got silence.
 - **Open with no reply yet:** opened in the window, still open, and no reply. The PRs still open from any date are in "Open PRs now".
 
@@ -105,7 +105,7 @@ Because neglect is counted directly, a PR that was merged without a comment is n
 
 *Throughput*
 - **Merge rate:** merged out of resolved, that is merged or closed. PRs still open are left out, so it is not diluted by recent PRs.
-- **Typical time to merge** and **Slowest 1 in 10 to merge:** from opening to the merge, among merged PRs: the median and the 90th percentile, with the same 20-PR rule and "was" figure.
+- **Typical time to merge** and **9 in 10 are merged within:** from opening to the merge, among merged PRs: the median and the 90th percentile, with the same 20-PR rule and "was" figure.
 
 **Click a number** to list the PRs behind it, under the tables: the PR (linked; the title is known only for PRs still open, the others show as `#123`), repository, author, company, when it was opened, its status, the time to the first reply and to the merge or how long it has been open. A list shows 50 rows and a "Show more" button, can be sorted by Opened, First reply or the last column, and has the same count as the number you clicked. The slowest-tenth lists start with the slowest PR.
 
