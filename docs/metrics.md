@@ -84,6 +84,36 @@ All of these follow the selected window and repository (or group of repositories
   - **Retention**: the share of people active in the month before who were active again, for the latest complete month. It uses both whole months, not just the days in the window.
   - **From** limits the view to NVIDIA, external companies or unaffiliated people. Retention follows it.
 
+## PR handling
+
+The PR handling view of Community health. It follows the selected repository (or group of repositories). It has two parts.
+
+**PRs opened in the window**, by who opened them (NVIDIA, external, unaffiliated, and all together), in three groups. When "the last 24 hours" is selected the view uses the date range chosen before it (all dates if none), since a day is too short to measure how long PRs take, and says so. Every row is about the PRs opened in the window, as they stand now, and counts show their share of the PRs opened.
+
+*Volume*
+- **PRs opened:** the denominator for everything else.
+- **PRs merged**, **Closed without a merge** and **Still open:** where those PRs stand now. They add up to the PRs opened, and each has its share of them. Recent PRs have had less time, so the share still open is higher in a recent window.
+
+*Responsiveness*
+- **Typical time to first reply** (TTFR, called time to first response elsewhere): the median, the middle PR (half were answered faster, half slower), among the PRs that got a **reply**. A reply is the first comment on the PR from someone other than its author, not counting bots and the accounts under "Excluded accounts". A bare approval or a merge with no comment leaves no comment, so neither is a reply. A "was" figure beside it is the same for the window of the same length before, when the data reaches back that far.
+- **9 in 10 first replies come within:** the 90th percentile: of the PRs that got a reply, 9 in 10 got it within this time, and the slowest 1 in 10 waited longer. It is about replies, not about all PRs: a PR with no reply is not in it, so the share of all PRs replied to within this time is lower (see the next two rows). The median hides the PRs that wait a long time, and those are the ones people remember. Clicking it lists those slowest PRs, the ones past the mark. It is shown only for 20 or more PRs, since with fewer the top tenth is one or two PRs. There is no 99th percentile for the same reason.
+- **No response:** the PRs that got no reply and are not merged: closed without a merge, or still open. It is the one figure that counts the silent PRs, which the timing rows cannot show, and it is the two rows below added together. A merged PR with no comment is not counted: a merge is a response, and internal PRs are often merged without a comment, so counting them would make NVIDIA look worse than it is.
+  - **Closed unmerged, no reply:** closed without a merge, and nobody but the author commented. Read it with care: it is often the author closing their own PR (superseded, withdrawn or a draft), and who closed a PR is not recorded yet, so on its own it cannot tell a serious problem from none.
+  - **Open with no reply yet:** opened in the window, still open, and no reply. The note beside the count is how long the longest has waited. The PRs still open from any date are in "Open PRs now".
+
+*Throughput*
+- **Typical time to merge** and **9 in 10 merged PRs were merged within:** from opening to the merge, among merged PRs: the median and the 90th percentile, with the same 20-PR rule and "was" figure.
+
+The two rows of each timing pair (the typical and the 9-in-10 time to first reply, and the same for merging) share one unit across all their columns, so they compare at a glance: minutes if all are under an hour, hours up to about 16 days, otherwise days. A column with fewer than 20 PRs (usually Unaffiliated) is shown muted, with a footnote under the table saying how many PRs it has.
+
+A **dash** means there is nothing to show, and the hover says why (no PRs in the group, or fewer than 20 to judge a 9-in-10 time by). A real zero shows as **0**.
+
+**Click a number** to list the PRs behind it, under the tables: the PR (linked; the title is known only for PRs still open, the others show as `#123`), repository, author, company, when it was opened, its status, the time to the first reply and to the merge or how long it has been open. A list shows 50 rows and a "Show more" button, can be sorted by Opened, First reply or the last column, and has the same count as the number you clicked. The slowest-tenth lists start with the slowest PR.
+
+**Open PRs now:** the PRs still open when the data was fetched (not limited to the window), by how long they have been open (under 7 days, 7 to 30, 30 to 90, over 90) and by who opened them, with the oldest open external PRs listed (title, repository, author, age, and whether anyone has replied).
+
+PRs closed without a merge count as opened, not as merged. Time to close is not here: it needs the close time of PRs and issues, which is not stored. Times come from when the data was collected, so a comment added later shows up after the next run.
+
 ## Countries
 
 Contributors per country, for the people active in the selected window and repository (or group of repositories), each split into NVIDIA, other companies and no company identified.

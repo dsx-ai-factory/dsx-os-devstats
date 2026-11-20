@@ -605,6 +605,49 @@ class CommitFlagTest(unittest.TestCase):
         self.assertEqual(flag(mk("Mention issue (#5) in docs")), (False, False))           # "(#5)" not at the end of the title
 
 
+class PrTimelineTest(unittest.TestCase):
+    def build(self, prs, comments):
+        import json
+        import tempfile
+        cfg = aggregate.load_cfg(ROOT / "config" / "affiliations.yml")
+        with tempfile.TemporaryDirectory() as tmp:
+            raw = Path(tmp)
+            (raw / "repos.json").write_text(json.dumps([{"name": "r", "full_name": "o/r", "stargazers_count": 0, "html_url": "u"}]), encoding="utf-8")
+            (raw / "r.json").write_text(json.dumps({"commits": [], "issues": [], "prs": prs, "comments": comments}), encoding="utf-8")
+            return aggregate.aggregate(raw, cfg)
+
+    @staticmethod
+    def pr(number, login, created, state="open", merged=None, title="t"):
+        return {"number": number, "login": login, "created_at": created, "state": state, "merged_at": merged, "title": title, "url": f"https://x/{number}", "merge_commit_sha": None}
+
+    @staticmethod
+    def comment(number, login, created, cid):
+        return {"id": cid, "login": login, "created_at": created, "number": number, "target": "pr", "url": f"https://x/pull/{number}"}
+
+    def test_first_reply_merge_time_and_state(self):
+        out = self.build(
+            [self.pr(1, "alice", "2026-10-01T00:00:00Z", "closed", "2026-10-03T00:00:00Z"),   # merged after 2 days
+             self.pr(2, "alice", "2026-10-02T00:00:00Z", "closed"),                           # closed without a merge
+             self.pr(3, "bob", "2026-10-03T12:00:00Z", title="Fix the thing")],               # still open, never answered
+            [self.comment(1, "alice", "2026-10-01T01:00:00Z", 1),         # the author's own comment is not a reply
+             self.comment(1, "dependabot[bot]", "2026-10-01T02:00:00Z", 2),  # nor is a bot's
+             self.comment(1, "carol", "2026-10-01T06:30:00Z", 3),         # the first reply: 6.5 hours in
+             self.comment(1, "dave", "2026-10-02T00:00:00Z", 4),
+             self.comment(2, "carol", "2026-10-02T00:10:00Z", 5)])
+        prs, who = out["prs"], {c["id"]: i for i, c in enumerate(out["contributors"])}
+        self.assertEqual(prs["base"], "2026-10-01T00:00:00Z")
+        rows = {r[2]: r for r in prs["rows"]}
+        self.assertEqual(rows[0][1:], [0, 0, 1, 2880, 390, 1])                 # merged: repo 0, opened at minute 0, merged after 2 days, replied after 390 minutes, PR 1
+        self.assertEqual(rows[1440][3:], [2, -1, 10, 2])                       # closed without a merge, replied after 10 minutes, PR 2
+        self.assertEqual(rows[2 * 1440 + 720][3:], [0, -1, -1, 3])             # open, no reply, PR 3 (its title is in "open")
+        self.assertEqual({r[0] for r in prs["rows"]}, {who["alice"], who["bob"]})
+        self.assertEqual(prs["open"], [[0, 3, "Fix the thing", "https://x/3"]])
+
+    def test_bot_prs_are_left_out_and_no_prs_is_empty(self):
+        out = self.build([self.pr(1, "renovate[bot]", "2026-10-01T00:00:00Z")], [])
+        self.assertEqual(out["prs"], {"base": None, "rows": [], "open": []})
+
+
 class CountryTest(unittest.TestCase):
     def setUp(self):
         import locations

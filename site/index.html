@@ -31,7 +31,7 @@
   .lens { margin:10px 0 16px; } .lens .legend { margin:6px 0 0; } .lens b { font-size:14px; }
   .kpis .card { margin:0; } .kpi table { margin-top:6px; font-size:12px; } .kpi th, .kpi td { padding:3px 6px; } .kpi th { color:var(--muted); font-weight:500; } .kpi td.n, .kpi th.n { text-align:right; } .kpi td span { display:inline; color:inherit; font-size:inherit; } .kpi b { display:block; font-size:26px; line-height:1.2; } .kpi em { font-style:normal; font-size:13px; display:block; } .kpi span { color:var(--muted); font-size:12px; display:block; }
   h2 { font-size:15px; margin:0 0 4px; } .lede { color:var(--muted); font-size:12px; margin:0 0 10px; }
-  .conc h3 { margin:14px 0 6px; font-size:14px; } .conc input[type=range] { width:260px; max-width:60vw; } .conc output { font-weight:600; min-width:3ch; } #concsent { margin:6px 0; }
+  .conc h3, #hresp h3 { margin:14px 0 6px; font-size:14px; } .conc input[type=range] { width:260px; max-width:60vw; } .conc output { font-weight:600; min-width:3ch; } #concsent { margin:6px 0; }
   .legend { display:flex; gap:14px; font-size:12px; color:var(--muted); margin:4px 0 12px; flex-wrap:wrap; }
   .legend.groups { gap:8px 12px; } .legend .lg { display:flex; gap:6px 14px; flex-wrap:wrap; align-items:center; padding:6px 12px; border:1px solid var(--line); border-radius:8px; background:var(--bg); } .legend .lg .ctl { min-width:0; color:var(--fg); font-weight:700; }
   .legend i { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:5px; }
@@ -40,6 +40,16 @@
   .scroll { max-height:360px; overflow:auto; } #pscroll { max-height:380px; } .scroll th { position:sticky; top:0; background:var(--card); z-index:1; }
   th button { font:inherit; color:inherit; cursor:pointer; padding:0; margin:0; border:0; background:none; text-align:inherit; }
   th { color:var(--muted); font-weight:600; cursor:pointer; user-select:none; white-space:nowrap; } td.n,th.n { text-align:right; font-variant-numeric:tabular-nums; }
+  .cellpick { font:inherit; color:var(--ext); background:none; border:0; padding:0; cursor:pointer; text-decoration:none; } .cellpick:hover { text-decoration:underline; } .sortbtn { color:inherit; font-weight:inherit; text-decoration:none; } .sortbtn:hover { text-decoration:underline; }
+  #resptable tr.grp th { text-align:left; padding-top:12px; font-size:12px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); border-bottom:0; }
+  #resptable .n .v, #opentable .n .v { display:inline-block; min-width:48px; text-align:right; font-variant-numeric:tabular-nums; } #resptable .n .u, #opentable .n .u { display:inline-block; width:30px; margin-left:2px; text-align:left; }
+  #resptable .n .s, #opentable .n .s { display:inline-block; width:68px; margin-left:6px; text-align:left; color:var(--muted); font-size:12px; white-space:nowrap; } #resptable td.n .cellpick, #opentable td.n .cellpick { display:inline-flex; vertical-align:baseline; }
+  #resptable th.n, #opentable th.n, #resptable td.n, #opentable td.n { text-align:right; white-space:nowrap; }
+  #resptable thead .v, #opentable thead .v { min-width:0; width:48px; direction:rtl; white-space:nowrap; }  /* a header longer than the number slot spills to the left, so its right edge stays over the numbers */
+  #resptable, #opentable { table-layout:fixed; } #resptable th:first-child, #opentable th:first-child { width:30%; }  /* the two tables share their columns */
+
+  #resptable td.thin .cellpick, #resptable th.thin .v { opacity:.6; }  /* a column with few PRs is muted */
+  #resptable .indent { padding-left:16px; }
   .members { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; } .members a { padding:2px 10px; border:1px solid var(--line); border-radius:999px; background:var(--bg); color:var(--fg); text-decoration:none; font-size:13px; } .members a:hover { background:var(--hover); }
   tr.member td { background:color-mix(in srgb, var(--ext) 12%, transparent); font-weight:600; } tr.member td:first-child { box-shadow:inset 4px 0 0 var(--ext); }
   tr.member + tr.dim td { border-top:2px solid var(--ext); }
@@ -164,6 +174,8 @@
   <div class="card" id="repolist"><details open id="rdetails"><summary><h2>Repositories</h2></summary><p class="lede">Contributors per repo, split by NVIDIA, other companies and no company identified. Click a repository or a group to filter the page to it.</p><div class="legend"><span><i class="nv"></i>NVIDIA</span><span><i class="ext"></i>From other companies</span><span><i class="una"></i>No company identified</span></div><div id="groupsbox"><h3>Groups</h3><table id="groups"></table><h3>Repositories</h3></div><table id="repos"></table></details></div>
 
   <div class="card" id="health"><details open id="hdetails"><summary><h2>Community health</h2></summary>
+    <div class="controls" id="hviewbar" hidden><b class="ctl">View</b><label><input type="radio" name="hview" value="summary" checked autocomplete="off"> Summary</label><label><input type="radio" name="hview" value="responsiveness" autocomplete="off"> PR handling</label></div>
+    <div id="hsummary">
     <p class="lede">How the work is spread across people and companies, and who is new, for the selected window and repository.</p>
     <div class="kpis" id="healthkpis"></div>
     <div class="conc" id="conc">
@@ -176,7 +188,21 @@
     </div>
     <details><summary>What bus factor and elephant factor mean</summary>
       <p>The <b>bus factor</b> is the smallest number of people who together account for at least half of all contributions in the window. A low number means the work depends on a few people: if they left, much of it would stall. The <b>elephant factor</b> is the same count for companies, so 1 means a single company does half the work or more. NVIDIA counts as a company. People with no company identified are left out of the elephant factor, because "unaffiliated" is not one company.</p>
-      <p>Percentages are shares of the contributions in the window (for the elephant factor, of what identified companies contributed). Both use the <a href="#definition">contributions</a> defined below. They are a rough health signal, not a score: a small project will always have a low bus factor.</p></details></details></div>
+      <p>Percentages are shares of the contributions in the window (for the elephant factor, of what identified companies contributed). Both use the <a href="#definition">contributions</a> defined below. They are a rough health signal, not a score: a small project will always have a low bus factor.</p></details>
+    </div>
+    <div id="hresp" hidden>
+      <h3>How quickly are PRs handled?</h3>
+      <p class="lede" id="resplede"></p>
+      <div style="overflow-x:auto"><table id="resptable"></table></div>
+      <p class="sub" id="thinnote" hidden></p>
+      <h3>Open PRs now</h3>
+      <p class="lede" id="openlede"></p>
+      <div class="scroll"><table id="opentable"></table></div>
+      <div id="rlist" hidden></div>
+      <details id="oldest"><summary id="oldestsum">Oldest open external PRs</summary><div class="scroll"><table id="oldesttable"></table></div></details>
+      <details><summary>How this is measured</summary><p id="respnote"></p></details>
+    </div>
+    </details></div>
 
   <div class="card" id="definition"><details><summary>What counts as a contribution</summary>
     <p id="defn"></p>
@@ -249,6 +275,7 @@ fetch("data.json").then(r => r.json()).then(d => {
   const valid = v => /^\d{4}-\d{2}-\d{2}$/.test(v || "");
   let win = HAS_RECENT && qs.get("last") === "24h" ? { from: H24_FROM, to: AS_OF, hours: true }
     : { from: valid(qs.get("from")) ? qs.get("from") : firstDay, to: valid(qs.get("to")) ? qs.get("to") : lastDay };
+  let rangeWin = win.hours ? { from: valid(qs.get("from")) ? qs.get("from") : firstDay, to: valid(qs.get("to")) ? qs.get("to") : lastDay } : win;  // the last date range chosen, for views that cannot use 24 hours
   const rowsNow = () => win.hours ? RECENT_ROWS : A.rows;
   const GROUP = "group:", groupOf = scope => scope && scope.startsWith(GROUP) ? (d.groups || []).find(g => g.name === scope.slice(GROUP.length)) : null;
   // the page follows one repo ("name"), one group ("group:name") or everything (null); the URL carries ?repo= or ?group=
@@ -269,7 +296,7 @@ fetch("data.json").then(r => r.json()).then(d => {
     if (from > to) { errEl.textContent = "Start date must be on or before the end date."; return; }
     const f = from < firstDay ? firstDay : from, t = to > lastDay ? lastDay : to;
     if (f > t) { errEl.textContent = `No data for those dates: pick dates between ${firstDay} and ${lastDay}.`; return; }
-    errEl.textContent = ""; win = { from: f, to: t };
+    errEl.textContent = ""; win = rangeWin = { from: f, to: t };
     const url = new URL(location); url.searchParams.delete("last"); win.from === firstDay && win.to === lastDay ? (url.searchParams.delete("from"), url.searchParams.delete("to")) : (url.searchParams.set("from", win.from), url.searchParams.set("to", win.to));
     history.replaceState(null, "", url); render();
   };
@@ -324,6 +351,7 @@ fetch("data.json").then(r => r.json()).then(d => {
   tvBox.innerHTML = '<b class="ctl">View</b>' + [["total", "Running total"], ["month", "Per month"], ["people", "Active contributors"]].map(([v, n]) => `<label><input type="radio" name="tview" value="${v}"${v === tView ? " checked" : ""}> ${n}</label>`).join("");
   tvBox.querySelectorAll("input").forEach(i => i.onchange = () => { tView = i.value; render(); });
   let tierSel = null;  // the contributor tier the table is limited to, by name
+  let rSel = null, rShown = 50, rSort = null;  // the PR handling cell whose PRs are listed ({k, w}), how many rows, and the column the list is sorted by ({key, desc})
   let pStack = "who";  // what the active-contributor bars are split by: who they are, or new and returning
   const psBox = document.getElementById("pstack");
   psBox.innerHTML = '<b class="ctl">Split by</b>' + [["who", "Who (NVIDIA, external)"], ["new", "New and returning"]].map(([v, n]) => `<label><input type="radio" name="pstack" value="${v}"${v === pStack ? " checked" : ""}> ${n}</label>`).join("");
@@ -395,6 +423,13 @@ fetch("data.json").then(r => r.json()).then(d => {
       ${world.markers.map(m => { const r = by.get(m.name); return `<circle cx="${m.x}" cy="${m.y}" r="4" style="fill:${fill(r && r[shade])};stroke:var(--muted);stroke-width:.7"><title>${esc(tip(m.name, r))}</title></circle>`; }).join("")}</svg>
       <div class="legend"><span>Fewer ${label}</span><span style="width:160px;height:10px;border-radius:5px;border:1px solid var(--line);background:linear-gradient(to right,${fill(1)},${fill(max)})"></span><span>${max.toLocaleString()} ${label} in the busiest country</span>${unknown ? `<span>· Unknown: ${unknown.contributors.toLocaleString()} contributors, not on the map</span>` : ""}</div>`;
   };
+  // a link into the Summary view (such as #conc) has to show it first: fragment navigation does not reveal hidden content
+  const showTarget = el => { if (el && el.closest("#hsummary") && document.getElementById("hsummary").hidden) { document.querySelector("input[name=hview][value=summary]").checked = true; hvSync(); el.scrollIntoView(); } };
+  const hashTarget = () => location.hash.length > 1 ? document.getElementById(decodeURIComponent(location.hash.slice(1))) : null;
+  window.addEventListener("hashchange", () => showTarget(hashTarget()));
+  document.addEventListener("click", e => { const a = e.target.closest && e.target.closest('a[href^="#"]'); if (a && a.getAttribute("href").length > 1) showTarget(document.getElementById(decodeURIComponent(a.getAttribute("href").slice(1)))); });
+  const hvSync = () => { const r = document.querySelector("input[name=hview]:checked").value === "responsiveness"; document.getElementById("hsummary").hidden = r; document.getElementById("hresp").hidden = !r; };
+  document.querySelectorAll("input[name=hview]").forEach(r => r.onchange = hvSync);
   const pvSync = () => { const c = document.querySelector("input[name=pview]:checked").value === "countries"; document.getElementById("ppeople").hidden = c; document.getElementById("pcountries").hidden = !c; };
   document.querySelectorAll("input[name=pview]").forEach(r => r.onchange = pvSync);
   const ctSync = () => { const m = document.querySelector("input[name=ctview]:checked").value === "map"; document.getElementById("cttable").hidden = m; document.getElementById("ctmap").hidden = !m; document.getElementById("ctshade").hidden = !m; };
@@ -469,6 +504,85 @@ fetch("data.json").then(r => r.json()).then(d => {
       const cmp = N.previous == null ? "" : N.previous ? `<span>${N.count > N.previous ? "▲ " : N.count < N.previous ? "▼ " : ""}${Math.abs(Math.round(100 * (N.count - N.previous) / N.previous))}% vs the previous ${days} days (${N.previous.toLocaleString()})</span>` : `<span>none in the previous ${days} days</span>`;
       return `<div class="card kpi"><b>${N.count.toLocaleString()}</b><em>new contributors</em><span>${N.count ? `${N.ext.toLocaleString()} external · ${N.nv.toLocaleString()} NVIDIA · ${N.una.toLocaleString()} unaffiliated` : "no new contributors in this window (the month the data starts is not counted)"}</span><span>first contribution falls in this window</span>${cmp}${!N.count ? "" : `
         <details><summary>Who</summary><table><thead><tr><th>Contributor</th><th>Company</th><th>First</th><th>Repository</th><th class="n">Contributions</th></tr></thead><tbody>${N.list.map(p => `<tr><td>${p.login ? `<a href="https://github.com/${esc(p.login)}">${esc(p.name || p.login)}</a>` : esc(p.name)}</td><td>${esc(label(p.company))}</td><td>${p.first}</td><td>${esc(p.repo)}</td><td class="n">${p.contributions.toLocaleString()}</td></tr>`).join("")}</tbody></table></details>`}</div>`;
+    })();
+
+    // how quickly PRs are answered, and the PRs still open: follows the window (not "the last 24 hours") and the selected repository or group
+    (() => {
+      // 24 hours is too short to measure how long PRs take, so with that window the view uses the last date range chosen (all dates if none), and says so
+      const rWin = win.hours ? rangeWin : win;
+      const RP = DevStats.responsiveness(d, rWin, repoSel), bar = document.getElementById("hviewbar");
+      bar.hidden = !RP;  // the PR handling view only exists when the data has PR times
+      if (!RP) { document.querySelector("input[name=hview][value=summary]").checked = true; hvSync(); return; }
+      hvSync();
+      const focusCell = sel => sel && document.querySelector(`#hresp .cellpick[data-k="${sel.k}"][data-w="${sel.w}"]`)?.focus();  // back to the number that opened the list
+      const dur = m => m == null ? "–" : m < 60 ? `${Math.round(m)} min` : m < 2880 ? `${+(m / 60).toFixed(1)} h` : `${+(m / 1440).toFixed(1)} days`;
+      const KINDS = [["nv", "NVIDIA"], ["ext", "External"], ["una", "Unaffiliated"], ["all", "All"]], W = RP.window, P = RP.previous;
+      document.getElementById("resplede").textContent = "PRs opened in the selected window, by who opened them. Percentages are of the PRs opened. A reply is a comment from someone other than the author; bots do not count.";
+      // a cell is [number, unit, muted text beside it]: three fixed columns, so the digits line up down a column whatever the unit
+      const dash = why => ["–", "", "", why], NONE = dash("No PRs opened in this group"), cell = (g, f) => g.opened ? f(g) : NONE;
+      // one unit across a row, so the four columns compare at a glance: minutes if all are under an hour, hours up to about 4 days, else days
+      const unitFor = vals => { const m = Math.max(0, ...vals.filter(v => v != null)); return m < 60 ? "min" : m < 24000 ? "h" : "days"; };  // hours up to about 16 days
+      const pairUnit = keys => unitFor(keys.flatMap(key => KINDS.map(([k]) => W[k][key])));  // the typical and the 9 in 10 row of a pair share a unit
+      const inUnit = (m, u) => u === "min" ? [Math.round(m), "min"] : u === "h" ? [+(m / 60).toFixed(1), "h"] : [+(m / 1440).toFixed(1), "days"];
+      const was = (k, key, u) => P && P[k][key] != null ? `was ${inUnit(P[k][key], u).join(" ")}` : "";
+      const pctParts = (n, t) => { const l = DevStats.pctLabel(n, t); return [l.slice(0, -1), "%"]; };
+      const ageText = days => `${+days.toFixed(days < 10 ? 1 : 0)} d`;
+      const pick = (k, w, v) => v[0] === "–" ? `<span class="v"${v[3] ? ` title="${esc(v[3])}"` : ""}>–</span><span class="u"></span><span class="s"></span>` : v[0] === "0" ? `<span class="v">0</span><span class="u"></span><span class="s"${v[3] ? ` title="${esc(v[3])}"` : ""}>${v[2] || ""}</span>` : `<button type="button" class="cellpick" data-k="${k}" data-w="${w}" title="List these PRs"><span class="v">${v[0]}</span><span class="u">${v[1]}</span></button><span class="s"${v[3] ? ` title="${esc(v[3])}"` : ""}>${v[2]}</span>`;
+      const minTip = ` Shown when there are at least ${DevStats.MIN_FOR_SLOW} PRs to judge by.`;
+      const replyTip = "Of the PRs that got a reply, 9 in 10 got it within this time; the slowest 1 in 10 waited longer. PRs with no reply are not in this number." + minTip, mergeTip = "Of the merged PRs, 9 in 10 were merged within this time; the slowest 1 in 10 took longer." + minTip;
+      const share = (n, g) => n ? [n.toLocaleString(), "", DevStats.pctLabel(n, g.opened), `${DevStats.pctLabel(n, g.opened)} of the ${g.opened.toLocaleString()} PRs opened`] : ["0", "", "0%", `None of the ${g.opened.toLocaleString()} PRs opened`];  // a count and its share of the PRs opened; a real zero is shown as 0, not as a dash
+      // a time row: the same unit in every column, with the earlier window's figure in that unit
+      const timed = (pair, key, none, few) => { const u = pairUnit(pair); return k => cell(W[k], g => g[key] == null ? dash(g.opened && key.startsWith("slow") ? few : none) : [...inUnit(g[key], u), was(k, key, u)]); };
+      const REPLY = ["medianReply", "slowReply"], MERGE = ["medianMerge", "slowMerge"];
+      const rows = !W ? [] : [
+        { group: "Volume" },
+        ["PRs opened", "opened", k => cell(W[k], g => [g.opened.toLocaleString(), "", ""])],
+        ["PRs merged", "merged", k => cell(W[k], g => share(g.merged, g))],
+        [`<span title="Closed and not merged">Closed without a merge</span>`, "closed", k => cell(W[k], g => share(g.closed, g))],
+        [`<span title="Opened in the window and not yet merged or closed. All open PRs, whenever opened, are in the table below.">Still open</span>`, "stillopen", k => cell(W[k], g => share(g.stillOpen, g))],
+        { group: "Responsiveness" },
+        [`<span title="Time to first reply (TTFR) among the PRs that got a reply: the middle one, half were answered faster, half slower">Typical time to first reply</span>`, "replied", timed(REPLY, "medianReply", "No PR got a reply", "")],
+        [`<span title="${replyTip}">9 in 10 first replies come within</span>`, "slowreply", timed(REPLY, "slowReply", "No PR got a reply", `Fewer than ${DevStats.MIN_FOR_SLOW} PRs that got a reply to judge by`)],
+        [`<span title="Closed without a merge or still open, and nobody but the author has commented. Merged PRs with no comment are not counted: a merge is a response. The two rows below split it.">No response</span>`, "noresponse", k => cell(W[k], g => share(g.closedNoReply + g.openNoReply, g))],
+        [`<span class="indent" title="Closed without a merge, and nobody but the author commented. Often the author closed it themselves (superseded, withdrawn or a draft); who closed a PR is not recorded yet, so it can be a serious problem or none.">Closed unmerged, no reply</span>`, "closednoreply", k => cell(W[k], g => share(g.closedNoReply, g))],
+        [`<span class="indent" title="Opened in the window, still open, and nobody but the author has commented. The note is how long the longest has waited. All open PRs are in the table below.">Open with no reply yet</span>`, "opennoreply", k => cell(W[k], g => { const r = share(g.openNoReply, g); return g.openNoReply ? [r[0], "", `oldest ${ageText(g.oldestNoReply)}`, `${r[2]} of the ${g.opened.toLocaleString()} PRs opened. The longest has waited ${ageText(g.oldestNoReply)}.`] : r; })],
+        { group: "Throughput" },
+        [`<span title="Among the merged PRs: the middle one, half were merged faster, half slower">Typical time to merge</span>`, "merged", timed(MERGE, "medianMerge", "No PR has been merged", "")],
+        [`<span title="${mergeTip}">9 in 10 merged PRs were merged within</span>`, "slowmerge", timed(MERGE, "slowMerge", "No PR has been merged", `Fewer than ${DevStats.MIN_FOR_SLOW} merged PRs to judge by`)],
+      ];
+      // a group with few PRs is shown muted, with a note on its heading: its numbers move with each PR
+      const thin = k => W && W[k].opened > 0 && W[k].opened < DevStats.MIN_FOR_SLOW;
+      const head = ([k, n]) => `<th class="n${thin(k) ? " thin" : ""}"${thin(k) ? ` title="Only ${W[k].opened} PRs in this group: read it with care"` : ""}><span class="v">${n}</span><span class="u"></span><span class="s"></span></th>`;
+      const few = W ? KINDS.filter(([k]) => thin(k)) : [];
+      document.getElementById("thinnote").hidden = !few.length;
+      document.getElementById("thinnote").textContent = few.length ? `${few.map(([k, n]) => `${n} has only ${W[k].opened} PR${W[k].opened === 1 ? "" : "s"}`).join(" and ")}, so ${few.length === 1 ? "its figures are" : "their figures are"} muted: read them with care.` : "";
+      document.getElementById("resptable").innerHTML = W ? `<thead><tr><th></th>${KINDS.map(head).join("")}</tr></thead><tbody>${rows.map(r => r.group ? `<tr class="grp"><th colspan="${KINDS.length + 1}">${r.group}</th></tr>` : `<tr><td>${r[0]}</td>${KINDS.map(([k]) => `<td class="n${thin(k) ? " thin" : ""}">${pick(k, r[1], r[2](k))}</td>`).join("")}</tr>`).join("")}</tbody>` : "";
+      const O = RP.open;
+      document.getElementById("openlede").textContent = `${O.total.toLocaleString()} open PRs as of ${tsText(AS_OF)} UTC, by how long they have been open. Click a number to list its PRs.`;
+      document.getElementById("opentable").innerHTML = `<thead><tr><th>Open for</th>${KINDS.map(([, n]) => `<th class="n"><span class="v">${n}</span><span class="u"></span><span class="s"></span></th>`).join("")}</tr></thead><tbody>${O.bands.map((b, i) => `<tr><td>${b.label}</td>${KINDS.map(([k]) => `<td class="n">${pick(k, "open" + i, b[k] ? [b[k].toLocaleString(), "", ""] : ["0", "", ""])}</td>`).join("")}</tr>`).join("")}</tbody>`;
+      // the PRs behind the number that was clicked
+      const WHAT = { opened: "opened in the window", replied: "that got a reply", merged: "merged", closed: "closed without a merge", stillopen: "still open", noresponse: "with no response", closednoreply: "closed unmerged with no reply", opennoreply: "open with no reply yet", slowreply: "past the 9 in 10 mark for a first reply", slowmerge: "past the 9 in 10 mark for merging" };
+      const box = document.getElementById("rlist");
+      box.hidden = !rSel;
+      if (rSel) {
+        const L = DevStats.prList(d, rWin, repoSel, rSel.k, rSel.w), mark = W && W[rSel.k], slowWhat = mark && mark.slowReply != null && rSel.w === "slowreply" ? `that waited ${dur(mark.slowReply)} or more for a first reply` : mark && mark.slowMerge != null && rSel.w === "slowmerge" ? `that took ${dur(mark.slowMerge)} or more to merge` : "", kn = KINDS.find(([k]) => k === rSel.k)[1], band = /^open\d$/.test(rSel.w) ? O.bands[+rSel.w.slice(4)].label : "";
+        const key = rSort && rSort.key, val = r => key === "reply" ? r.reply : key === "merge" ? (r.status === "open" ? r.days * 1440 : r.merge) : key === "opened" ? r.t : 0;
+        const rowsL = key ? [...L.rows].sort((a, b) => (rSort.desc ? -1 : 1) * (val(a) - val(b))) : L.rows, shown = rowsL.slice(0, rShown);
+        const th = (k, text, n) => `<th${n ? ' class="n"' : ""}><button type="button" class="cellpick sortbtn" data-sort="${k}" title="Sort by this column">${text}${key === k ? (rSort.desc ? " ▼" : " ▲") : ""}</button></th>`;
+        box.innerHTML = `<h3>${esc(kn)} · ${band ? "open for " + esc(band.toLowerCase()) : esc(slowWhat || WHAT[rSel.w])} <span class="sub">(${L.total.toLocaleString()})</span> <button type="button" class="cellpick" id="rclose">Close</button></h3>
+          <div class="scroll"><table><thead><tr><th>PR</th><th>Repository</th><th>Author</th><th>Company</th>${th("opened", "Opened")}<th>Status</th>${th("reply", "First reply", 1)}${th("merge", "Merged after / open for", 1)}</tr></thead><tbody>${shown.map(r => `<tr><td>${r.url ? `<a href="${esc(r.url)}">${esc(r.title || `#${r.number}`)}</a>` : esc(r.title || `#${r.number}`)}</td><td>${esc(r.repo)}</td><td>${r.login ? `<a href="https://github.com/${esc(r.login)}">${esc(r.author || r.login)}</a>` : esc(r.author)}</td><td>${esc(label(r.company))}</td><td style="white-space:nowrap">${r.opened}</td><td>${r.status}</td><td class="n">${r.reply >= 0 ? dur(r.reply) : "–"}</td><td class="n">${r.status === "merged" ? dur(r.merge) : r.status === "open" ? dur(r.days * 1440) : "–"}</td></tr>`).join("") || '<tr><td colspan="8" class="sub">No PRs.</td></tr>'}</tbody></table></div>
+          ${rowsL.length > shown.length ? `<p><button type="button" class="cellpick" id="rmore">Show ${Math.min(50, rowsL.length - shown.length)} more of ${(rowsL.length - shown.length).toLocaleString()} left</button></p>` : ""}`;
+        // render() replaces these buttons, so each handler puts the focus back on the new one: a keyboard user can press Enter again
+        document.getElementById("rclose").onclick = () => { const was = rSel; rSel = null; render(); focusCell(was); };
+        const more = document.getElementById("rmore"); if (more) more.onclick = () => { rShown += 50; render(); (document.getElementById("rmore") || document.getElementById("rclose")).focus(); };
+        box.querySelectorAll("[data-sort]").forEach(b => b.onclick = () => { const k = b.dataset.sort; rSort = rSort && rSort.key === k ? { key: k, desc: !rSort.desc } : { key: k, desc: k !== "opened" }; render(); document.querySelector(`#rlist [data-sort="${k}"]`)?.focus(); });
+      }
+      document.querySelectorAll("#hresp .cellpick[data-k]").forEach(b => b.onclick = () => { const sel = { k: b.dataset.k, w: b.dataset.w }; rSel = rSel && rSel.k === sel.k && rSel.w === sel.w ? null : sel; rShown = 50; rSort = null; render(); focusCell(sel); if (rSel) document.getElementById("rlist").scrollIntoView({ behavior: "smooth", block: "nearest" }); });  // the list is below both tables: bring it into view
+      const old = O.oldestExternal.slice(0, 10);
+      document.getElementById("oldest").hidden = !old.length;
+      document.getElementById("oldestsum").textContent = `Oldest open external PRs (${old.length} of ${O.oldestExternal.length})`;
+      document.getElementById("oldesttable").innerHTML = `<thead><tr><th>PR</th><th>Repository</th><th>Author</th><th>Company</th><th class="n">Open for</th><th>Replied</th></tr></thead><tbody>${old.map(p => `<tr><td>${p.url ? `<a href="${esc(p.url)}">${esc(p.title || "#" + p.number)}</a>` : esc(p.title || "#" + p.number)}</td><td>${esc(p.repo)}</td><td>${p.login ? `<a href="https://github.com/${esc(p.login)}">${esc(p.author || p.login)}</a>` : esc(p.author)}</td><td>${esc(label(p.company))}</td><td class="n">${dur(p.days * 1440)}</td><td>${p.replied ? "yes" : "no"}</td></tr>`).join("")}</tbody>`;
+      document.getElementById("respnote").textContent = `Every row is about the PRs opened in the window, as they stand now. A bare approval leaves no comment, so it is not a reply. Every percentage is of the PRs opened. "was" is the same figure for the window of the same length before.`;
     })();
 
     const range = t => t.max == null ? `${t.min}+` : t.min === t.max ? `${t.min}` : `${t.min}–${t.max}`, maxTier = Math.max(1, ...K.tiers.map(t => t.total));
