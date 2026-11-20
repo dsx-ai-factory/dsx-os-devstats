@@ -8,24 +8,29 @@ easy to see.
 
 ## What the dashboard shows
 
-Four sections, for any date range (including the last 24 hours) and for all repositories, one repository or one group of
-them. Most numbers are split **NVIDIA / External / Unaffiliated**.
+Four sections. Pick the dates and the repositories (all, one, or a group) and every section follows. Most numbers are
+split **NVIDIA / External / Unaffiliated**.
 
-- **Overview:** the dates and repositories the page follows, and the headline numbers: contributions, merged PRs,
-  contributors, new contributors, contributing companies, and how quickly External PRs get a first reply.
-- **Activity:** contributions over time (running total or per month, by kind of contribution) and active contributors per
-  month, new against returning, with retention.
-- **Health:** how dependent the work is on a few people or companies (**bus factor**, **elephant factor**, how
-  concentrated the work is) and who is joining. **PR handling** shows time to first reply and to merge, PRs closed or still
-  open with no reply, and open PRs by age, by who opened them; click any number to list the PRs behind it.
-- **Contributions:** the same people read four ways: **by contributor** (tiers and a searchable table), **by company**
-  (with each company's people and repositories, and a company-by-month heatmap), **by repository and group** (with bus and
-  elephant factor for each) and **by country** (table or world map).
+- **Overview:** headline numbers: contributions, merged PRs, contributors, new contributors, companies, and how quickly
+  External PRs get a first reply.
+- **Activity:** how contributions grow over time, and how many people are active each month, new or returning.
+- **Health:**
+  - how dependent the work is on a few people or companies: **bus factor**, **elephant factor**, concentration
+  - **PR handling:** time to first reply and to merge, PRs with no reply, open PRs by age; click a number to list the PRs
+- **Contributions:** the same people, four ways:
+  - **by contributor:** tiers and a searchable table
+  - **by company:** people and repositories per company, and a company-by-month heatmap
+  - **by repository and group:** with bus and elephant factor for each
+  - **by country:** a table or a world map
 
-Every person's company comes with how it was decided (commit email, sign-off, org, GitHub profile, a hand-made entry and
-more; see [docs/affiliation.md](docs/affiliation.md)). A "?" beside each section explains its terms, the dates, repository,
-group and view are kept in the page address so a link opens the same slice, and clicking the title in the top bar resets it.
-Bots and service accounts are left out and listed.
+Also:
+
+- Each person's company shows how it was decided (commit email, sign-off, org, GitHub profile, a hand-made entry and more;
+  see [docs/affiliation.md](docs/affiliation.md)).
+- A "?" beside each section explains its terms.
+- The dates, repository, group and view are in the page address, so a link opens the same slice. Clicking the title in the
+  top bar resets everything.
+- Bots and service accounts are left out and listed.
 
 Rebuilt every night at midnight Pacific; the top bar shows when the data was last collected. A
 [summary card](https://automatic-adventure-2my4nez.pages.github.io/pulse.svg) of the last 30 days is published
