@@ -61,6 +61,16 @@ email_domains:
   ucsd.edu: UC San Diego
   ucla.edu: UC Los Angeles
   eng.ox.ac.uk: University of Oxford
+  sap.com: SAP
+  baseten.co: Baseten
+  bytedance.com: ByteDance
+  heygen.com: HeyGen
+  hcompany.ai: H Company
+  lyceum.technology: Lyceum
+  latitude.sh: Latitude.sh
+  osc.edu: Ohio Supercomputer Center
+  usc.edu: University of Southern California
+  umich.edu: University of Michigan
 company_aliases:
   aws: AWS
   datadog: Datadog
@@ -224,6 +234,36 @@ login_overrides:
   TheVicky1: Birla Institute of Technology and Science, Pilani  # Vicky Patel, confirmed by Arun
   SebTardif: xAI  # Sebastien Tardif, confirmed by Arun
   dundysm: Pilot Company  # Dundy Pasupuleti, confirmed by Arun
+  bugra-gedik-nv: NVIDIA  # bugra-gedik-nv (no public name on GitHub), NVIDIA marker in the login
+  jianli-NV: NVIDIA  # jianli-NV (no public name on GitHub), NVIDIA marker in the login
+  nvda-mesharma: NVIDIA  # Meenakshi Sharma, confirmed by Arun
+  jingyu-nvidia: NVIDIA  # Jingyu Li, NVIDIA marker in the login
+  harshitd-nv: NVIDIA  # harshitd-nv (no public name on GitHub), NVIDIA marker in the login
+  brusmith-nvidia: NVIDIA  # brusmith-nvidia (no public name on GitHub), NVIDIA marker in the login
+  kirill-shoikhet-nvda: NVIDIA  # kirill-shoikhet-nvda (no public name on GitHub), NVIDIA marker in the login
+  zaclu-nv: NVIDIA  # Zac Lu, NVIDIA marker in the login
+  hollyl-cmyk: NVIDIA  # hollyl-cmyk (no public name on GitHub, the name field reads hollyl-nv), NVIDIA marker
+  moyaz-nvidia: NVIDIA  # moyaz-nvidia (no public name on GitHub), NVIDIA marker in the login
+  aherrnvidia: NVIDIA  # aherrnvidia (no public name on GitHub), NVIDIA marker in the login
+  khushir-nv: NVIDIA  # khushir-nv (no public name on GitHub), NVIDIA marker in the login
+  nv-mollys: NVIDIA  # nv-mollys (no public name on GitHub), NVIDIA marker in the login
+  rsalagame-nvidia: NVIDIA  # rsalagame-nvidia (no public name on GitHub), NVIDIA marker in the login
+  ymankad-nvidia: NVIDIA  # ymankad-nvidia (no public name on GitHub), NVIDIA marker in the login
+  asivanadi0: Tesla  # Anpoo Sivanadi, confirmed by Arun
+  ziyodovanvar: Powergen  # Anvarbek Ziyodov, confirmed by Arun
+  pkousha: NVIDIA  # pkousha (no public name on GitHub), confirmed by Arun
+  v0ropaev: ITQ Ltd  # Dmitry Voropaev, confirmed by Arun
+  amitaekbote: Fireworks  # Amita Ekbote, confirmed by Arun
+  AdheipSingh: Baaz  # AdheipSingh (no public name on GitHub), confirmed by Arun
+  singh1203: Sutherland  # Saurabh (first name only on GitHub), confirmed by Arun
+  Niv-Fadida: Elbit Systems  # Niv Fadida, confirmed by Arun
+  ron-arbo-hpe: HPE  # ron-arbo-hpe (no public name on GitHub), HPE in the login, accepted by Arun
+  dang-kaiko: Kaiko  # dang-kaiko (no public name on GitHub), Kaiko in the login, accepted by Arun
+  jnations-reflection: Reflection AI  # jnations-reflection (no public name on GitHub), Reflection AI in the login, accepted by Arun
+  harshit-anyscale: Anyscale  # harshit-anyscale (no public name on GitHub), Anyscale in the login, accepted by Arun
+  yshiftanlightricks: Lightricks  # Yonatan Shiftan, Lightricks in the login, accepted by Arun
+  mbatuhan-openzeka: OpenZeka  # mbatuhan-openzeka (no public name on GitHub), OpenZeka in the login, accepted by Arun
+  avi-airis: Airis Labs  # avi-airis (no public name on GitHub), Airis in the login, accepted by Arun
 
 bots:
 - dependabot
