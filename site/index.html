@@ -55,6 +55,7 @@
   #resptable td.thin .cellpick, #resptable th.thin .v { opacity:.6; }  /* a column with few PRs is muted */
   #resptable .indent { padding-left:16px; }
   .help { display:inline-flex; align-items:center; justify-content:center; width:16px; height:16px; margin-left:6px; border:1px solid var(--line); border-radius:50%; font-size:11px; font-weight:600; color:var(--muted); vertical-align:2px; } .help:hover { color:var(--ext); border-color:var(--ext); }
+  #helppop { position:absolute; z-index:30; width:min(440px, calc(100vw - 32px)); padding:10px 14px; background:var(--card); color:var(--fg); border:1px solid var(--line); border-radius:8px; box-shadow:0 6px 24px rgba(0,0,0,.2); font-size:13px; } #helppop p { margin:6px 0; } #helppop .x { float:right; margin:-2px -6px 0 8px; border:0; background:none; color:var(--muted); font-size:18px; line-height:1; cursor:pointer; } #helppop h4 { margin:0 0 4px; font-size:13px; }
   /* a label with a definition on hover is marked, so the hover can be found */
   th button span[title], #resptable td:first-child > span[title], #opentable td:first-child > span[title] { border-bottom:1px dotted var(--muted); cursor:help; }
   .hl { color:var(--muted); font-size:12px; margin-left:2px; } .kpilink { display:block; margin-top:6px; font-size:12px; }
@@ -260,7 +261,27 @@ const daysBetween = (a, b) => Math.round((new Date(b + "T00:00:00Z") - new Date(
 
 // the definition starts collapsed, so a link to it opens it, with or without data.json loading: a click on the link, the page loading with #definition, or the hash changing
 const openDefinition = () => { if (location.hash === "#definition") document.querySelector("#definition details").open = true; };
-document.addEventListener("click", e => { if (e.target.closest('a[href="#definition"]')) document.querySelector("#definition details").open = true; });
+// the "?" beside a section title opens the definition in a small box next to it (a click elsewhere, Escape or x closes it);
+// without JS it is still a link to the definition at the bottom. Other links to the definition open it in place.
+let helpFor = null;
+const closeHelp = () => { document.getElementById("helppop")?.remove(); helpFor?.setAttribute("aria-expanded", "false"); helpFor = null; };
+document.addEventListener("click", e => {
+  const help = e.target.closest("a.help");
+  if (help) {
+    e.preventDefault(); e.stopPropagation();  // the "?" sits in a <summary>: do not collapse the section
+    const same = helpFor === help; closeHelp(); if (same) return;
+    const box = document.createElement("div"); box.id = "helppop"; box.setAttribute("role", "dialog"); box.setAttribute("aria-label", "What counts as a contribution");
+    box.innerHTML = '<button type="button" class="x" aria-label="Close">×</button><h4>What counts as a contribution</h4>' + [...document.querySelectorAll("#definition details > p")].map(p => p.outerHTML).join("");
+    document.body.append(box);
+    const r = help.getBoundingClientRect();
+    box.style.top = `${scrollY + r.bottom + 6}px`; box.style.left = `${Math.max(16, Math.min(scrollX + r.left - 8, scrollX + document.documentElement.clientWidth - box.offsetWidth - 16))}px`;
+    help.setAttribute("aria-expanded", "true"); helpFor = help; return;
+  }
+  if (e.target.closest("#helppop .x")) { const h = helpFor; closeHelp(); h?.focus(); return; }
+  if (!e.target.closest("#helppop")) closeHelp();
+  if (e.target.closest('a[href="#definition"]')) document.querySelector("#definition details").open = true;
+}, true);
+document.addEventListener("keydown", e => { if (e.key === "Escape" && helpFor) { const h = helpFor; closeHelp(); h.focus(); } });
 addEventListener("hashchange", openDefinition); openDefinition();
 
 fetch("data.json").then(r => r.json()).then(d => {
