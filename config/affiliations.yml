@@ -251,6 +251,7 @@ login_overrides:
   ymankad-nvidia: NVIDIA  # NVIDIA marker in the login
   asivanadi0: Tesla  # Anpoo Sivanadi, confirmed by Arun
   ziyodovanvar: Powergen  # confirmed by Arun
+  pkousha: NVIDIA  # confirmed by Arun
   v0ropaev: ITQ Ltd  # Dmitry Voropaev, confirmed by Arun
   amitaekbote: Fireworks  # Amita Ekbote, confirmed by Arun
   AdheipSingh: Baaz  # confirmed by Arun
