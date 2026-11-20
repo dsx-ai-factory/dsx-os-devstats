@@ -26,8 +26,9 @@ split **NVIDIA / External / Unaffiliated**.
 ## Using the dashboard
 
 - A "?" beside each section explains its terms.
-- The dates, repository, group and view are in the page address, so a link opens the same slice. Clicking the title in the
-  top bar resets everything.
+- The dates, the repository or group, and the open Contributions and Health view are in the page address, so a link opens
+  the same slice (a choice such as Table or Map, and the search boxes, are not). Clicking the title in the top bar resets
+  everything.
 - Bots and service accounts are left out and listed.
 - A [summary card](https://automatic-adventure-2my4nez.pages.github.io/pulse.svg) of the last 30 days is published
   alongside, for slides and status updates.
@@ -38,7 +39,8 @@ split **NVIDIA / External / Unaffiliated**.
 - **Companies:** each person's company shows how it was decided (commit email, sign-off, org, GitHub profile, a hand-made
   entry and more; see [docs/affiliation.md](docs/affiliation.md)). Is one missing or wrong? Open an
   [Affiliation request](https://github.com/dsx-ai-factory/dsx-os-devstats/issues/new?template=affiliation.yml); one person
-  can list a whole team, and a workflow turns it into a pull request for a maintainer to review.
+  can list a whole team, and a workflow turns it into a pull request for a maintainer to review. Someone already attributed to
+  another company is left as they are and flagged in a comment on the issue, for a maintainer to decide.
 - **What is counted** is defined in [docs/metrics.md](docs/metrics.md).
 
 Inspired by [CNCF DevStats](https://devstats.cncf.io/); affiliations also use [cncf/gitdm](https://github.com/cncf/gitdm).

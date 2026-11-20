@@ -27,9 +27,12 @@ When starting the workflow by hand, put options for `devstats.py` in the **args*
 
 ## Refreshing after a config change
 
-A run started by hand less than 24 hours after the last collection does not fetch anything (see
-[architecture](architecture.md#incremental-collection-and-the-cache-rules)), but it still rebuilds the page from the saved data. So a
-change to `config/affiliations.yml` shows up after a plain manual run in about a minute; `--force` in **args** is not needed for it.
+A run started by hand does not fetch anything when the last run was a finished full run (not a smoke test with `--max-pages` or
+`--skip-users`) less than 24 hours ago, for the same repositories and `--since`, and all the saved repository files are still there (see
+[architecture](architecture.md#incremental-collection-and-the-cache-rules)). If any of that differs, for example the last run
+collected only some repositories through **args**, the run fetches as usual. A skipped run still rebuilds the page from the saved
+data, so a change to `config/affiliations.yml` shows up after a plain manual run in about a minute; `--force` in **args** is not
+needed for it.
 
 ## Schedule
 
