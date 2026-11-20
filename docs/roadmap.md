@@ -48,7 +48,7 @@ Contributions are defined in [metrics](metrics.md).
 - **Stars and forks**: current counts and the 30-day change as headline numbers, plus a history. GitHub only returns current counts, so store a daily snapshot (in a data branch, since CI
   artifacts expire)
 - **Event annotations**: annotate the trend with events (workshops, KubeCon, GTC) from a small `config/events.json`, to show their effect
-- **Page grouping**: keep the page from growing a card per measure: each new measure becomes a view in the section it belongs to (Overview, Activity, Contributors, Repositories, Health; the Contributors section covers people, companies and countries), and a new section needs a reason. Activity keeps its name. First step, as one small change: URL-backed views (`?view=`) next to the existing window and repo parameters, a headline number per view, the rule written in [architecture](architecture.md), and the same view controls in every card. Merging cards waits until an item forces it
+- **Page grouping**: keep the page from growing a card per measure: each new measure becomes a view in the section it belongs to (Overview, Activity, Contributions, Repositories, Health). Contributions would hold Contributors (people and countries) and Companies as views inside it, so the same contributions are read by who did them and by which company, and a new section needs a reason. Activity keeps its name. First step, as one small change: URL-backed views (`?view=`) next to the existing window and repo parameters, a headline number per view, the rule written in [architecture](architecture.md), and the same view controls in every card. Merging cards waits until an item forces it
 
 ## Phase 3: Health and the contributor funnel
 
