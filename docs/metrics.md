@@ -90,7 +90,7 @@ The Response time view of Community health. It follows the selected repository (
 
 **PRs opened in the window**, by who opened them (NVIDIA, external, unaffiliated, and all together), in three groups. It needs a range of dates; for "the last 24 hours" the view shows only the open PRs. Every row is about the PRs opened in the window, as they stand now, and counts show their share of the PRs opened.
 
-*Volume (context)*
+*Volume*
 - **PRs opened:** the denominator for everything else.
 - **PRs merged:** how many of them have been merged since, with the share. Recent PRs have had less time.
 

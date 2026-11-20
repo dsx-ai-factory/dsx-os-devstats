@@ -507,7 +507,7 @@ fetch("data.json").then(r => r.json()).then(d => {
       const slowTip = "9 in 10 PRs were faster than this. Shown when there are at least " + DevStats.MIN_FOR_SLOW + " PRs to judge by.";
       const share = (n, g) => n ? `${n.toLocaleString()} <span class="sub">${DevStats.pctLabel(n, g.opened)}</span>` : "–";  // a count with its share of the PRs opened
       const rows = !W ? [] : [
-        { group: "Volume", sub: "context" },
+        { group: "Volume" },
         ["PRs opened", "opened", k => cell(W[k], g => g.opened.toLocaleString())],
         ["PRs merged", "merged", k => cell(W[k], g => share(g.merged, g))],
         { group: "Responsiveness" },
