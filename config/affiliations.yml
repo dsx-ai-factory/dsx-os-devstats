@@ -241,6 +241,9 @@ service_accounts:
 # NVIDIA automation accounts: 1,568 PRs and 145 commits from nvidia-ci-cd, 214 PRs from KaiPilotBot, confirmed by Arun
 - nvidia-ci-cd
 - KaiPilotBot
+# Third-party and NVIDIA bots that are ordinary user accounts
+- codecov-commenter
+- svcrenovate-bot
 # Automation that only appears as a commit author name, with no GitHub login (the name is matched when there is no login)
 - NVCF OSS Bot
 - BURN_BOT
