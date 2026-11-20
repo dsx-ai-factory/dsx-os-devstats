@@ -4,7 +4,7 @@
 
 A dashboard for the DSX OS open source repositories. It shows who contributes, which companies they work for, and how
 healthy the community is, with NVIDIA shown separately from external companies so growth in outside contribution is
-easy to see.
+easy to see. It is rebuilt every night at midnight Pacific, and the top bar shows when the data was last collected.
 
 ## What the dashboard shows
 
@@ -29,10 +29,8 @@ split **NVIDIA / External / Unaffiliated**.
 - The dates, repository, group and view are in the page address, so a link opens the same slice. Clicking the title in the
   top bar resets everything.
 - Bots and service accounts are left out and listed.
-
-Rebuilt every night at midnight Pacific; the top bar shows when the data was last collected. A
-[summary card](https://automatic-adventure-2my4nez.pages.github.io/pulse.svg) of the last 30 days is published
-alongside, for slides and status updates.
+- A [summary card](https://automatic-adventure-2my4nez.pages.github.io/pulse.svg) of the last 30 days is published
+  alongside, for slides and status updates.
 
 ## Keeping it accurate
 
