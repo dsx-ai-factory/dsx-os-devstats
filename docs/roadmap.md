@@ -11,15 +11,14 @@ kata-containers, ovn-kubernetes and our fork of ovn-kubernetes. Runs locally and
 **Attributes** people to companies, with a recorded basis for each (see [affiliation](affiliation.md)). Coverage is 56.7%
 of 3,216 contributors; the 1,391 unaffiliated hold under 4% of contributions.
 
-**Shows**, in seven sections:
+**Shows**, in six sections:
 
 - **Overview**: the date window and headline cards, with the NVIDIA / external / unaffiliated split for contributions, merged PRs and contributors
 - **Activity**: running total, per month, and active contributors (new vs returning, with monthly retention)
 - **Contributors**: contributor tiers and a filterable contributor table
 - **Companies**: contributing companies with drilldown, and a company-by-month heatmap
 - **Repositories**: contributors per repository, with bus factor and elephant factor
-- **Community health**: bus factor, elephant factor, active-contributor momentum, new contributors, and how concentrated the work is (the top X% of contributions or contributors, with the NVIDIA / external / unaffiliated split and named companies)
-- **Responsiveness**: how quickly PRs are answered and the open PRs by age
+- **Community health**: bus factor, elephant factor, active-contributor momentum, new contributors, and how concentrated the work is (the top X% of contributions or contributors, with the NVIDIA / external / unaffiliated split and named companies); a Responsiveness view shows how quickly PRs are answered and the open PRs by age
 
 Contributions are defined in [metrics](metrics.md).
 

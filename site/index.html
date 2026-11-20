@@ -31,7 +31,7 @@
   .lens { margin:10px 0 16px; } .lens .legend { margin:6px 0 0; } .lens b { font-size:14px; }
   .kpis .card { margin:0; } .kpi table { margin-top:6px; font-size:12px; } .kpi th, .kpi td { padding:3px 6px; } .kpi th { color:var(--muted); font-weight:500; } .kpi td.n, .kpi th.n { text-align:right; } .kpi td span { display:inline; color:inherit; font-size:inherit; } .kpi b { display:block; font-size:26px; line-height:1.2; } .kpi em { font-style:normal; font-size:13px; display:block; } .kpi span { color:var(--muted); font-size:12px; display:block; }
   h2 { font-size:15px; margin:0 0 4px; } .lede { color:var(--muted); font-size:12px; margin:0 0 10px; }
-  .conc h3, #rcard h3 { margin:14px 0 6px; font-size:14px; } .conc input[type=range] { width:260px; max-width:60vw; } .conc output { font-weight:600; min-width:3ch; } #concsent { margin:6px 0; }
+  .conc h3, #hresp h3 { margin:14px 0 6px; font-size:14px; } .conc input[type=range] { width:260px; max-width:60vw; } .conc output { font-weight:600; min-width:3ch; } #concsent { margin:6px 0; }
   .legend { display:flex; gap:14px; font-size:12px; color:var(--muted); margin:4px 0 12px; flex-wrap:wrap; }
   .legend.groups { gap:8px 12px; } .legend .lg { display:flex; gap:6px 14px; flex-wrap:wrap; align-items:center; padding:6px 12px; border:1px solid var(--line); border-radius:8px; background:var(--bg); } .legend .lg .ctl { min-width:0; color:var(--fg); font-weight:700; }
   .legend i { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:5px; }
@@ -55,7 +55,7 @@
   .tag.una { background:transparent; color:var(--una); border-color:var(--una); }
   .controls { display:flex; gap:12px; align-items:center; margin-bottom:8px; flex-wrap:wrap; font-size:13px; }
   input[type=search] { padding:5px 8px; border:1px solid var(--line); border-radius:6px; background:var(--card); color:var(--fg); }
-  a { color:var(--ext); text-decoration:none; } details { font-size:13px; } summary { cursor:pointer; color:var(--muted); } #codetails > summary, #pdetails > summary, #adetails > summary, #rdetails > summary, #hdetails > summary, #rdetails2 > summary { color:inherit; } #codetails > summary h2, #pdetails > summary h2, #adetails > summary h2, #rdetails > summary h2, #hdetails > summary h2, #rdetails2 > summary h2 { display:inline; }
+  a { color:var(--ext); text-decoration:none; } details { font-size:13px; } summary { cursor:pointer; color:var(--muted); } #codetails > summary, #pdetails > summary, #adetails > summary, #rdetails > summary, #hdetails > summary { color:inherit; } #codetails > summary h2, #pdetails > summary h2, #adetails > summary h2, #rdetails > summary h2, #hdetails > summary h2 { display:inline; }
   .heat { width:auto; border-collapse:separate; border-spacing:2px; } .heat td,.heat th { border:0; padding:0; text-align:center; }
   .heat th.rowh { text-align:left; padding-right:10px; white-space:nowrap; font-weight:500; color:var(--fg); cursor:default; max-width:220px; overflow:hidden; text-overflow:ellipsis; }
   .heat th.colh { font-size:10px; color:var(--muted); font-weight:400; cursor:default; padding-bottom:3px; }
@@ -76,7 +76,7 @@
     <a class="gh" href="https://github.com/dsx-ai-factory/dsx-os-devstats" title="dsx-os-devstats on GitHub" aria-label="dsx-os-devstats on GitHub"><svg viewBox="0 0 16 16" width="22" height="22" aria-hidden="true" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
     <div class="sub">Contributors across <a href="repos.yml">DSX OS repos</a> · <a href="pulse.svg">Summary card</a> · <span id="gen"></span></div>
   </div>
-  <nav id="secnav" aria-label="Sections"><a href="#overview">Overview</a><a href="#overtime">Activity</a><a href="#pcard">Contributors</a><a href="#cocard">Companies</a><a href="#repolist">Repositories</a><a href="#health">Health</a><a href="#rcard" id="navresp">Responsiveness</a></nav>
+  <nav id="secnav" aria-label="Sections"><a href="#overview">Overview</a><a href="#overtime">Activity</a><a href="#pcard">Contributors</a><a href="#cocard">Companies</a><a href="#repolist">Repositories</a><a href="#health">Health</a></nav>
 </header>
 <main>
   <h2 id="overview">Overview</h2>
@@ -164,6 +164,8 @@
   <div class="card" id="repolist"><details open id="rdetails"><summary><h2>Repositories</h2></summary><p class="lede">Contributors per repo, split by NVIDIA, other companies and no company identified. Click a repository or a group to filter the page to it.</p><div class="legend"><span><i class="nv"></i>NVIDIA</span><span><i class="ext"></i>From other companies</span><span><i class="una"></i>No company identified</span></div><div id="groupsbox"><h3>Groups</h3><table id="groups"></table><h3>Repositories</h3></div><table id="repos"></table></details></div>
 
   <div class="card" id="health"><details open id="hdetails"><summary><h2>Community health</h2></summary>
+    <div class="controls" id="hviewbar" hidden><b class="ctl">View</b><label><input type="radio" name="hview" value="summary" checked autocomplete="off"> Summary</label><label><input type="radio" name="hview" value="responsiveness" autocomplete="off"> Responsiveness</label></div>
+    <div id="hsummary">
     <p class="lede">How the work is spread across people and companies, and who is new, for the selected window and repository.</p>
     <div class="kpis" id="healthkpis"></div>
     <div class="conc" id="conc">
@@ -176,17 +178,18 @@
     </div>
     <details><summary>What bus factor and elephant factor mean</summary>
       <p>The <b>bus factor</b> is the smallest number of people who together account for at least half of all contributions in the window. A low number means the work depends on a few people: if they left, much of it would stall. The <b>elephant factor</b> is the same count for companies, so 1 means a single company does half the work or more. NVIDIA counts as a company. People with no company identified are left out of the elephant factor, because "unaffiliated" is not one company.</p>
-      <p>Percentages are shares of the contributions in the window (for the elephant factor, of what identified companies contributed). Both use the <a href="#definition">contributions</a> defined below. They are a rough health signal, not a score: a small project will always have a low bus factor.</p></details></details></div>
-
-  <div class="card" id="rcard" hidden><details open id="rdetails2"><summary><h2>PR responsiveness</h2></summary>
-    <p class="lede" id="resplede"></p>
-    <div class="scroll"><table id="resptable"></table></div>
-    <h3>Open PRs now</h3>
-    <p class="lede" id="openlede"></p>
-    <div class="scroll"><table id="opentable"></table></div>
-    <details id="oldest"><summary id="oldestsum">Oldest open external PRs</summary><div class="scroll"><table id="oldesttable"></table></div></details>
-    <details><summary>How this is measured</summary><p id="respnote"></p></details>
-  </details></div>
+      <p>Percentages are shares of the contributions in the window (for the elephant factor, of what identified companies contributed). Both use the <a href="#definition">contributions</a> defined below. They are a rough health signal, not a score: a small project will always have a low bus factor.</p></details>
+    </div>
+    <div id="hresp" hidden>
+      <p class="lede" id="resplede"></p>
+      <div class="scroll"><table id="resptable"></table></div>
+      <h3>Open PRs now</h3>
+      <p class="lede" id="openlede"></p>
+      <div class="scroll"><table id="opentable"></table></div>
+      <details id="oldest"><summary id="oldestsum">Oldest open external PRs</summary><div class="scroll"><table id="oldesttable"></table></div></details>
+      <details><summary>How this is measured</summary><p id="respnote"></p></details>
+    </div>
+    </details></div>
 
   <div class="card" id="definition"><details><summary>What counts as a contribution</summary>
     <p id="defn"></p>
@@ -405,6 +408,8 @@ fetch("data.json").then(r => r.json()).then(d => {
       ${world.markers.map(m => { const r = by.get(m.name); return `<circle cx="${m.x}" cy="${m.y}" r="4" style="fill:${fill(r && r[shade])};stroke:var(--muted);stroke-width:.7"><title>${esc(tip(m.name, r))}</title></circle>`; }).join("")}</svg>
       <div class="legend"><span>Fewer ${label}</span><span style="width:160px;height:10px;border-radius:5px;border:1px solid var(--line);background:linear-gradient(to right,${fill(1)},${fill(max)})"></span><span>${max.toLocaleString()} ${label} in the busiest country</span>${unknown ? `<span>· Unknown: ${unknown.contributors.toLocaleString()} contributors, not on the map</span>` : ""}</div>`;
   };
+  const hvSync = () => { const r = document.querySelector("input[name=hview]:checked").value === "responsiveness"; document.getElementById("hsummary").hidden = r; document.getElementById("hresp").hidden = !r; };
+  document.querySelectorAll("input[name=hview]").forEach(r => r.onchange = hvSync);
   const pvSync = () => { const c = document.querySelector("input[name=pview]:checked").value === "countries"; document.getElementById("ppeople").hidden = c; document.getElementById("pcountries").hidden = !c; };
   document.querySelectorAll("input[name=pview]").forEach(r => r.onchange = pvSync);
   const ctSync = () => { const m = document.querySelector("input[name=ctview]:checked").value === "map"; document.getElementById("cttable").hidden = m; document.getElementById("ctmap").hidden = !m; document.getElementById("ctshade").hidden = !m; };
@@ -483,9 +488,10 @@ fetch("data.json").then(r => r.json()).then(d => {
 
     // how quickly PRs are answered, and the PRs still open: follows the window (not "the last 24 hours") and the selected repository or group
     (() => {
-      const RP = DevStats.responsiveness(d, win.hours ? null : win, repoSel), box = document.getElementById("rcard");
-      box.hidden = !RP; document.getElementById("navresp").hidden = !RP;
-      if (!RP) return;
+      const RP = DevStats.responsiveness(d, win.hours ? null : win, repoSel), bar = document.getElementById("hviewbar");
+      bar.hidden = !RP;  // the Responsiveness view only exists when the data has PR times
+      if (!RP) { document.querySelector("input[name=hview][value=summary]").checked = true; hvSync(); return; }
+      hvSync();
       const dur = m => m == null ? "–" : m < 60 ? `${Math.round(m)} min` : m < 2880 ? `${+(m / 60).toFixed(1)} h` : `${+(m / 1440).toFixed(1)} days`;
       const KINDS = [["nv", "NVIDIA"], ["ext", "External"], ["una", "Unaffiliated"], ["all", "All"]], W = RP.window, P = RP.previous;
       const days = win.hours ? 0 : daysBetween(win.from, win.to), F = DevStats.FAST;

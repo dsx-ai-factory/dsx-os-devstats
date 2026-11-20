@@ -86,7 +86,7 @@ All of these follow the selected window and repository (or group of repositories
 
 ## PR responsiveness
 
-The Responsiveness section. It follows the selected repository (or group of repositories). It has two parts.
+The Responsiveness view of Community health. It follows the selected repository (or group of repositories). It has two parts.
 
 **PRs opened in the window**, by who opened them (NVIDIA, external, unaffiliated, and all together). It needs a range of dates; for "the last 24 hours" the card shows only the open PRs.
 - **Got a reply:** the share of PRs with a **reply**: the first comment on the PR from someone other than its author, not counting bots and the accounts under "Excluded accounts". A bare approval or a merge with no comment leaves no comment, so neither is a reply.
