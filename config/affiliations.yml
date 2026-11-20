@@ -244,6 +244,7 @@ service_accounts:
 # Third-party and NVIDIA bots that are ordinary user accounts
 - codecov-commenter
 - svcrenovate-bot
+- dpf-release  # its commit author name is "dpf-release-bot"
 # Automation that only appears as a commit author name, with no GitHub login (the name is matched when there is no login)
 - NVCF OSS Bot
 - BURN_BOT
