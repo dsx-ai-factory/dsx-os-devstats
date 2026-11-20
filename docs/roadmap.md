@@ -13,7 +13,7 @@ of 3,216 contributors; the 1,391 unaffiliated hold under 4% of contributions.
 
 **Shows**, in four sections:
 
-- **Overview**: the date window and headline cards, with the NVIDIA / external / unaffiliated split for contributions, merged PRs and contributors
+- **Overview**: the date window and repository scope (also pinned under the top bar) and headline cards, with the NVIDIA / external / unaffiliated split for contributions, merged PRs and contributors, and the typical first reply to External PRs
 - **Activity**: running total, per month, and active contributors (new vs returning, with monthly retention)
 - **Community health**: bus factor, elephant factor, active-contributor momentum, new contributors, and how concentrated the work is (the top X% of contributions or contributors, with the NVIDIA / external / unaffiliated split and named companies); a PR handling view shows how quickly PRs are answered and the open PRs by age
 - **Contributions**: one card read four ways: by contributor (tiers and a filterable table), by company (contributing companies with drilldown, and a company-by-month heatmap), by repository (contributors, bus factor and elephant factor per repository, with a roll-up per group) and by country (a table or a world map)
@@ -46,7 +46,7 @@ Contributions are defined in [metrics](metrics.md).
 - **Stars and forks**: current counts and the 30-day change as headline numbers, plus a history. GitHub only returns current counts, so store a daily snapshot (in a data branch, since CI
   artifacts expire)
 - **Event annotations**: annotate the trend with events (workshops, KubeCon, GTC) from a small `config/events.json`, to show their effect
-- ✅ **Page grouping**: each new measure becomes a view in the section it belongs to, and a new section needs a reason; Activity keeps its name. Done: the page is four sections in this order (Overview, Activity, Health, Contributions); Contributors, Companies, Repositories and Countries are the four views of one Contributions card, each with a headline count; every view has a URL (`?contributions=`, `?health=`) and a link into a hidden view opens it; the Overview cards link into the views; and the rule is in [architecture](architecture.md#what-the-dashboard-shows)
+- ✅ **Page grouping**: each new measure becomes a view in the section it belongs to, and a new section needs a reason; Activity keeps its name. Done: the page is four sections in this order (Overview, Activity, Health, Contributions); Contributors, Companies, Repositories and Countries are the four views of one Contributions card, each with a headline count; every view has a URL (`?contributions=`, `?health=`) and a link into a hidden view opens it; the Overview cards link into the views and one gives the External first reply; the scope is one card and a line pinned under the top bar; View choices are drawn as tabs; a "?" by each section title opens the definitions; and the rule is in [architecture](architecture.md#what-the-dashboard-shows)
 
 ## Phase 3: Health and the contributor funnel
 

@@ -20,6 +20,8 @@
   .sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
   #gen svg { vertical-align:-1px; } #gen.stale { color:var(--una); font-weight:600; }
   #secnav { display:flex; gap:18px; padding:6px 24px 8px; font-size:13px; overflow-x:auto; white-space:nowrap; }
+  #scopebar { max-width:1200px; margin:0 auto; padding:3px 16px 5px; text-align:center; font-size:12px; color:var(--muted); border-top:1px solid var(--line); white-space:normal; } #scopebar b { color:var(--fg); font-weight:600; }
+  #repobar { margin-top:10px; padding-top:10px; border-top:1px solid var(--line); }
   #secnav a:first-child { margin-left:auto; } #secnav a:last-child { margin-right:auto; }  /* centred, and still scrollable from the left on a narrow screen */
   .card, .kpis, .pair, #overview, #ppeople, #cocard, #pcountries, #repolist, #hresp, #hsummary { scroll-margin-top:var(--banner-h, 110px); }  /* so a jump to a section is not hidden under the banner */ #overview { margin:14px 2px 8px; }
   .pair { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:12px; } .pair .card { margin:0; min-width:0; }
@@ -52,6 +54,7 @@
 
   #resptable td.thin .cellpick, #resptable th.thin .v { opacity:.6; }  /* a column with few PRs is muted */
   #resptable .indent { padding-left:16px; }
+  .help { display:inline-flex; align-items:center; justify-content:center; width:16px; height:16px; margin-left:6px; border:1px solid var(--line); border-radius:50%; font-size:11px; font-weight:600; color:var(--muted); vertical-align:2px; } .help:hover { color:var(--ext); border-color:var(--ext); }
   .hl { color:var(--muted); font-size:12px; margin-left:2px; } .kpilink { display:block; margin-top:6px; font-size:12px; }
   .members { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; } .members a { padding:2px 10px; border:1px solid var(--line); border-radius:999px; background:var(--bg); color:var(--fg); text-decoration:none; font-size:13px; } .members a:hover { background:var(--hover); }
   tr.member td { background:color-mix(in srgb, var(--ext) 12%, transparent); font-weight:600; } tr.member td:first-child { box-shadow:inset 4px 0 0 var(--ext); }
@@ -67,6 +70,10 @@
   .tag.ext { background:transparent; color:var(--ext); border-color:var(--ext); } .tag.nv { background:transparent; color:var(--nv); border-color:var(--nv); }
   .tag.una { background:transparent; color:var(--una); border-color:var(--una); }
   .controls { display:flex; gap:12px; align-items:center; margin-bottom:8px; flex-wrap:wrap; font-size:13px; }
+  /* a View choice shown as tabs: the radio buttons stay (they carry the state and the keyboard), the labels look like pills */
+  .seg { gap:6px; } .seg > .ctl { margin-right:4px; } .seg label:has(input[type=radio]) { position:relative; display:inline-flex; align-items:center; gap:5px; padding:5px 13px; border:1px solid var(--line); border-radius:999px; background:var(--card); cursor:pointer; } .seg label:has(input[type=radio]):hover { background:var(--hover); }
+  .seg input[type=radio] { position:absolute; opacity:0; width:1px; height:1px; margin:0; pointer-events:none; } .seg label:has(input[type=radio]:checked) { background:var(--ext); border-color:var(--ext); color:#fff; font-weight:600; } .seg label:has(input[type=radio]:checked) .hl { color:#fff; opacity:.85; } .seg label:has(input[type=radio]:focus-visible) { outline:2px solid var(--ext); outline-offset:2px; }
+  .seg.sm label:has(input[type=radio]) { padding:3px 11px; font-size:12px; }
   input[type=search] { padding:5px 8px; border:1px solid var(--line); border-radius:6px; background:var(--card); color:var(--fg); }
   a { color:var(--ext); text-decoration:none; } details { font-size:13px; } summary { cursor:pointer; color:var(--muted); } #codetails > summary, #pdetails > summary, #adetails > summary, #rdetails > summary, #hdetails > summary { color:inherit; } #codetails > summary h2, #pdetails > summary h2, #adetails > summary h2, #rdetails > summary h2, #hdetails > summary h2 { display:inline; }
   .heat { width:auto; border-collapse:separate; border-spacing:2px; } .heat td,.heat th { border:0; padding:0; text-align:center; }
@@ -90,9 +97,10 @@
     <div class="sub">Contributors across <a href="repos.yml">DSX OS repos</a> · <a href="pulse.svg">Summary card</a> · <span id="gen"></span></div>
   </div>
   <nav id="secnav" aria-label="Sections"><a href="#overview">Overview</a><a href="#overtime">Activity</a><a href="#health">Health</a><a href="#pcard">Contributions</a></nav>
+  <div id="scopebar" aria-live="polite"><span id="scopetext"></span> <a href="#overview">change</a></div>
 </header>
 <main>
-  <h2 id="overview">Overview</h2>
+  <h2 id="overview">Overview <a class="help" href="#definition" title="What counts as a contribution, and what External and Unaffiliated mean">?</a></h2>
   <div class="card" id="windowcard">
     <p class="winlabel" id="winlabel"></p>
     <p class="lede" id="winnote"></p>
@@ -102,14 +110,13 @@
       <label>End date<input type="date" id="to"></label>
       <span class="err" id="winerr"></span>
     </div>
+    <div id="repobar"></div>
   </div>
-  <div class="card" id="repobar"></div>
   <div class="kpis" id="kpis"></div>
-  <p class="sub" id="kpinote"><b>External</b> is a company other than NVIDIA. <b>Unaffiliated</b> means no company was identified, so it is not counted as external. Contributions are <a href="#definition">defined below</a>.</p>
 
-  <div class="card" id="overtime"><details open id="adetails"><summary><h2>Activity</h2></summary>
+  <div class="card" id="overtime"><details open id="adetails"><summary><h2>Activity <a class="help" href="#definition" title="What counts as a contribution">?</a></h2></summary>
+    <div class="controls seg" id="tview"></div>
     <p class="lede" id="tlede"></p>
-    <div class="controls" id="tview"></div>
     <details id="gcustom"><summary id="gsum"></summary>
       <div class="controls" id="gtypes"></div>
       <div class="controls" id="gsers"></div>
@@ -129,8 +136,8 @@
       <p class="sub" id="pnote"></p>
     </div></details></div>
 
-  <div class="card" id="health"><details open id="hdetails"><summary><h2>Community health</h2></summary>
-    <div class="controls" id="hviewbar" hidden><b class="ctl">View</b><label><input type="radio" name="hview" value="summary" checked autocomplete="off"> Summary</label><label><input type="radio" name="hview" value="handling" autocomplete="off"> PR handling</label></div>
+  <div class="card" id="health"><details open id="hdetails"><summary><h2>Community health <a class="help" href="#definition" title="What counts as a contribution">?</a></h2></summary>
+    <div class="controls seg" id="hviewbar" hidden><b class="ctl">View</b><label><input type="radio" name="hview" value="summary" checked autocomplete="off"> Summary</label><label><input type="radio" name="hview" value="handling" autocomplete="off"> PR handling</label></div>
     <div id="hsummary">
     <p class="lede">How the work is spread across people and companies, and who is new, for the selected window and repository.</p>
     <div class="kpis" id="healthkpis"></div>
@@ -160,8 +167,8 @@
     </div>
     </details></div>
 
-  <div class="card" id="pcard"><details open id="pdetails"><summary><h2>Contributions</h2></summary>
-    <div class="controls" id="cviewbar"><b class="ctl">View</b>
+  <div class="card" id="pcard"><details open id="pdetails"><summary><h2>Contributions <a class="help" href="#definition" title="What counts as a contribution, and what External and Unaffiliated mean">?</a></h2></summary>
+    <div class="controls seg" id="cviewbar"><b class="ctl">View</b>
       <label><input type="radio" name="cview" value="contributors" checked autocomplete="off"> By contributor <span class="hl" id="hl-contributors"></span></label>
       <label><input type="radio" name="cview" value="companies" autocomplete="off"> By company <span class="hl" id="hl-companies"></span></label>
       <label><input type="radio" name="cview" value="repositories" autocomplete="off"> By repository <span class="hl" id="hl-repositories"></span></label>
@@ -179,7 +186,7 @@
     <table id="extable"></table></details>
     </div>
     <div id="cocard" hidden>
-    <div class="controls"><b class="ctl">Show</b><label><input type="radio" name="coview" value="table" checked autocomplete="off"> Table</label><label><input type="radio" name="coview" value="month" autocomplete="off"> By month</label><label><input type="checkbox" id="conv"> Include NVIDIA</label></div>
+    <div class="controls seg sm"><b class="ctl">Show</b><label><input type="radio" name="coview" value="table" checked autocomplete="off"> Table</label><label><input type="radio" name="coview" value="month" autocomplete="off"> By month</label><label><input type="checkbox" id="conv"> Include NVIDIA</label></div>
     <div id="cotable">
     <div class="controls"><input type="search" id="coq" placeholder="Search companies or people"><label><input type="checkbox" id="corepos" checked> Show repositories</label></div>
     <p class="lede" id="coLede"></p>
@@ -196,7 +203,7 @@
     </div>    </div>
     <div id="pcountries" hidden>
     <p class="lede">Where contributors are, from the location on their GitHub profile, for the people active in the selected dates. Counts only: no person's location is shown. The location is free text, so it is read as best it can be and the rest is counted as Unknown.</p>
-    <div class="controls"><b class="ctl">Show</b><label><input type="radio" name="ctview" value="table" checked autocomplete="off"> Table</label><label><input type="radio" name="ctview" value="map" autocomplete="off"> Map</label>
+    <div class="controls seg sm"><b class="ctl">Show</b><label><input type="radio" name="ctview" value="table" checked autocomplete="off"> Table</label><label><input type="radio" name="ctview" value="map" autocomplete="off"> Map</label>
       <span id="ctshade" hidden><b class="ctl">Shade by</b><label><input type="radio" name="ctshade" value="contributors" checked autocomplete="off"> Contributors</label><label><input type="radio" name="ctshade" value="contributions" autocomplete="off"> Contributions</label></span></div>
     <p class="sub" id="ctcount"></p>
     <div id="cttable">
@@ -339,7 +346,7 @@ fetch("data.json").then(r => r.json()).then(d => {
   const GTYPES = [["commit", "Direct commits", 0], ["pr", "PRs", 1], ["issue", "Issues", 2], ["pr_comment", "PR comments", 3], ["issue_comment", "Issue comments", 4]];
   const gOn = new Set(GTYPES.map(t => t[0]).filter(k => counted.has(k)));
   const gbox = document.getElementById("gtypes");
-  gbox.innerHTML = '<b class="ctl">Count</b>' + GTYPES.map(([k, n]) => `<label><input type="checkbox" data-k="${k}"${gOn.has(k) ? " checked" : ""}> ${n}</label>`).join("");
+  gbox.innerHTML = '<b class="ctl" title="Changes this chart only; the rest of the page follows config/metrics.yml">Count</b>' + GTYPES.map(([k, n]) => `<label><input type="checkbox" data-k="${k}"${gOn.has(k) ? " checked" : ""}> ${n}</label>`).join("");
   gbox.querySelectorAll("input").forEach(i => i.onchange = () => { i.checked ? gOn.add(i.dataset.k) : gOn.delete(i.dataset.k); render(); });
   const GSER = [["nv", "NVIDIA"], ["ext", "External companies"], ["una", "Unaffiliated"]], gS = new Set(GSER.map(x => x[0]));
   const gsBox = document.getElementById("gsers");
@@ -411,7 +418,7 @@ fetch("data.json").then(r => r.json()).then(d => {
   const pShow = () => new Set([...ex.querySelectorAll("input:checked")].map(i => i.value));  // which kinds of people the contributor table shows
   const PK = [["commit", "commits", "Direct commits"], ["pr", "prs", "PRs"], ["issue", "issues", "Issues"], ["pr_comment", "pr_comments", "PR comments"], ["issue_comment", "issue_comments", "Issue comments"]].filter(k => counted.has(k[0]));
   const pkBox = document.getElementById("pkinds");  // which kinds of contribution the contributor table counts; the rest of the page follows config/metrics.yml
-  pkBox.innerHTML = '<b class="ctl">Count</b> ' + PK.map(([k, f, n]) => `<label><input type="checkbox" value="${f}" checked> ${n}</label>`).join(" ");
+  pkBox.innerHTML = '<b class="ctl" title="Changes this table only; the rest of the page follows config/metrics.yml">Count</b> ' + PK.map(([k, f, n]) => `<label><input type="checkbox" value="${f}" checked> ${n}</label>`).join(" ");
   pkBox.querySelectorAll("input").forEach(i => i.onchange = () => render());
   q.oninput = () => render();
   const concPct = document.getElementById("concpct"), concModes = document.querySelectorAll('input[name="concmode"]');
@@ -478,8 +485,16 @@ fetch("data.json").then(r => r.json()).then(d => {
     if (rp) bar.innerHTML = `Showing only <b>${esc(rp.name)}</b> <span class="sub">${esc(rp.description || "")}</span> · <a href="${esc(rp.url)}">View on GitHub ↗</a> · <a href="#" id="clearrepo">Show all repositories</a>`;
     if (gp) bar.innerHTML = `Showing only the <b>${esc(gp.name)}</b> group (${gp.repos.length} ${gp.repos.length === 1 ? "repository" : "repositories"}) · <a href="#" id="clearrepo">Show all repositories</a>
       <div class="members">${[...gp.repos].sort((a, b) => a.toLowerCase().localeCompare(b.toLowerCase())).map(n => `<a href="#" class="pick" data-repo="${esc(n)}" title="Show only this repository">${esc(n)}</a>`).join("")}</div>`;
+    // the scope line pinned under the top bar: what every number below is about
+    const winText = win.hours ? "the last 24 hours" : win.from === firstDay && win.to === lastDay ? `all time (${win.from} to ${win.to})` : `${win.from} to ${win.to}`;
+    document.getElementById("scopetext").innerHTML = `Showing <b>${esc(winText)}</b> · <b>${gp ? esc(gp.name) + " group" : rp ? esc(rp.name) : "all " + d.repos.length + " repositories"}</b>${rp || gp ? ' · <a href="#" id="scopeclear">show all</a>' : ""}`;
+    const sc = document.getElementById("scopeclear"); if (sc) sc.onclick = e => { e.preventDefault(); setRepo(repoSel); };
     if (rp || gp) document.getElementById("clearrepo").onclick = e => { e.preventDefault(); setRepo(repoSel); };
     bar.querySelectorAll(".members a.pick").forEach(a => a.onclick = e => { e.preventDefault(); setRepo(a.dataset.repo); });
+
+    // the PR handling numbers, for the Overview card and for the PR handling view. 24 hours is too short to measure how long PRs take, so with that window they use the last date range chosen (all dates if none)
+    const rWin = win.hours ? rangeWin : win, RP = DevStats.responsiveness(d, rWin, repoSel);
+    const dur = m => m == null ? "–" : m < 60 ? `${Math.round(m)} min` : m < 2880 ? `${+(m / 60).toFixed(1)} h` : `${+(m / 1440).toFixed(1)} days`;
 
     // KPIs
     const ppl = R.people, K = DevStats.kpis(d, R, repoSel), M = K.merged_prs, C = K.contributors, n0 = v => v.toLocaleString();
@@ -490,7 +505,8 @@ fetch("data.json").then(r => r.json()).then(d => {
     document.getElementById("kpis").innerHTML = [
       [K.repositories, K.repositories === 1 ? "repository" : "repositories", gp ? `${esc(gp.name)} group` : repoSel || "", null, ["#repolist", "by repository"]],
       [n0(K.contributions.total), "contributions", splitText(K.contributions), K.contributions, ["#overtime", "over time"]],
-      [n0(M.total), "merged PRs", splitText(M), M, d.prs && d.prs.base ? ["#hresp", "PR handling"] : ["#health", "health"]],
+      [n0(M.total), "merged PRs", splitText(M), M, RP ? ["#hresp", "PR handling"] : ["#health", "health"]],
+      ...(RP && RP.window ? [[dur(RP.window.ext.medianReply), "typical first reply, External PRs", `NVIDIA ${dur(RP.window.nv.medianReply)} · ${RP.window.ext.opened ? DevStats.pctLabel(RP.window.ext.closedNoReply + RP.window.ext.openNoReply, RP.window.ext.opened) : "–"} of External PRs had no response`, null, ["#hresp", "PR handling"]]] : []),
       [n0(C.total), "contributors", splitText(C), C, ["#ppeople", "by contributor"]],
       [K.external_companies, "external companies", "employing the " + n0(C.external) + " external contributors; unaffiliated people are not included", null, ["#cocard", "by company"]],
     ].map(([v, l, sub, g, link]) => `<div class="card kpi"><b>${v}</b><em>${l}</em>${g ? splitBar(g) : ""}${sub ? `<span>${sub}</span>` : ""}<a class="kpilink" href="${link[0]}">see ${link[1]} ↓</a></div>`).join("");
@@ -529,14 +545,11 @@ fetch("data.json").then(r => r.json()).then(d => {
 
     // how quickly PRs are answered, and the PRs still open: follows the window (not "the last 24 hours") and the selected repository or group
     (() => {
-      // 24 hours is too short to measure how long PRs take, so with that window the view uses the last date range chosen (all dates if none), and says so
-      const rWin = win.hours ? rangeWin : win;
-      const RP = DevStats.responsiveness(d, rWin, repoSel), bar = document.getElementById("hviewbar");
+      const bar = document.getElementById("hviewbar");
       bar.hidden = !RP;  // the PR handling view only exists when the data has PR times
       document.querySelector("input[name=hview][value=handling]").closest("label").hidden = !RP;  // so a link or ?health=handling cannot select it without the data
       if (!RP) { hViews.set("summary"); return; }
       const focusCell = sel => sel && document.querySelector(`#hresp .cellpick[data-k="${sel.k}"][data-w="${sel.w}"]`)?.focus();  // back to the number that opened the list
-      const dur = m => m == null ? "–" : m < 60 ? `${Math.round(m)} min` : m < 2880 ? `${+(m / 60).toFixed(1)} h` : `${+(m / 1440).toFixed(1)} days`;
       const KINDS = [["nv", "NVIDIA"], ["ext", "External"], ["una", "Unaffiliated"], ["all", "All"]], W = RP.window, P = RP.previous;
       document.getElementById("resplede").textContent = "PRs opened in the selected window, by who opened them. Percentages are of the PRs opened. A reply is a comment from someone other than the author; bots do not count.";
       // a cell is [number, unit, muted text beside it]: three fixed columns, so the digits line up down a column whatever the unit

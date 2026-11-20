@@ -86,7 +86,7 @@ All of these follow the selected window and repository (or group of repositories
 
 ## PR handling
 
-The PR handling view of Community health. It follows the selected repository (or group of repositories). It has two parts.
+The PR handling view of Community health. It follows the selected repository (or group of repositories). The Overview card "typical first reply, External PRs" shows two figures from it for the same window: the External typical time to first reply (with NVIDIA's beside it) and the External share with no response. It has two parts.
 
 **PRs opened in the window**, by who opened them (NVIDIA, external, unaffiliated, and all together), in three groups. When "the last 24 hours" is selected the view uses the date range chosen before it (all dates if none), since a day is too short to measure how long PRs take, and says so. Every row is about the PRs opened in the window, as they stand now, and counts show their share of the PRs opened.
 
