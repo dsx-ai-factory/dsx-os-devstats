@@ -43,6 +43,15 @@ class CountryOfTest(unittest.TestCase):
         self.assertEqual(len(codes), len(set(codes)))
         self.assertTrue(all(len(c) == 2 for c in codes))
 
+    def test_every_country_can_be_drawn_on_the_map(self):
+        import json
+        import yaml
+        world = json.loads((ROOT / "site" / "world.json").read_text(encoding="utf-8"))
+        drawn = {s["name"] for s in world["shapes"]} | {m["name"] for m in world["markers"]}
+        cfg = yaml.safe_load((ROOT / "config" / "locations.yml").read_text(encoding="utf-8"))
+        self.assertEqual(sorted(set(cfg["countries"]) - drawn), [])  # tools/build_world.py names the ones it lacks
+        self.assertEqual(len([s["name"] for s in world["shapes"]]), len({s["name"] for s in world["shapes"]}))
+
     def test_a_name_belongs_to_one_country(self):
         import yaml
         cfg = yaml.safe_load((ROOT / "config" / "locations.yml").read_text(encoding="utf-8"))

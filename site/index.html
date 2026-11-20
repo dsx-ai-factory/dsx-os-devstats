@@ -129,9 +129,14 @@
     </div>
     <div id="pcountries" hidden>
     <p class="lede">Where contributors are, from the location on their GitHub profile, for the people active in the selected dates. Counts only: no person's location is shown. The location is free text, so it is read as best it can be and the rest is counted as Unknown.</p>
-    <div class="legend"><span><i class="nv"></i>NVIDIA</span><span><i class="ext"></i>From other companies</span><span><i class="una"></i>No company identified</span></div>
+    <div class="controls"><b class="ctl">Show</b><label><input type="radio" name="ctview" value="table" checked autocomplete="off"> Table</label><label><input type="radio" name="ctview" value="map" autocomplete="off"> Map</label>
+      <span id="ctshade" hidden><b class="ctl">Shade by</b><label><input type="radio" name="ctshade" value="contributors" checked autocomplete="off"> Contributors</label><label><input type="radio" name="ctshade" value="contributions" autocomplete="off"> Contributions</label></span></div>
     <p class="sub" id="ctcount"></p>
+    <div id="cttable">
+    <div class="legend"><span><i class="nv"></i>NVIDIA</span><span><i class="ext"></i>From other companies</span><span><i class="una"></i>No company identified</span></div>
     <table id="countries"></table>
+    </div>
+    <div id="ctmap" hidden></div>
     </div>
     </details></div>
 
@@ -375,8 +380,22 @@ fetch("data.json").then(r => r.json()).then(d => {
   const concPct = document.getElementById("concpct"), concModes = document.querySelectorAll('input[name="concmode"]');
   concPct.oninput = () => render(); concModes.forEach(i => i.onchange = () => render());
   ex.querySelectorAll("input").forEach(i => i.onchange = () => render());
+  // A world map shaded by contributors or contributions per country, on a log scale (a few countries would swamp a linear one). Unknown has no place on a map.
+  const drawMap = (CT, shade) => {
+    const by = new Map(CT.map(r => [r.country, r])), max = Math.max(1, ...CT.filter(r => r.country !== DevStats.UNKNOWN_COUNTRY).map(r => r[shade]));
+    const fill = v => v ? `color-mix(in srgb, var(--ext) ${Math.round(15 + 85 * Math.log(1 + v) / Math.log(1 + max))}%, var(--card))` : "var(--hover)";
+    const tip = (n, r) => `${n}${r ? `: ${r.contributors.toLocaleString()} contributors (${r.nvidia} NVIDIA, ${r.other_company} other companies, ${r.no_company} no company), ${r.contributions.toLocaleString()} contributions` : ""}`;
+    const label = shade === "contributors" ? "contributors" : "contributions", unknown = by.get(DevStats.UNKNOWN_COUNTRY);
+    document.getElementById("ctmap").innerHTML = `<svg viewBox="0 0 ${world.width} ${world.height}" role="img" aria-label="World map shaded by ${label} per country" style="width:100%;height:auto;display:block">
+      ${world.shapes.map(sh => { const r = by.get(sh.name); return `<path d="${sh.d}" style="fill:${fill(r && r[shade])};stroke:var(--card);stroke-width:.5"><title>${esc(tip(sh.name, r))}</title></path>`; }).join("")}
+      ${world.markers.map(m => { const r = by.get(m.name); return `<circle cx="${m.x}" cy="${m.y}" r="4" style="fill:${fill(r && r[shade])};stroke:var(--muted);stroke-width:.7"><title>${esc(tip(m.name, r))}</title></circle>`; }).join("")}</svg>
+      <div class="legend"><span>Fewer ${label}</span><span style="width:160px;height:10px;border-radius:5px;border:1px solid var(--line);background:linear-gradient(to right,${fill(1)},${fill(max)})"></span><span>${max.toLocaleString()} ${label} in the busiest country</span>${unknown ? `<span>· Unknown: ${unknown.contributors.toLocaleString()} contributors, not on the map</span>` : ""}</div>`;
+  };
   const pvSync = () => { const c = document.querySelector("input[name=pview]:checked").value === "countries"; document.getElementById("ppeople").hidden = c; document.getElementById("pcountries").hidden = !c; };
   document.querySelectorAll("input[name=pview]").forEach(r => r.onchange = pvSync);
+  const ctSync = () => { const m = document.querySelector("input[name=ctview]:checked").value === "map"; document.getElementById("cttable").hidden = m; document.getElementById("ctmap").hidden = !m; document.getElementById("ctshade").hidden = !m; };
+  document.querySelectorAll("input[name=ctview], input[name=ctshade]").forEach(r => r.onchange = () => { ctSync(); render(); });
+  let world = null;  // the outlines for the map (site/world.json), fetched the first time the map is shown
   const coSync = () => { const m = document.querySelector("input[name=coview]:checked").value === "month"; document.getElementById("cotable").hidden = m; document.getElementById("comonth").hidden = !m; };
   document.querySelectorAll("input[name=coview]").forEach(r => r.onchange = coSync); coSync();  // also on load, in case the browser restored a choice
   conv.onchange = coq.oninput = document.getElementById("corepos").onchange = () => render();
@@ -499,6 +518,12 @@ fetch("data.json").then(r => r.json()).then(d => {
         { k: "share", h: "Share", n: 1, f: r => DevStats.pctLabel(r.contributors, total) },
         { k: "contributions", h: "Contributions", n: 1, f: r => r.contributions.toLocaleString() },
       ], () => CT.map(r => ({ ...r, share: r.contributors / total })), "contributors");
+      ctSync();
+      if (document.querySelector("input[name=ctview]:checked").value === "map") {
+        const shade = document.querySelector("input[name=ctshade]:checked").value;
+        if (world) drawMap(CT, shade);
+        else fetch("world.json").then(r => r.json()).then(w => { world = w; render(); }).catch(() => { document.getElementById("ctmap").innerHTML = '<p class="sub">The map could not be loaded. The table has the same numbers.</p>'; });
+      }
     }
 
     document.querySelectorAll("#repos a.pick").forEach(a => a.onclick = e => { e.preventDefault(); setRepo(a.dataset.group ? GROUP + a.dataset.group : a.dataset.repo); });

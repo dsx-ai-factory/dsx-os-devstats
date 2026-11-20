@@ -544,3 +544,60 @@ countries:
     code: FJ
     aliases: [fiji]
     cities: [suva]
+  # Countries with little or no activity yet, so the map can colour them when someone lists one.
+  Afghanistan: {code: AF, aliases: [afghanistan], cities: [kabul]}
+  Angola: {code: AO, aliases: [angola], cities: [luanda]}
+  Bahamas: {code: BS, aliases: [bahamas, the bahamas], cities: [nassau]}
+  Belize: {code: BZ, aliases: [belize], cities: [belize city]}
+  Benin: {code: BJ, aliases: [benin], cities: [cotonou]}
+  Bhutan: {code: BT, aliases: [bhutan], cities: [thimphu]}
+  Botswana: {code: BW, aliases: [botswana], cities: [gaborone]}
+  Brunei: {code: BN, aliases: [brunei], cities: [bandar seri begawan]}
+  Burkina Faso: {code: BF, aliases: [burkina faso], cities: [ouagadougou]}
+  Burundi: {code: BI, aliases: [burundi], cities: [bujumbura]}
+  Central African Republic: {code: CF, aliases: [central african republic], cities: [bangui]}
+  Chad: {code: TD, aliases: [chad], cities: [ndjamena]}
+  Congo: {code: CG, aliases: [republic of the congo, congo brazzaville], cities: [brazzaville]}
+  Democratic Republic of the Congo: {code: CD, aliases: [dr congo, drc, dem rep congo, congo kinshasa, democratic republic of congo], cities: [kinshasa, lubumbashi]}
+  Djibouti: {code: DJ, aliases: [djibouti], cities: []}
+  El Salvador: {code: SV, aliases: [el salvador], cities: [san salvador]}
+  Equatorial Guinea: {code: GQ, aliases: [equatorial guinea], cities: [malabo]}
+  Eritrea: {code: ER, aliases: [eritrea], cities: [asmara]}
+  Eswatini: {code: SZ, aliases: [eswatini, swaziland], cities: [mbabane]}
+  Gabon: {code: GA, aliases: [gabon], cities: [libreville]}
+  Gambia: {code: GM, aliases: [gambia, the gambia], cities: [banjul]}
+  Greenland: {code: GL, aliases: [greenland], cities: [nuuk]}
+  Guinea: {code: GN, aliases: [guinea], cities: [conakry]}
+  Guinea-Bissau: {code: GW, aliases: [guinea bissau], cities: [bissau]}
+  Guyana: {code: GY, aliases: [guyana], cities: [georgetown guyana]}
+  Haiti: {code: HT, aliases: [haiti], cities: [port au prince]}
+  Honduras: {code: HN, aliases: [honduras], cities: [tegucigalpa]}
+  Ivory Coast: {code: CI, aliases: [cote d ivoire, cote divoire], cities: [abidjan, yamoussoukro]}
+  Kyrgyzstan: {code: KG, aliases: [kyrgyzstan], cities: [bishkek]}
+  Lesotho: {code: LS, aliases: [lesotho], cities: [maseru]}
+  Liberia: {code: LR, aliases: [liberia], cities: [monrovia]}
+  Libya: {code: LY, aliases: [libya], cities: [tripoli, benghazi]}
+  Madagascar: {code: MG, aliases: [madagascar], cities: [antananarivo]}
+  Malawi: {code: MW, aliases: [malawi], cities: [lilongwe, blantyre]}
+  Mali: {code: ML, aliases: [mali], cities: [bamako]}
+  Mauritania: {code: MR, aliases: [mauritania], cities: [nouakchott]}
+  Mozambique: {code: MZ, aliases: [mozambique], cities: [maputo]}
+  Namibia: {code: NA, aliases: [namibia], cities: [windhoek]}
+  Nicaragua: {code: NI, aliases: [nicaragua], cities: [managua]}
+  Niger: {code: NE, aliases: [niger], cities: [niamey]}
+  North Korea: {code: KP, aliases: [north korea, dprk], cities: [pyongyang]}
+  Palestine: {code: PS, aliases: [palestine, west bank, gaza], cities: [ramallah]}
+  Papua New Guinea: {code: PG, aliases: [papua new guinea], cities: [port moresby]}
+  Sierra Leone: {code: SL, aliases: [sierra leone], cities: [freetown]}
+  Solomon Islands: {code: SB, aliases: [solomon islands], cities: [honiara]}
+  Somalia: {code: SO, aliases: [somalia], cities: [mogadishu]}
+  South Sudan: {code: SS, aliases: [south sudan], cities: [juba]}
+  Sudan: {code: SD, aliases: [sudan], cities: [khartoum]}
+  Suriname: {code: SR, aliases: [suriname], cities: [paramaribo]}
+  Syria: {code: SY, aliases: [syria], cities: [damascus, aleppo]}
+  Tajikistan: {code: TJ, aliases: [tajikistan], cities: [dushanbe]}
+  Timor-Leste: {code: TL, aliases: [timor leste, east timor], cities: [dili]}
+  Togo: {code: TG, aliases: [togo], cities: [lome]}
+  Turkmenistan: {code: TM, aliases: [turkmenistan], cities: [ashgabat]}
+  Vanuatu: {code: VU, aliases: [vanuatu], cities: [port vila]}
+  Yemen: {code: YE, aliases: [yemen], cities: [sanaa, aden]}
