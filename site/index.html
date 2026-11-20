@@ -55,7 +55,7 @@
   #resptable td.thin .cellpick, #resptable th.thin .v { opacity:.6; }  /* a column with few PRs is muted */
   #resptable .indent { padding-left:16px; }
   .help { display:inline-flex; align-items:center; justify-content:center; width:16px; height:16px; margin-left:6px; border:1px solid var(--line); border-radius:50%; font-size:11px; font-weight:600; color:var(--muted); vertical-align:2px; } .help:hover { color:var(--ext); border-color:var(--ext); }
-  #helppop { position:absolute; z-index:30; width:min(440px, calc(100vw - 32px)); padding:10px 14px; background:var(--card); color:var(--fg); border:1px solid var(--line); border-radius:8px; box-shadow:0 6px 24px rgba(0,0,0,.2); font-size:13px; max-height:70vh; overflow:auto; } #helppop p { margin:6px 0; } #helppop .x { float:right; margin:-2px -6px 0 8px; border:0; background:none; color:var(--muted); font-size:18px; line-height:1; cursor:pointer; } #helppop h4 { margin:0 0 4px; font-size:13px; }
+  #helppop { position:absolute; z-index:30; width:min(440px, calc(100vw - 32px)); padding:10px 14px; background:var(--card); color:var(--fg); border:1px solid var(--line); border-radius:8px; box-shadow:0 6px 24px rgba(0,0,0,.2); font-size:13px; max-height:70vh; overflow:auto; } #helppop p { margin:6px 0; } #helppop ul { margin:6px 0 2px; padding-left:18px; } #helppop li { margin:4px 0; } #helppop .x { float:right; margin:-2px -6px 0 8px; border:0; background:none; color:var(--muted); font-size:18px; line-height:1; cursor:pointer; } #helppop h4 { margin:0 0 4px; font-size:13px; }
   /* a label with a definition on hover is marked, so the hover can be found */
   th button span[title], #resptable td:first-child > span[title], #opentable td:first-child > span[title] { border-bottom:1px dotted var(--muted); cursor:help; }
   .hl { color:var(--muted); font-size:12px; margin-left:2px; } .kpilink { display:block; margin-top:6px; font-size:12px; }
@@ -262,13 +262,28 @@ const daysBetween = (a, b) => Math.round((new Date(b + "T00:00:00Z") - new Date(
 // The "?" beside a section title opens a note about that section in a small box next to it, with only the definitions that section uses.
 // The "contributions" links in the text show the full definition of a contribution in a box too. A click elsewhere, Escape or the x closes the box.
 // Without JS the "?" is still a link to the definition, which is in the page but hidden.
-const WHO = "<b>External</b> means a company other than NVIDIA was identified. <b>Unaffiliated</b> people are those we found no company for; they are not counted as external.";
-const COUNTED = () => `<p>${document.getElementById("defn").innerHTML}</p>`;  // what counts as a contribution, from the data
+// every note has the same shape: one sentence on what the section shows, then the terms it uses; what counts as a contribution is explained once, in Overview
+const note = (intro, terms) => `<p>${intro}</p><ul>${terms.map(([t, x]) => `<li>${t ? `<b>${t}</b>: ` : ""}${x}</li>`).join("")}</ul>`;
 const HELP = {
-  overview: ["Overview", () => `<p>The scope card sets the dates and repositories that every section below follows, and the line pinned under the title shows the current choice. The cards give the headline numbers for it; the link on a card opens the view behind the number.</p>${COUNTED()}<p>${WHO}</p>`],
-  activity: ["Activity", () => `<p>Contributions over the selected dates as a running total or per month, or the active contributors split into new and returning. <b>Customize</b> picks which kinds of contribution count and which groups of people are included.</p>${COUNTED()}`],
-  health: ["Health", () => `<p><b>Summary</b> has bus factor, elephant factor, active-contributor momentum, new contributors and how concentrated the work is. The <b>bus factor</b> is the fewest people who account for half of the contributions, and the <b>elephant factor</b> is the same for companies.</p><p><b>PR handling</b> shows how quickly PRs get a first reply and are merged, and which are still open, by who opened them; click any number to list its PRs. A first reply is the earliest comment from someone other than the author who is not a bot.</p>`],
-  contributions: ["Contributions", () => `<p>One card, four views of the same people: <b>By contributor</b>, <b>By company</b>, <b>By repository</b> and <b>By country</b>. Each follows the selected dates and repositories, and the number beside a view is its count.</p><p>${WHO} Each person's Basis column shows how their company was determined, and tiers group people by contributions in the window.</p>`],
+  overview: ["Overview", () => note("The scope card sets the dates and repositories that every section follows; the cards give the headline numbers for them, and the link on a card opens the view behind the number.", [
+    ["Contribution", document.getElementById("defn").innerHTML.replace(/^A <b>contribution<\/b> is /, "")],
+    ["External", "a company other than NVIDIA was identified."],
+    ["Unaffiliated", "no company was found for the person, so they are not counted as external."]])],
+  activity: ["Activity", () => note("Contributions over the selected dates.", [
+    ["Running total", "contributions added up from the start of the dates."],
+    ["Per month", "contributions in each month."],
+    ["Active contributors", "people with a contribution in each month, split into new (their first contribution) and returning."],
+    ["Customize", "which kinds of contribution count and which groups of people are included."]])],
+  health: ["Health", () => note("How dependent the work is on a few people or companies, and how quickly PRs are handled.", [
+    ["Bus factor", "the fewest people who account for half of the contributions."],
+    ["Elephant factor", "the fewest companies who account for half of them."],
+    ["PR handling", "how quickly PRs get a first reply and are merged, and which are still open, by who opened them; click any number to list its PRs."],
+    ["First reply", "the earliest comment on a PR from someone other than its author who is not a bot."]])],
+  contributions: ["Contributions", () => note("The same people, read four ways. Each view follows the selected dates and repositories, and the number beside it is its count.", [
+    ["By contributor", "each person, in tiers by contributions in the dates; the Basis column shows how their company was determined."],
+    ["By company", "contributing companies, with their people and repositories."],
+    ["By repository", "contributors per repository and group, with bus and elephant factor."],
+    ["By country", "contributors per country, from the location on their GitHub profile."]])],
 };
 const DEF_TITLE = "What counts as a contribution";
 const defHtml = () => [...document.querySelectorAll("#definition > p")].map(p => `<p>${p.innerHTML}</p>`).join("");
@@ -549,7 +564,7 @@ fetch("data.json").then(r => r.json()).then(d => {
     const splitBar = g => `<div class="stack" style="margin:8px 0 6px">${SPLIT.map(([k, n, c]) => g[k] ? `<i class="${c}" title="${n}: ${n0(g[k])} (${g[k + "_label"]})" style="flex:${g[k]}"></i>` : "").join("")}</div>`;
     document.getElementById("kpis").innerHTML = [
       [K.repositories, K.repositories === 1 ? "repository" : "repositories", gp ? `${esc(gp.name)} group` : repoSel || "", null, ["#repolist", "by repository"]],
-      [n0(K.contributions.total), "contributions", splitText(K.contributions), K.contributions, ["#overtime", "over time"]],
+      [n0(K.contributions.total), "contributions", splitText(K.contributions), K.contributions, ["#overtime", "activity"]],
       [n0(M.total), "merged PRs", splitText(M), M, RP ? ["#hresp", "PR handling"] : ["#health", "health"]],
       ...(RP && RP.window ? [[dur(RP.window.ext.medianReply), "typical first reply, External PRs", `NVIDIA ${dur(RP.window.nv.medianReply)} · ${RP.window.ext.opened ? DevStats.pctLabel(RP.window.ext.closedNoReply + RP.window.ext.openNoReply, RP.window.ext.opened) : "–"} of External PRs had no response`, null, ["#hresp", "PR handling"]]] : []),
       [n0(C.total), "contributors", splitText(C), C, ["#ppeople", "by contributor"]],
