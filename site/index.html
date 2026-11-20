@@ -21,7 +21,7 @@
   #gen svg { vertical-align:-1px; } #gen.stale { color:var(--una); font-weight:600; }
   #secnav { display:flex; gap:18px; padding:6px 24px 8px; font-size:13px; overflow-x:auto; white-space:nowrap; }
   #secnav a:first-child { margin-left:auto; } #secnav a:last-child { margin-right:auto; }  /* centred, and still scrollable from the left on a narrow screen */
-  .card, .kpis, .pair, #overview { scroll-margin-top:var(--banner-h, 110px); }  /* so a jump to a section is not hidden under the banner */ #overview { margin:14px 2px 8px; }
+  .card, .kpis, .pair, #overview, #ppeople, #cocard, #pcountries, #repolist, #hresp, #hsummary { scroll-margin-top:var(--banner-h, 110px); }  /* so a jump to a section is not hidden under the banner */ #overview { margin:14px 2px 8px; }
   .pair { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:12px; } .pair .card { margin:0; min-width:0; }
   @media (max-width:1000px) { .pair { grid-template-columns:1fr; } }
   main { padding:12px 24px 40px; max-width:1200px; margin:0 auto; }
@@ -50,7 +50,7 @@
 
   #resptable td.thin .cellpick, #resptable th.thin .v { opacity:.6; }  /* a column with few PRs is muted */
   #resptable .indent { padding-left:16px; }
-  .hl { color:var(--muted); font-size:12px; margin-left:2px; }
+  .hl { color:var(--muted); font-size:12px; margin-left:2px; } .kpilink { display:block; margin-top:6px; font-size:12px; }
   .members { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; } .members a { padding:2px 10px; border:1px solid var(--line); border-radius:999px; background:var(--bg); color:var(--fg); text-decoration:none; font-size:13px; } .members a:hover { background:var(--hover); }
   tr.member td { background:color-mix(in srgb, var(--ext) 12%, transparent); font-weight:600; } tr.member td:first-child { box-shadow:inset 4px 0 0 var(--ext); }
   tr.member + tr.dim td { border-top:2px solid var(--ext); }
@@ -87,7 +87,7 @@
     <a class="gh" href="https://github.com/dsx-ai-factory/dsx-os-devstats" title="dsx-os-devstats on GitHub" aria-label="dsx-os-devstats on GitHub"><svg viewBox="0 0 16 16" width="22" height="22" aria-hidden="true" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
     <div class="sub">Contributors across <a href="repos.yml">DSX OS repos</a> · <a href="pulse.svg">Summary card</a> · <span id="gen"></span></div>
   </div>
-  <nav id="secnav" aria-label="Sections"><a href="#overview">Overview</a><a href="#overtime">Activity</a><a href="#pcard">Contributions</a><a href="#repolist">Repositories</a><a href="#health">Health</a></nav>
+  <nav id="secnav" aria-label="Sections"><a href="#overview">Overview</a><a href="#overtime">Activity</a><a href="#health">Health</a><a href="#pcard">Contributions</a></nav>
 </header>
 <main>
   <h2 id="overview">Overview</h2>
@@ -127,11 +127,43 @@
       <p class="sub" id="pnote"></p>
     </div></details></div>
 
+  <div class="card" id="health"><details open id="hdetails"><summary><h2>Community health</h2></summary>
+    <div class="controls" id="hviewbar" hidden><b class="ctl">View</b><label><input type="radio" name="hview" value="summary" checked autocomplete="off"> Summary</label><label><input type="radio" name="hview" value="handling" autocomplete="off"> PR handling</label></div>
+    <div id="hsummary">
+    <p class="lede">How the work is spread across people and companies, and who is new, for the selected window and repository.</p>
+    <div class="kpis" id="healthkpis"></div>
+    <div class="conc" id="conc">
+      <h3>How concentrated is the work?</h3>
+      <div class="controls"><label><input type="radio" name="concmode" value="contributions" checked> Top share of contributions</label><label><input type="radio" name="concmode" value="contributors"> Top share of contributors</label></div>
+      <div class="controls"><label for="concpct" id="conclabel">Share of contributions</label><input type="range" id="concpct" min="1" max="100" step="1" value="10"><output id="concval" for="concpct">10%</output></div>
+      <p id="concsent" aria-live="polite"></p>
+      <div id="concbar"></div>
+      <p class="sub" id="conccos"></p>
+    </div>
+    <details><summary>What bus factor and elephant factor mean</summary>
+      <p>The <b>bus factor</b> is the smallest number of people who together account for at least half of all contributions in the window. A low number means the work depends on a few people: if they left, much of it would stall. The <b>elephant factor</b> is the same count for companies, so 1 means a single company does half the work or more. NVIDIA counts as a company. People with no company identified are left out of the elephant factor, because "unaffiliated" is not one company.</p>
+      <p>Percentages are shares of the contributions in the window (for the elephant factor, of what identified companies contributed). Both use the <a href="#definition">contributions</a> defined below. They are a rough health signal, not a score: a small project will always have a low bus factor.</p></details>
+    </div>
+    <div id="hresp" hidden>
+      <h3>How quickly are PRs handled?</h3>
+      <p class="lede" id="resplede"></p>
+      <div style="overflow-x:auto"><table id="resptable"></table></div>
+      <p class="sub" id="thinnote" hidden></p>
+      <h3>Open PRs now</h3>
+      <p class="lede" id="openlede"></p>
+      <div class="scroll"><table id="opentable"></table></div>
+      <div id="rlist" hidden></div>
+      <details id="oldest"><summary id="oldestsum">Oldest open external PRs</summary><div class="scroll"><table id="oldesttable"></table></div></details>
+      <details><summary>How this is measured</summary><p id="respnote"></p></details>
+    </div>
+    </details></div>
+
   <div class="card" id="pcard"><details open id="pdetails"><summary><h2>Contributions</h2></summary>
     <div class="controls" id="cviewbar"><b class="ctl">View</b>
       <label><input type="radio" name="cview" value="contributors" checked autocomplete="off"> By contributor <span class="hl" id="hl-contributors"></span></label>
       <label><input type="radio" name="cview" value="companies" autocomplete="off"> By company <span class="hl" id="hl-companies"></span></label>
-      <label id="cview-countries"><input type="radio" name="cview" value="countries" autocomplete="off"> By country <span class="hl" id="hl-countries"></span></label></div>
+      <label id="cview-countries"><input type="radio" name="cview" value="countries" autocomplete="off"> By country <span class="hl" id="hl-countries"></span></label>
+      <label><input type="radio" name="cview" value="repositories" autocomplete="off"> By repository <span class="hl" id="hl-repositories"></span></label></div>
     <div id="ppeople">
     <div id="tiers"></div>
     <div class="legend"><span><i style="background:var(--t-pr)"></i>PRs</span><span><i style="background:var(--t-issue)"></i>Issues</span><span><i style="background:var(--t-prc)"></i>PR comments</span><span><i style="background:var(--t-ic)"></i>Issue comments</span></div>
@@ -172,39 +204,7 @@
     </div>
     <div id="ctmap" hidden></div>
     </div>
-    </details></div>
-
-  <div class="card" id="repolist"><details open id="rdetails"><summary><h2>Repositories</h2></summary><p class="lede">Contributors per repo, split by NVIDIA, other companies and no company identified. Click a repository or a group to filter the page to it.</p><div class="legend"><span><i class="nv"></i>NVIDIA</span><span><i class="ext"></i>From other companies</span><span><i class="una"></i>No company identified</span></div><div id="groupsbox"><h3>Groups</h3><table id="groups"></table><h3>Repositories</h3></div><table id="repos"></table></details></div>
-
-  <div class="card" id="health"><details open id="hdetails"><summary><h2>Community health</h2></summary>
-    <div class="controls" id="hviewbar" hidden><b class="ctl">View</b><label><input type="radio" name="hview" value="summary" checked autocomplete="off"> Summary</label><label><input type="radio" name="hview" value="handling" autocomplete="off"> PR handling</label></div>
-    <div id="hsummary">
-    <p class="lede">How the work is spread across people and companies, and who is new, for the selected window and repository.</p>
-    <div class="kpis" id="healthkpis"></div>
-    <div class="conc" id="conc">
-      <h3>How concentrated is the work?</h3>
-      <div class="controls"><label><input type="radio" name="concmode" value="contributions" checked> Top share of contributions</label><label><input type="radio" name="concmode" value="contributors"> Top share of contributors</label></div>
-      <div class="controls"><label for="concpct" id="conclabel">Share of contributions</label><input type="range" id="concpct" min="1" max="100" step="1" value="10"><output id="concval" for="concpct">10%</output></div>
-      <p id="concsent" aria-live="polite"></p>
-      <div id="concbar"></div>
-      <p class="sub" id="conccos"></p>
-    </div>
-    <details><summary>What bus factor and elephant factor mean</summary>
-      <p>The <b>bus factor</b> is the smallest number of people who together account for at least half of all contributions in the window. A low number means the work depends on a few people: if they left, much of it would stall. The <b>elephant factor</b> is the same count for companies, so 1 means a single company does half the work or more. NVIDIA counts as a company. People with no company identified are left out of the elephant factor, because "unaffiliated" is not one company.</p>
-      <p>Percentages are shares of the contributions in the window (for the elephant factor, of what identified companies contributed). Both use the <a href="#definition">contributions</a> defined below. They are a rough health signal, not a score: a small project will always have a low bus factor.</p></details>
-    </div>
-    <div id="hresp" hidden>
-      <h3>How quickly are PRs handled?</h3>
-      <p class="lede" id="resplede"></p>
-      <div style="overflow-x:auto"><table id="resptable"></table></div>
-      <p class="sub" id="thinnote" hidden></p>
-      <h3>Open PRs now</h3>
-      <p class="lede" id="openlede"></p>
-      <div class="scroll"><table id="opentable"></table></div>
-      <div id="rlist" hidden></div>
-      <details id="oldest"><summary id="oldestsum">Oldest open external PRs</summary><div class="scroll"><table id="oldesttable"></table></div></details>
-      <details><summary>How this is measured</summary><p id="respnote"></p></details>
-    </div>
+    <div id="repolist" hidden><p class="lede">Contributors per repo, split by NVIDIA, other companies and no company identified. Click a repository or a group to filter the page to it.</p><div class="legend"><span><i class="nv"></i>NVIDIA</span><span><i class="ext"></i>From other companies</span><span><i class="una"></i>No company identified</span></div><div id="groupsbox"><h3>Groups</h3><table id="groups"></table><h3>Repositories</h3></div><table id="repos"></table></div>
     </details></div>
 
   <div class="card" id="definition"><details><summary>What counts as a contribution</summary>
@@ -445,7 +445,7 @@ fetch("data.json").then(r => r.json()).then(d => {
   const hashTarget = () => location.hash.length > 1 ? document.getElementById(decodeURIComponent(location.hash.slice(1))) : null;
   window.addEventListener("hashchange", () => revealTarget(hashTarget()));
   document.addEventListener("click", e => { const a = e.target.closest && e.target.closest('a[href^="#"]'); if (a && a.getAttribute("href").length > 1) revealTarget(document.getElementById(decodeURIComponent(a.getAttribute("href").slice(1)))); });
-  const cViews = makeViews("cview", "contributions", { contributors: "ppeople", companies: "cocard", countries: "pcountries" });
+  const cViews = makeViews("cview", "contributions", { contributors: "ppeople", companies: "cocard", countries: "pcountries", repositories: "repolist" });
   const hViews = makeViews("hview", "health", { summary: "hsummary", handling: "hresp" });
   revealTarget(hashTarget());
   const ctSync = () => { const m = document.querySelector("input[name=ctview]:checked").value === "map"; document.getElementById("cttable").hidden = m; document.getElementById("ctmap").hidden = !m; document.getElementById("ctshade").hidden = !m; };
@@ -483,12 +483,12 @@ fetch("data.json").then(r => r.json()).then(d => {
     const splitText = g => SPLIT.map(([k, n]) => `${g[k + "_label"]} ${n === "NVIDIA" ? n : n.toLowerCase()}`).join(" · ");  // 62% NVIDIA · 30% external · 8% unaffiliated
     const splitBar = g => `<div class="stack" style="margin:8px 0 6px">${SPLIT.map(([k, n, c]) => g[k] ? `<i class="${c}" title="${n}: ${n0(g[k])} (${g[k + "_label"]})" style="flex:${g[k]}"></i>` : "").join("")}</div>`;
     document.getElementById("kpis").innerHTML = [
-      [K.repositories, K.repositories === 1 ? "repository" : "repositories", gp ? `${esc(gp.name)} group` : repoSel || '<a href="#repolist">see the list below ↓</a>'],
-      [n0(K.contributions.total), "contributions", splitText(K.contributions), K.contributions],
-      [n0(M.total), "merged PRs", splitText(M), M],
-      [n0(C.total), "contributors", splitText(C), C],
-      [K.external_companies, "external companies", "employing the " + n0(C.external) + " external contributors; unaffiliated people are not included"],
-    ].map(([v, l, sub, g]) => `<div class="card kpi"><b>${v}</b><em>${l}</em>${g ? splitBar(g) : ""}${sub ? `<span>${sub}</span>` : ""}</div>`).join("");
+      [K.repositories, K.repositories === 1 ? "repository" : "repositories", gp ? `${esc(gp.name)} group` : repoSel || "", null, ["#repolist", "by repository"]],
+      [n0(K.contributions.total), "contributions", splitText(K.contributions), K.contributions, ["#overtime", "over time"]],
+      [n0(M.total), "merged PRs", splitText(M), M, d.prs && d.prs.base ? ["#hresp", "PR handling"] : ["#health", "health"]],
+      [n0(C.total), "contributors", splitText(C), C, ["#ppeople", "by contributor"]],
+      [K.external_companies, "external companies", "employing the " + n0(C.external) + " external contributors; unaffiliated people are not included", null, ["#cocard", "by company"]],
+    ].map(([v, l, sub, g, link]) => `<div class="card kpi"><b>${v}</b><em>${l}</em>${g ? splitBar(g) : ""}${sub ? `<span>${sub}</span>` : ""}<a class="kpilink" href="${link[0]}">see ${link[1]} ↓</a></div>`).join("");
 
     // community health
     const reposOf = r => `<span title="${esc(r.join(", "))}">${esc(r.slice(0, 3).join(", "))}${r.length > 3 ? ` +${r.length - 3}` : ""}</span>`;
@@ -642,6 +642,7 @@ fetch("data.json").then(r => r.json()).then(d => {
     document.getElementById("cview-countries").hidden = !hasCt;  // the view only exists when the data has countries
     if (!hasCt && cViews.get() === "countries") cViews.set("contributors");
     // a headline number on each view, so it can be read without opening it
+    document.getElementById("hl-repositories").textContent = `(${d.repos.length.toLocaleString()})`;
     document.getElementById("hl-contributors").textContent = `(${R.people.length.toLocaleString()})`;
     document.getElementById("hl-companies").textContent = `(${R.companies.filter(c => c.company !== UNKNOWN).length.toLocaleString()})`;
     document.getElementById("hl-countries").textContent = hasCt ? `(${CT.filter(r => r.country !== DevStats.UNKNOWN_COUNTRY).length.toLocaleString()})` : "";
