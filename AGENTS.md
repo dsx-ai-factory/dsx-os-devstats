@@ -26,6 +26,8 @@ Rules for coding agents working in this repository. Detail lives in the docs.
   are YAML in `config/`; edit those instead of adding code.
 - **One calculation.** The dashboard and the summary card both use
   `site/stats.js`. Change numbers there, not in two places.
+- **Keep the summary card in step with the dashboard.** If a change alters what Overview or Health show, update
+  `tools/pulse.js`, its test and `docs/architecture.md` in the same change, or say in the pull request why not.
 - **Standard library plus PyYAML only** for Python (3.11+). Do not add
   dependencies without asking.
 - **Never read, print or commit `.env`, tokens or webhook URLs.** The GitHub
