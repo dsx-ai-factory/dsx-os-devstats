@@ -340,6 +340,14 @@ test("the PR lists agree with the counts in the table", () => {
   assert.strictEqual(DevStats.prList(d, null, null, "all", "open0").total, R.open.bands[0].all);
 });
 
+test("an age in a table never reads 0 for an open PR, so its cell stays clickable", () => {
+  assert.strictEqual(DevStats.ageLabel(668.44), "668.4");
+  assert.strictEqual(DevStats.ageLabel(16), "16");
+  assert.strictEqual(DevStats.ageLabel(0.05), "0.1");
+  assert.strictEqual(DevStats.ageLabel(0.04), "<0.1");    // would round to "0", which the table treats as no PRs
+  assert.strictEqual(DevStats.ageLabel(0), "<0.1");       // a PR opened after the data was fetched is clamped to age 0
+});
+
 test("the previous window is covered from where collection starts, not from the first PR", () => {
   // collection starts on 2026-01-01 but the first PR is on the 22nd; the window of 27 Jan to 2 Feb has the week of 20 to 26 Jan before it
   const prs = { base: "2026-01-22T00:00:00Z", open: [], rows: [[0, 0, 0, 1, 100, 10, 1], [0, 0, 6 * 1440, 1, 100, 20, 2]] };

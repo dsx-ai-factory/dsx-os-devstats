@@ -279,6 +279,8 @@ const DevStats = (() => {
   const MIN_FOR_SLOW = 20;
   const percentile = (a, p) => { if (!a.length) return null; const s = [...a].sort((x, y) => x - y); return s[Math.max(0, Math.ceil(p / 100 * s.length) - 1)]; };
   const slow = a => a.length >= MIN_FOR_SLOW ? percentile(a, 90) : null;
+  // an age in days as shown in a table: one decimal, and "<0.1" for a PR opened moments ago, so it never reads "0" (a cell showing "0" means none)
+  const ageLabel = days => days < 0.05 ? "<0.1" : String(+days.toFixed(1));
   const median = a => { if (!a.length) return null; const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
   const responsiveness = (d, win, repoName) => {
     const P = d.prs;
@@ -369,6 +371,6 @@ const DevStats = (() => {
   const topCompanies = (R, n) => R.companies.filter(c => !c.internal && c.company !== UNKNOWN)
     .sort((a, b) => b.contributions - a.contributions).slice(0, n).map(c => ({ company: c.company, contributors: c.people, contributions: c.contributions }));
 
-  return { UNKNOWN, UNKNOWN_COUNTRY, FIELDS, responsiveness, prList, median, percentile, MIN_FOR_SLOW, addDays, factor, leaders, health, concentration, repoMatch, repoCount, peopleByMonth, latestRetention, newcomers, active, momentum, compute, kpis, days, previous, topCompanies, pctLabel };
+  return { UNKNOWN, UNKNOWN_COUNTRY, FIELDS, responsiveness, prList, ageLabel, median, percentile, MIN_FOR_SLOW, addDays, factor, leaders, health, concentration, repoMatch, repoCount, peopleByMonth, latestRetention, newcomers, active, momentum, compute, kpis, days, previous, topCompanies, pctLabel };
 })();
 if (typeof module !== "undefined") module.exports = DevStats;
