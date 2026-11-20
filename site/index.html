@@ -40,7 +40,7 @@
   .scroll { max-height:360px; overflow:auto; } #pscroll { max-height:380px; } .scroll th { position:sticky; top:0; background:var(--card); z-index:1; }
   th button { font:inherit; color:inherit; cursor:pointer; padding:0; margin:0; border:0; background:none; text-align:inherit; }
   th { color:var(--muted); font-weight:600; cursor:pointer; user-select:none; white-space:nowrap; } td.n,th.n { text-align:right; font-variant-numeric:tabular-nums; }
-  .cellpick { font:inherit; color:var(--ext); background:none; border:0; padding:0; cursor:pointer; text-decoration:none; } .cellpick:hover { text-decoration:underline; } .cellpick.on { background:color-mix(in srgb, var(--ext) 16%, transparent); border-radius:4px; box-shadow:0 0 0 3px color-mix(in srgb, var(--ext) 16%, transparent); }  /* the cell whose PRs are listed below */ .sortbtn { color:inherit; font-weight:inherit; text-decoration:none; } .sortbtn:hover { text-decoration:underline; }
+  .cellpick { font:inherit; color:var(--ext); background:none; border:0; padding:0; cursor:pointer; text-decoration:none; } .cellpick:hover { text-decoration:underline; } .sortbtn { color:inherit; font-weight:inherit; text-decoration:none; } .sortbtn:hover { text-decoration:underline; }
   #resptable tr.grp th { text-align:left; padding-top:12px; font-size:12px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); border-bottom:0; }
   #resptable .n .v, #opentable .n .v { display:inline-block; min-width:48px; text-align:right; font-variant-numeric:tabular-nums; } #resptable .n .u, #opentable .n .u { display:inline-block; width:30px; margin-left:2px; text-align:left; }
   #resptable .n .s, #opentable .n .s { display:inline-block; width:68px; margin-left:6px; text-align:left; color:var(--muted); font-size:12px; white-space:nowrap; } #resptable td.n .cellpick, #opentable td.n .cellpick { display:inline-flex; vertical-align:baseline; }
@@ -511,7 +511,7 @@ fetch("data.json").then(r => r.json()).then(d => {
       const NONE = ["–", "", ""], cell = (g, f) => g.opened ? f(g) : NONE, was = (k, key) => P && P[k][key] != null ? `was ${dur(P[k][key])}` : "";
       const durParts = m => m < 60 ? [Math.round(m), "min"] : m < 2880 ? [+(m / 60).toFixed(1), "h"] : [+(m / 1440).toFixed(1), "days"];
       const pctParts = (n, t) => { const l = DevStats.pctLabel(n, t); return [l.slice(0, -1), "%"]; };
-      const pick = (k, w, v) => v[0] === "–" ? `<span class="v">–</span><span class="u"></span><span class="s"></span>` : `<button type="button" class="cellpick${rSel && rSel.k === k && rSel.w === w ? " on" : ""}" data-k="${k}" data-w="${w}" title="List these PRs" aria-pressed="${!!(rSel && rSel.k === k && rSel.w === w)}"><span class="v">${v[0]}</span><span class="u">${v[1]}</span></button><span class="s"${v[3] ? ` title="${esc(v[3])}"` : ""}>${v[2]}</span>`;
+      const pick = (k, w, v) => v[0] === "–" ? `<span class="v">–</span><span class="u"></span><span class="s"></span>` : `<button type="button" class="cellpick" data-k="${k}" data-w="${w}" title="List these PRs"><span class="v">${v[0]}</span><span class="u">${v[1]}</span></button><span class="s"${v[3] ? ` title="${esc(v[3])}"` : ""}>${v[2]}</span>`;
       const slowTip = "9 in 10 PRs were faster than this. Shown when there are at least " + DevStats.MIN_FOR_SLOW + " PRs to judge by.";
       const share = (n, g) => n ? [n.toLocaleString(), "", DevStats.pctLabel(n, g.opened), `${DevStats.pctLabel(n, g.opened)} of the ${g.opened.toLocaleString()} PRs opened`] : NONE;  // a count and its share of the PRs opened
       const rows = !W ? [] : [
@@ -548,7 +548,7 @@ fetch("data.json").then(r => r.json()).then(d => {
         const more = document.getElementById("rmore"); if (more) more.onclick = () => { rShown += 50; render(); };
         box.querySelectorAll("[data-sort]").forEach(b => b.onclick = () => { const k = b.dataset.sort; rSort = rSort && rSort.key === k ? { key: k, desc: !rSort.desc } : { key: k, desc: k !== "opened" }; render(); });
       }
-      document.querySelectorAll("#hresp .cellpick[data-k]").forEach(b => b.onclick = () => { const sel = { k: b.dataset.k, w: b.dataset.w }; rSel = rSel && rSel.k === sel.k && rSel.w === sel.w ? null : sel; rShown = 50; rSort = null; render(); });
+      document.querySelectorAll("#hresp .cellpick[data-k]").forEach(b => b.onclick = () => { const sel = { k: b.dataset.k, w: b.dataset.w }; rSel = rSel && rSel.k === sel.k && rSel.w === sel.w ? null : sel; rShown = 50; rSort = null; render(); if (rSel) document.getElementById("rlist").scrollIntoView({ behavior: "smooth", block: "nearest" }); });  // the list is below both tables: bring it into view
       const old = O.oldestExternal.slice(0, 10);
       document.getElementById("oldest").hidden = !old.length;
       document.getElementById("oldestsum").textContent = `Oldest open external PRs (${old.length} of ${O.oldestExternal.length})`;
