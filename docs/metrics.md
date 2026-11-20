@@ -92,6 +92,7 @@ The Response time view of Community health. It follows the selected repository (
 
 *Volume*
 - **PRs opened:** the denominator for everything else.
+- **PRs resolved:** how many of them are merged or closed; the rest are still open. This is the denominator of the merge rate.
 - **PRs merged:** how many of them have been merged since, with the share. Recent PRs have had less time.
 
 *Responsiveness*

@@ -517,6 +517,7 @@ fetch("data.json").then(r => r.json()).then(d => {
       const rows = !W ? [] : [
         { group: "Volume" },
         ["PRs opened", "opened", k => cell(W[k], g => [g.opened.toLocaleString(), "", ""])],
+        [`<span title="Merged or closed. The rest are still open.">PRs resolved</span>`, "resolved", k => cell(W[k], g => share(g.resolved, g))],
         ["PRs merged", "merged", k => cell(W[k], g => share(g.merged, g))],
         { group: "Responsiveness" },
         [`<span title="The middle PR: half were answered faster, half slower">Typical wait for a first reply</span>`, "replied", k => cell(W[k], g => [...durParts(g.medianReply), was(k, "medianReply")])],
