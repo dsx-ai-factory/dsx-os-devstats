@@ -321,7 +321,7 @@ const DevStats = (() => {
   };
 
   // The PRs behind one cell of the response time tables, for a kind of author ("nv", "ext", "una" or "all") and `what`:
-  //   "opened", "replied", "merged", "closed" (without a merge), "stillopen", "closednoreply", "opennoreply",
+  //   "opened", "replied", "merged", "closed" (without a merge), "stillopen", "noresponse" (closed or still open, with no reply), "closednoreply", "opennoreply",
   //   "slowreply" and "slowmerge" (the slowest tenth, at or above the 90th percentile; none when there are fewer than MIN_FOR_SLOW to judge by),
   //   or "open0".."open3" (still open, by age band; these ignore the window). Same selection as responsiveness(), so a count and its list agree.
   // Returns {total, rows}; a row has the repo, number, link, title (open PRs only), author, company, the day it was opened, status ("open", "merged", "closed"),
@@ -342,6 +342,7 @@ const DevStats = (() => {
       if (open) { if (status !== 0 || BANDS.findIndex(([lo, hi]) => age >= lo && age < hi) !== band) continue; }
       else if (!win || t < from || t > to) continue;
       if (what === "replied" && reply < 0) continue;
+      if (what === "noresponse" && !(status !== 1 && reply < 0)) continue;
       if (what === "closednoreply" && !(status === 2 && reply < 0)) continue;
       if (what === "opennoreply" && !(status === 0 && reply < 0)) continue;
       if (what === "closed" && status !== 2) continue;
@@ -356,7 +357,7 @@ const DevStats = (() => {
     if (what === "slowreply" || what === "slowmerge") {
       const key = what === "slowreply" ? "reply" : "merge", cut = slow(out.map(r => r[key]));
       rows = cut == null ? [] : out.filter(r => r[key] >= cut).sort((a, b) => b[key] - a[key]);
-    } else if (open || what === "opennoreply") rows.sort((a, b) => a.t - b.t);
+    } else if (open || what === "opennoreply" || what === "noresponse") rows.sort((a, b) => a.t - b.t);
     else rows.sort((a, b) => b.t - a.t);
     return { total: rows.length, rows };
   };

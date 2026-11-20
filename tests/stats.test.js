@@ -313,7 +313,7 @@ test("the PR lists agree with the counts in the table", () => {
   const win = { from: "2026-01-01", to: "2026-01-31" }, R = DevStats.responsiveness(d, win, null);
   for (const k of ["nv", "ext", "una", "all"]) {
     const W = R.window[k], n = what => DevStats.prList(d, win, null, k, what).total;
-    assert.deepStrictEqual([n("opened"), n("replied"), n("merged"), n("closed"), n("stillopen"), n("closednoreply"), n("opennoreply")], [W.opened, W.replied, W.merged, W.closed, W.stillOpen, W.closedNoReply, W.openNoReply], k);
+    assert.deepStrictEqual([n("opened"), n("replied"), n("merged"), n("closed"), n("stillopen"), n("closednoreply"), n("opennoreply"), n("noresponse")], [W.opened, W.replied, W.merged, W.closed, W.stillOpen, W.closedNoReply, W.openNoReply, W.closedNoReply + W.openNoReply], k);
     assert.strictEqual(W.merged + W.closed + W.stillOpen, W.opened, k + " adds up");
     R.open.bands.forEach((b, i) => assert.strictEqual(DevStats.prList(d, win, null, k, "open" + i).total, b[k], `${k} band ${i}`));
   }
@@ -322,6 +322,8 @@ test("the PR lists agree with the counts in the table", () => {
   assert.strictEqual(DevStats.prList(d, win, null, "nv", "merged").rows.map(r => r.number).join(), "4,1");   // newest first; no title for a merged PR
   assert.strictEqual(DevStats.prList(d, win, null, "all", "opennoreply").rows[0].number, 7);                  // open with no reply
   assert.deepStrictEqual(DevStats.prList(d, win, null, "ext", "closednoreply").rows.map(r => [r.number, r.status]), [[5, "closed"]]);
+  assert.deepStrictEqual(DevStats.prList(d, win, null, "ext", "noresponse").rows.map(r => [r.number, r.status]), [[5, "closed"]]);   // closed with no reply; merged PRs without a comment are not in it
+  assert.deepStrictEqual(DevStats.prList(d, win, null, "una", "noresponse").rows.map(r => [r.number, r.status]), [[7, "open"]]);      // carol's open PR with no reply
   assert.strictEqual(R.window.ext.closedNoReply, 1);                                                          // bob's PR 5
   assert.deepStrictEqual([...new Set(DevStats.prList(d, win, null, "all", "closed").rows.map(r => r.status))], ["closed"]);
   assert.deepStrictEqual([...new Set(DevStats.prList(d, win, null, "all", "stillopen").rows.map(r => r.status))], ["open"]);
