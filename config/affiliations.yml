@@ -238,6 +238,9 @@ service_accounts:
 - k8s-ci-robot
 - k8s-triage-robot
 - k8s-infra-cherrypick-robot
+# NVIDIA automation accounts: 1,568 PRs and 145 commits from nvidia-ci-cd, 214 PRs from KaiPilotBot, confirmed by Arun
+- nvidia-ci-cd
+- KaiPilotBot
 - coveralls  # Coveralls (coveralls.io), a code-coverage service: 567 PR comments, no commits or PRs
 # GitHub's placeholder for deleted accounts: real people did the work, but we cannot tell who
 deleted_accounts:
