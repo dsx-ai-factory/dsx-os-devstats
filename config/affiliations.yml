@@ -234,6 +234,22 @@ bots:
 # Not people, but with ordinary-looking names (CI accounts); left out of every number like bots
 service_accounts:
 - circleci-runai
+# Kubernetes automation (Prow and its triage and cherry-pick robots): they comment and merge on behalf of the project
+- k8s-ci-robot
+- k8s-triage-robot
+- k8s-infra-cherrypick-robot
+# NVIDIA automation accounts: 1,568 PRs and 145 commits from nvidia-ci-cd, 214 PRs from KaiPilotBot, confirmed by Arun
+- nvidia-ci-cd
+- KaiPilotBot
+# Third-party and NVIDIA bots that are ordinary user accounts
+- codecov-commenter
+- svcrenovate-bot
+- dpf-release
+- dpf-release-bot  # the commit author name of the login above, for commits that carry no login
+# Automation that only appears as a commit author name, with no GitHub login (the name is matched when there is no login)
+- NVCF OSS Bot
+- BURN_BOT
+- svc-cloud-orch-ci
 - coveralls  # Coveralls (coveralls.io), a code-coverage service: 567 PR comments, no commits or PRs
 # GitHub's placeholder for deleted accounts: real people did the work, but we cannot tell who
 deleted_accounts:
