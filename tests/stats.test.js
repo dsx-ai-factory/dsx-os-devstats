@@ -305,6 +305,8 @@ test("responsiveness: first reply, merge time and open PRs per kind of author", 
   assert.strictEqual(R.previous, null);                              // December is before the data starts
   assert.deepStrictEqual(R.open.bands.map(b => [b.label, b.ext, b.una, b.all]), [["Under 7 days", 1, 0, 1], ["7 to 30 days", 0, 1, 1], ["30 to 90 days", 0, 0, 0], ["Over 90 days", 0, 0, 0]]);
   assert.strictEqual(R.open.total, 2);
+  // how long the open PRs have been open, in days: bob's is 1 day old, carol's 27; nobody from NVIDIA has one open
+  assert.deepStrictEqual(R.open.age, { nv: { count: 0, median: null, oldest: null }, ext: { count: 1, median: 1, oldest: 1 }, una: { count: 1, median: 27, oldest: 27 }, all: { count: 2, median: 14, oldest: 27 } });
   assert.deepStrictEqual(R.open.oldestExternal.map(p => [p.repo, p.number, p.title, p.days, p.replied]), [["a", 9, "Add a thing", 1, true]]);  // external ones only
   assert.strictEqual(DevStats.responsiveness(d, win, "b").window.ext.opened, 1);                  // one repo
   assert.strictEqual(DevStats.responsiveness(d, win, "group:OnlyB").open.total, 1);                // one group
@@ -346,6 +348,10 @@ test("the PR lists agree with the counts in the table", () => {
     assert.deepStrictEqual([n("opened"), n("replied"), n("merged"), n("closed"), n("stillopen"), n("closednoreply"), n("opennoreply"), n("noresponse")], [W.opened, W.replied, W.merged, W.closed, W.stillOpen, W.closedNoReply, W.openNoReply, W.closedNoReply + W.openNoReply], k);
     assert.strictEqual(W.merged + W.closed + W.stillOpen, W.opened, k + " adds up");
     R.open.bands.forEach((b, i) => assert.strictEqual(DevStats.prList(d, win, null, k, "open" + i).total, b[k], `${k} band ${i}`));
+    const every = DevStats.prList(d, win, null, k, "openall");   // the list behind the Oldest row: every open PR, the longest-open first
+    assert.strictEqual(every.total, R.open.age[k].count, k + " open PRs");
+    assert.strictEqual(every.total, R.open.bands.reduce((a, b) => a + b[k], 0), k + " open PRs add up over the bands");
+    if (every.total) assert.strictEqual(every.rows[0].days, R.open.age[k].oldest, k + " the first one is the oldest");
   }
   const una = DevStats.prList(d, win, null, "una", "open1").rows[0];     // carol's open PR: 27 days, title from the open list
   assert.deepStrictEqual([una.repo, una.number, una.title, una.opened, una.status, Math.round(una.days)], ["b", 7, "Old one", "2026-01-05", "open", 27]);
@@ -362,6 +368,14 @@ test("the PR lists agree with the counts in the table", () => {
   assert.strictEqual(DevStats.prList(d, win, "b", "all", "opened").total, 3);                                // one repo
   assert.strictEqual(DevStats.prList(d, null, null, "all", "opened").total, 0);                              // a window of hours has no lists, but open PRs do
   assert.strictEqual(DevStats.prList(d, null, null, "all", "open0").total, R.open.bands[0].all);
+});
+
+test("an age in a table never reads 0 for an open PR, so its cell stays clickable", () => {
+  assert.strictEqual(DevStats.ageLabel(668.44), "668.4");
+  assert.strictEqual(DevStats.ageLabel(16), "16");
+  assert.strictEqual(DevStats.ageLabel(0.05), "0.1");
+  assert.strictEqual(DevStats.ageLabel(0.04), "<0.1");    // would round to "0", which the table treats as no PRs
+  assert.strictEqual(DevStats.ageLabel(0), "<0.1");       // a PR opened after the data was fetched is clamped to age 0
 });
 
 test("the previous window is covered from where collection starts, not from the first PR", () => {

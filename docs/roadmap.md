@@ -61,7 +61,7 @@ Contributions are defined in [metrics](metrics.md).
 - **Open work health**
   - ✅ **Age bands**: open PRs by age (under 7 days, 7 to 30, 30 to 90, over 90), split NVIDIA / external / unaffiliated, with the oldest open external PRs listed (see [metrics](metrics.md#pr-handling)). Issues are not covered yet
   - ✅ **First response**: time to the first comment on a PR from someone other than the author. Issues are not covered yet
-  - **Open PR age**: one line under the age bands: the typical (median) age of the open PRs per kind of author, with the oldest. The mean is left out: a few stuck PRs make it misleading
+  - ✅ **Open PR age**: two rows under the age bands (the typical, median, age of the open PRs per kind of author, and the oldest) and an Overview card for External PRs (see [metrics](metrics.md#pr-handling)). The mean is left out: a few stuck PRs make it misleading
   - **Time to close**: needs `closed_at` stored for PRs and issues
 - ✅ **Contributors by country**: from the profile location, read into a country by `config/locations.yml` (see
   [metrics](metrics.md#countries)). Free text, so a share does not resolve and is shown as Unknown. Aggregates only; no person's location on the page
