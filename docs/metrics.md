@@ -53,6 +53,15 @@ The Overview cards for contributions, merged PRs and contributors each carry a b
 counted as external). Many external contributors with few merged PRs shows up as a high share of contributors but a low
 share of merged PRs.
 
+## Companies table
+
+One row per company, for the selected window and repository (or group of repositories), ranked by contributions. Include NVIDIA adds NVIDIA to the list.
+
+- **Contributors:** the people at that company who were active in the window.
+- **Repositories:** how many repositories those people contributed to, and the three where the company has the most contributions; the full list, in the same order, is in the tooltip. The column is on by default; clearing Show repositories hides it. Expanding a company lists its people and, with the column on, the repositories each one worked in with their contributions there.
+- **Contributions:** the company's total, as a bar split into the kinds of contribution that count (see "What counts as a contribution").
+- **Unaffiliated:** people with no company identified are one row, last in the list, not a company.
+
 ## Contributor tiers
 
 People are grouped by their contributions in the selected window: **Drive-by** (1 to 2), **Regular** (3 to 10) and

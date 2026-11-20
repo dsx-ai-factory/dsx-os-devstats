@@ -74,7 +74,7 @@ The page has six sections, linked from the bar at the top:
 - **Overview**: the date window and the headline cards. Contributions, merged PRs and contributors each carry an NVIDIA / external / unaffiliated bar.
 - **Activity**: running total, per month, or active contributors split into new and returning, with a From filter.
 - **Contributors**: one card with the contributor tiers on top (click a tier to limit the table to it) and a filterable contributor table with a Tier column and the basis for each affiliation. A collapsed list of excluded accounts (bots, service accounts) sits under the table; its totals are all-time and do not follow the window. A View choice switches the card to **Countries**: contributors per country, from the location on their GitHub profile (see [metrics](metrics.md#countries)). Counts only; the choice is not there when the data has no countries.
-- **Companies**: one card with a View choice: a table of contributing companies (click one to list its contributors) or a company-by-month heatmap. Include NVIDIA applies to both.
+- **Companies**: one card with a View choice: a table of contributing companies (click one to list its contributors) or a company-by-month heatmap. Include NVIDIA applies to both. The table has a Repositories column (the number of repositories the company contributes to and the three where the company has the most contributions, all of them on hover); it is on by default, and clearing Show repositories hides it. With it on, an expanded company also lists each person's repositories.
 - **Repositories**: contributors per repository, with bus factor and elephant factor.
 - **Health**: bus factor, elephant factor, active-contributor momentum and new contributors.
 
