@@ -584,8 +584,13 @@ fetch("data.json").then(r => r.json()).then(d => {
       [K.repositories, K.repositories === 1 ? "repository" : "repositories", gp ? `${esc(gp.name)} group` : repoSel || "", null, ["#repolist", "by repository"]],
       [n0(K.contributions.total), "contributions", splitText(K.contributions), K.contributions, ["#overtime", "activity"]],
       [n0(M.total), "merged PRs", splitText(M), M, RP ? ["#hresp", "PR handling"] : ["#health", "health"]],
-      ...(RP && RP.window ? [[dur(RP.window.ext.medianReply), "typical first reply, External PRs", `NVIDIA ${dur(RP.window.nv.medianReply)} · ${RP.window.ext.opened ? DevStats.pctLabel(RP.window.ext.closedNoReply + RP.window.ext.openNoReply, RP.window.ext.opened) : "–"} of External PRs had no response`, null, ["#hresp", "PR handling"]]] : []),
-      ...(RP && RP.open ? [[RP.open.age.ext.count ? dur(RP.open.age.ext.median * 1440) : "–", "typical age of open External PRs", RP.open.age.ext.count ? `oldest ${dur(RP.open.age.ext.oldest * 1440)} · ${n0(RP.open.age.ext.count)} open · NVIDIA ${RP.open.age.nv.count ? dur(RP.open.age.nv.median * 1440) : "–"}` : "no External PRs are open", null, ["#hresp", "PR handling"]]] : []),
+      // one card for how External PRs are handled: the typical first reply, the share with no response, and how long the open ones have waited (the age of the open PRs does not follow the window; with a window of hours there is no first reply, so the card leads with the age)
+      ...(RP && RP.open ? (() => {
+        const E = RP.window && RP.window.ext, A = RP.open.age.ext, link = ["#hresp", "PR handling"];
+        const waiting = A.count ? `${n0(A.count)} open, typical age ${dur(A.median * 1440)}, oldest ${dur(A.oldest * 1440)}` : "no External PRs are open";
+        return E ? [[dur(E.medianReply), "typical first reply, External PRs", `${E.opened ? DevStats.pctLabel(E.closedNoReply + E.openNoReply, E.opened) : "–"} had no response · ${waiting}`, null, link]]
+                 : [[A.count ? dur(A.median * 1440) : "–", "typical age of open External PRs", waiting, null, link]];
+      })() : []),
       [n0(C.total), "contributors", splitText(C), C, ["#ppeople", "by contributor"]],
       [K.external_companies, "external companies", "employing the " + n0(C.external) + " external contributors; unaffiliated people are not included", null, ["#cocard", "by company"]],
     ].map(([v, l, sub, g, link]) => `<div class="card kpi"><b>${v}</b><em>${l}</em>${g ? splitBar(g) : ""}${sub ? `<span>${sub}</span>` : ""}<a class="kpilink" href="${link[0]}">see ${link[1]} ↓</a></div>`).join("");
