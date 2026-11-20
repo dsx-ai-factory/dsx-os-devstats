@@ -194,7 +194,7 @@ def pr_timeline(pr_log, person_idx, repo_idx):
     """PRs for the responsiveness view, small: {"base": ISO, "rows": [[contributor, repo, opened, state, merge, reply]], "open": [[repo, number, title, url]]}.
 
     Times are minutes after `base` (the earliest PR). state is 0 open, 1 merged, 2 closed without a merge; merge and reply are the minutes
-    from opening to the merge and to the first reply, or -1. The 7th item of an open PR's row is its number, to find its title in `open`.
+    from opening to the merge and to the first reply, or -1. The 7th item is the PR's number (for its link, and to find an open PR's title in `open`).
     """
     if not pr_log:
         return {"base": None, "rows": [], "open": []}
@@ -205,9 +205,8 @@ def pr_timeline(pr_log, person_idx, repo_idx):
     for key, repo, number, title, url, created, state, merged_at, reply in sorted(pr_log, key=lambda p: p[5]):
         t0 = mins(created)
         status = 1 if merged_at else 0 if state == "open" else 2
-        row = [person_idx[key], repo_idx[repo], t0, status, mins(merged_at) - t0 if merged_at else -1, max(0, mins(reply) - t0) if reply else -1]
+        row = [person_idx[key], repo_idx[repo], t0, status, mins(merged_at) - t0 if merged_at else -1, max(0, mins(reply) - t0) if reply else -1, number]
         if status == 0:
-            row.append(number)
             opened.append([repo_idx[repo], number, title, url])
         rows.append(row)
     return {"base": base.strftime("%Y-%m-%dT%H:%M:%SZ"), "rows": rows, "open": opened}

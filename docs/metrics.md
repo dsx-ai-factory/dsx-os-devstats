@@ -90,10 +90,14 @@ The Response time view of Community health. It follows the selected repository (
 
 **PRs opened in the window**, by who opened them (NVIDIA, external, unaffiliated, and all together). It needs a range of dates; for "the last 24 hours" the card shows only the open PRs.
 - **Got a reply:** the share of PRs with a **reply**: the first comment on the PR from someone other than its author, not counting bots and the accounts under "Excluded accounts". A bare approval or a merge with no comment leaves no comment, so neither is a reply.
+- **No reply yet:** the PRs with no reply, as a count and a share. Some were merged without a comment; the list shows each one's status.
 - **Replied or merged:** a reply, or the PR was merged. Internal PRs are often merged without a comment, so this is the fairer way to compare NVIDIA with others; the author can merge their own PR, so it can still flatter internal numbers.
 - **Answered within 2 days:** of the PRs opened at least 2 days before the data was fetched (younger ones have had no time), the share whose first reply came within 2 days.
 - **Typical wait for a first reply** and **typical time to merge**, from opening: the median, the middle PR (half were faster, half slower), among the PRs that got one. A "was" figure beside it is the same for the window of the same length before, when the data reaches back that far.
+- **Slowest 1 in 10** for a first reply and for time to merge: the 90th percentile, the wait that 9 in 10 PRs beat. The median hides the PRs that wait a long time, and those are the ones people remember. It is shown only for 20 or more PRs, since with fewer the top tenth is one or two PRs. There is no 99th percentile for the same reason.
 - **Merged:** the share of the PRs opened in the window that have been merged since. Recent PRs have had less time.
+
+**Click a number** to list the PRs behind it, under the tables: the PR (linked; the title is known only for PRs still open, the others show as `#123`), repository, author, company, when it was opened, its status, the time to the first reply and to the merge or how long it has been open. A list shows 50 rows and a "Show more" button, can be sorted by Opened, First reply or the last column, and has the same count as the number you clicked. The slowest-tenth lists start with the slowest PR.
 
 **Open PRs now:** the PRs still open when the data was fetched (not limited to the window), by how long they have been open (under 7 days, 7 to 30, 30 to 90, over 90) and by who opened them, with the oldest open external PRs listed (title, repository, author, age, and whether anyone has replied).
 

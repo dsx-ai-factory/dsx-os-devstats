@@ -637,9 +637,9 @@ class PrTimelineTest(unittest.TestCase):
         prs, who = out["prs"], {c["id"]: i for i, c in enumerate(out["contributors"])}
         self.assertEqual(prs["base"], "2026-10-01T00:00:00Z")
         rows = {r[2]: r for r in prs["rows"]}
-        self.assertEqual(rows[0][1:], [0, 0, 1, 2880, 390])                    # merged: repo 0, opened at minute 0, merged after 2 days, replied after 390 minutes
-        self.assertEqual(rows[1440][3:], [2, -1, 10])                          # closed without a merge, replied after 10 minutes
-        self.assertEqual(rows[2 * 1440 + 720][3:], [0, -1, -1, 3])                # open, no reply, number 3 kept to find its title
+        self.assertEqual(rows[0][1:], [0, 0, 1, 2880, 390, 1])                 # merged: repo 0, opened at minute 0, merged after 2 days, replied after 390 minutes, PR 1
+        self.assertEqual(rows[1440][3:], [2, -1, 10, 2])                       # closed without a merge, replied after 10 minutes, PR 2
+        self.assertEqual(rows[2 * 1440 + 720][3:], [0, -1, -1, 3])             # open, no reply, PR 3 (its title is in "open")
         self.assertEqual({r[0] for r in prs["rows"]}, {who["alice"], who["bob"]})
         self.assertEqual(prs["open"], [[0, 3, "Fix the thing", "https://x/3"]])
 

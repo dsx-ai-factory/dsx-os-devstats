@@ -259,9 +259,9 @@ test("countries are counted for the people in the window and scope, and only whe
 test("responsiveness: first reply, merge time and open PRs per kind of author", () => {
   // minutes after 2026-01-01: [contributor, repo, opened, state (0 open, 1 merged, 2 closed), minutes to merge, minutes to first reply, number if open]
   const prs = { base: "2026-01-01T00:00:00Z", open: [[0, 9, "Add a thing", "https://x/9"], [1, 7, "Old one", "https://x/7"]], rows: [
-    [0, 0, 1440, 1, 1440, 60],        // alice (NVIDIA), merged after a day, answered in an hour
-    [1, 0, 2880, 1, 7200, 600],       // bob (Acme), merged after 5 days, answered in 10 hours
-    [1, 1, 4320, 2, -1, 5000],        // bob, closed without a merge, answered after more than 2 days
+    [0, 0, 1440, 1, 1440, 60, 1],     // alice (NVIDIA), merged after a day, answered in an hour
+    [1, 0, 2880, 1, 7200, 600, 2],    // bob (Acme), merged after 5 days, answered in 10 hours
+    [1, 1, 4320, 2, -1, 5000, 3],    // bob, closed without a merge, answered after more than 2 days
     [2, 1, 5760, 0, -1, -1, 7],       // carol (no company), still open after 27 days, never answered
     [1, 0, 43200, 0, -1, 30, 9],      // bob, opened a day before the data, open, answered
   ] };
@@ -284,8 +284,45 @@ test("responsiveness: first reply, merge time and open PRs per kind of author", 
   assert.strictEqual(DevStats.responsiveness(data, win, null), null);                               // older data
   const later = DevStats.responsiveness(d, { from: "2026-01-04", to: "2026-01-31" }, null);          // the 28 days before start 2025-12-07: not covered
   assert.strictEqual(later.previous, null);
+  assert.strictEqual(W.ext.slowReply, null);                          // three PRs are too few to call a slowest tenth
   assert.strictEqual(DevStats.median([5, 1, 3]), 3);
   assert.strictEqual(DevStats.median([4, 1, 3, 2]), 2.5);
+});
+
+test("the slowest tenth is shown only with enough PRs, and its list is the PRs at or above it", () => {
+  const mk = n => ({ base: "2026-01-01T00:00:00Z", open: [], rows: Array.from({ length: n }, (_, i) => [1, 0, 1440 * (i % 28), 1, (i + 1) * 100, (i + 1) * 10, i + 1]) });  // n PRs by bob (Acme): reply (i+1)*10 min, merge (i+1)*100 min
+  const d = n => ({ ...data, prs: mk(n), repos: [{ name: "a", url: "https://github.com/o/a" }], activity: { ...data.activity, as_of: "2026-02-01T00:00:00Z" } });
+  const win = { from: "2026-01-01", to: "2026-01-31" };
+  const R = DevStats.responsiveness(d(25), win, null).window.ext;
+  assert.deepStrictEqual([R.slowReply, R.slowMerge], [230, 2300]);     // the 90th percentile of 10, 20 ... 250 and of 100, 200 ... 2,500
+  const reply = DevStats.prList(d(25), win, null, "ext", "slowreply"), merge = DevStats.prList(d(25), win, null, "ext", "slowmerge");
+  assert.deepStrictEqual(reply.rows.map(r => r.reply), [250, 240, 230]);   // slowest first
+  assert.deepStrictEqual(merge.rows.map(r => r.merge), [2500, 2400, 2300]);
+  assert.strictEqual(reply.rows[0].url, "https://github.com/o/a/pull/25");
+  assert.strictEqual(DevStats.responsiveness(d(19), win, null).window.ext.slowReply, null);   // below MIN_FOR_SLOW
+  assert.deepStrictEqual(DevStats.prList(d(19), win, null, "ext", "slowreply"), { total: 0, rows: [] });
+  assert.strictEqual(DevStats.percentile([5, 1, 3, 2, 4], 90), 5);
+  assert.strictEqual(DevStats.percentile([], 90), null);
+});
+
+test("the PR lists agree with the counts in the table", () => {
+  const prs = { base: "2026-01-01T00:00:00Z", open: [[0, 9, "Add a thing", "https://x/9"], [1, 7, "Old one", "https://x/7"]], rows: [
+    [0, 0, 1440, 1, 1440, 60, 1], [1, 0, 2880, 1, 7200, 600, 2], [1, 1, 4320, 2, -1, 5000, 3], [2, 1, 5760, 0, -1, -1, 7], [1, 0, 43200, 0, -1, 30, 9], [0, 1, 20000, 1, 90, -1, 4],
+  ] };
+  const d = { ...data, prs, repos: [{ name: "a", url: "https://github.com/o/a" }, { name: "b", url: "https://github.com/o/b" }], activity: { ...data.activity, as_of: "2026-02-01T00:00:00Z" } };
+  const win = { from: "2026-01-01", to: "2026-01-31" }, R = DevStats.responsiveness(d, win, null);
+  for (const k of ["nv", "ext", "una", "all"]) {
+    const W = R.window[k], n = what => DevStats.prList(d, win, null, k, what).total;
+    assert.deepStrictEqual([n("opened"), n("replied"), n("noreply"), n("handled"), n("mature"), n("merged")], [W.opened, W.replied, W.opened - W.replied, W.handled, W.mature, W.merged], k);
+    R.open.bands.forEach((b, i) => assert.strictEqual(DevStats.prList(d, win, null, k, "open" + i).total, b[k], `${k} band ${i}`));
+  }
+  const una = DevStats.prList(d, win, null, "una", "open1").rows[0];     // carol's open PR: 27 days, title from the open list
+  assert.deepStrictEqual([una.repo, una.number, una.title, una.opened, una.status, Math.round(una.days)], ["b", 7, "Old one", "2026-01-05", "open", 27]);
+  assert.strictEqual(DevStats.prList(d, win, null, "nv", "merged").rows.map(r => r.number).join(), "4,1");   // newest first; no title for a merged PR
+  assert.strictEqual(DevStats.prList(d, win, null, "all", "noreply").rows[0].number, 7);                      // unanswered, oldest first
+  assert.strictEqual(DevStats.prList(d, win, "b", "all", "opened").total, 3);                                // one repo
+  assert.strictEqual(DevStats.prList(d, null, null, "all", "opened").total, 0);                              // a window of hours has no lists, but open PRs do
+  assert.strictEqual(DevStats.prList(d, null, null, "all", "open0").total, R.open.bands[0].all);
 });
 
 test("a group is rolled up with its people and companies counted once", () => {

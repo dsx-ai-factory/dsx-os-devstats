@@ -40,6 +40,7 @@
   .scroll { max-height:360px; overflow:auto; } #pscroll { max-height:380px; } .scroll th { position:sticky; top:0; background:var(--card); z-index:1; }
   th button { font:inherit; color:inherit; cursor:pointer; padding:0; margin:0; border:0; background:none; text-align:inherit; }
   th { color:var(--muted); font-weight:600; cursor:pointer; user-select:none; white-space:nowrap; } td.n,th.n { text-align:right; font-variant-numeric:tabular-nums; }
+  .cellpick { font:inherit; color:var(--ext); background:none; border:0; padding:0; cursor:pointer; text-decoration:none; } .cellpick:hover, .cellpick.on { text-decoration:underline; } .cellpick.on { font-weight:700; } .sortbtn { color:inherit; font-weight:inherit; text-decoration:none; } .sortbtn:hover { text-decoration:underline; }
   .members { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; } .members a { padding:2px 10px; border:1px solid var(--line); border-radius:999px; background:var(--bg); color:var(--fg); text-decoration:none; font-size:13px; } .members a:hover { background:var(--hover); }
   tr.member td { background:color-mix(in srgb, var(--ext) 12%, transparent); font-weight:600; } tr.member td:first-child { box-shadow:inset 4px 0 0 var(--ext); }
   tr.member + tr.dim td { border-top:2px solid var(--ext); }
@@ -187,6 +188,7 @@
       <h3>Open PRs now</h3>
       <p class="lede" id="openlede"></p>
       <div class="scroll"><table id="opentable"></table></div>
+      <div id="rlist" hidden></div>
       <details id="oldest"><summary id="oldestsum">Oldest open external PRs</summary><div class="scroll"><table id="oldesttable"></table></div></details>
       <details><summary>How this is measured</summary><p id="respnote"></p></details>
     </div>
@@ -338,6 +340,7 @@ fetch("data.json").then(r => r.json()).then(d => {
   tvBox.innerHTML = '<b class="ctl">View</b>' + [["total", "Running total"], ["month", "Per month"], ["people", "Active contributors"]].map(([v, n]) => `<label><input type="radio" name="tview" value="${v}"${v === tView ? " checked" : ""}> ${n}</label>`).join("");
   tvBox.querySelectorAll("input").forEach(i => i.onchange = () => { tView = i.value; render(); });
   let tierSel = null;  // the contributor tier the table is limited to, by name
+  let rSel = null, rShown = 50, rSort = null;  // the response time cell whose PRs are listed ({k, w}), how many rows, and the column the list is sorted by ({key, desc})
   let pStack = "who";  // what the active-contributor bars are split by: who they are, or new and returning
   const psBox = document.getElementById("pstack");
   psBox.innerHTML = '<b class="ctl">Split by</b>' + [["who", "Who (NVIDIA, external)"], ["new", "New and returning"]].map(([v, n]) => `<label><input type="radio" name="pstack" value="${v}"${v === pStack ? " checked" : ""}> ${n}</label>`).join("");
@@ -498,19 +501,42 @@ fetch("data.json").then(r => r.json()).then(d => {
       const days = win.hours ? 0 : daysBetween(win.from, win.to), F = DevStats.FAST;
       document.getElementById("resplede").textContent = W ? `PRs opened in the ${days} days of the window, by who opened them. A reply is a comment from someone other than the author; bots are left out.` : "Reply and merge times are for a range of dates, not the last 24 hours. Pick a date range to see them.";
       const cell = (g, f) => g.opened ? f(g) : "–", was = (k, key) => P && P[k][key] != null ? ` <span class="sub">was ${dur(P[k][key])}</span>` : "";
+      // a number that opens the list of its PRs; "–" has none
+      const pick = (k, w, html) => html === "–" ? html : `<button type="button" class="cellpick${rSel && rSel.k === k && rSel.w === w ? " on" : ""}" data-k="${k}" data-w="${w}" title="List these PRs">${html}</button>`;
+      const slowTip = "9 in 10 PRs were faster than this. Shown when there are at least " + DevStats.MIN_FOR_SLOW + " PRs to judge by.";
       const rows = !W ? [] : [
-        ["PRs opened", k => cell(W[k], g => g.opened.toLocaleString())],
-        ["Got a reply", k => cell(W[k], g => DevStats.pctLabel(g.replied, g.opened))],
-        [`<span title="A comment from someone other than the author, or a merge. Internal PRs are often merged without a comment.">Replied or merged</span>`, k => cell(W[k], g => DevStats.pctLabel(g.handled, g.opened))],
-        [`Answered within ${F} days`, k => W[k].mature ? `${DevStats.pctLabel(W[k].fast, W[k].mature)} <span class="sub">of ${W[k].mature.toLocaleString()}</span>` : "–"],
-        [`<span title="The middle PR: half were answered faster, half slower">Typical wait for a first reply</span>`, k => cell(W[k], g => dur(g.medianReply) + was(k, "medianReply"))],
-        ["Merged", k => cell(W[k], g => DevStats.pctLabel(g.merged, g.opened))],
-        [`<span title="The middle PR: half were merged faster, half slower">Typical time to merge</span>`, k => cell(W[k], g => dur(g.medianMerge) + was(k, "medianMerge"))],
+        ["PRs opened", "opened", k => cell(W[k], g => g.opened.toLocaleString())],
+        ["Got a reply", "replied", k => cell(W[k], g => DevStats.pctLabel(g.replied, g.opened))],
+        ["No reply yet", "noreply", k => cell(W[k], g => g.opened - g.replied ? `${(g.opened - g.replied).toLocaleString()} <span class="sub">${DevStats.pctLabel(g.opened - g.replied, g.opened)}</span>` : "–")],
+        [`<span title="A comment from someone other than the author, or a merge. Internal PRs are often merged without a comment.">Replied or merged</span>`, "handled", k => cell(W[k], g => DevStats.pctLabel(g.handled, g.opened))],
+        [`Answered within ${F} days`, "mature", k => W[k].mature ? `${DevStats.pctLabel(W[k].fast, W[k].mature)} <span class="sub">of ${W[k].mature.toLocaleString()}</span>` : "–"],
+        [`<span title="The middle PR: half were answered faster, half slower">Typical wait for a first reply</span>`, "replied", k => cell(W[k], g => dur(g.medianReply) + was(k, "medianReply"))],
+        [`<span title="${slowTip}">Slowest 1 in 10 for a first reply</span>`, "slowreply", k => cell(W[k], g => g.slowReply == null ? "–" : dur(g.slowReply) + was(k, "slowReply"))],
+        ["Merged", "merged", k => cell(W[k], g => DevStats.pctLabel(g.merged, g.opened))],
+        [`<span title="The middle PR: half were merged faster, half slower">Typical time to merge</span>`, "merged", k => cell(W[k], g => dur(g.medianMerge) + was(k, "medianMerge"))],
+        [`<span title="${slowTip}">Slowest 1 in 10 to merge</span>`, "slowmerge", k => cell(W[k], g => g.slowMerge == null ? "–" : dur(g.slowMerge) + was(k, "slowMerge"))],
       ];
-      document.getElementById("resptable").innerHTML = W ? `<thead><tr><th></th>${KINDS.map(([, n]) => `<th class="n">${n}</th>`).join("")}</tr></thead><tbody>${rows.map(([label, f]) => `<tr><td>${label}</td>${KINDS.map(([k]) => `<td class="n">${f(k)}</td>`).join("")}</tr>`).join("")}</tbody>` : "";
+      document.getElementById("resptable").innerHTML = W ? `<thead><tr><th></th>${KINDS.map(([, n]) => `<th class="n">${n}</th>`).join("")}</tr></thead><tbody>${rows.map(([label, w, f]) => `<tr><td>${label}</td>${KINDS.map(([k]) => `<td class="n">${pick(k, w, f(k))}</td>`).join("")}</tr>`).join("")}</tbody>` : "";
       const O = RP.open;
-      document.getElementById("openlede").textContent = `${O.total.toLocaleString()} open PRs as of ${tsText(AS_OF)} UTC, by how long they have been open.`;
-      document.getElementById("opentable").innerHTML = `<thead><tr><th>Open for</th>${KINDS.map(([, n]) => `<th class="n">${n}</th>`).join("")}</tr></thead><tbody>${O.bands.map(b => `<tr><td>${b.label}</td>${KINDS.map(([k]) => `<td class="n">${b[k] ? b[k].toLocaleString() : "–"}</td>`).join("")}</tr>`).join("")}</tbody>`;
+      document.getElementById("openlede").textContent = `${O.total.toLocaleString()} open PRs as of ${tsText(AS_OF)} UTC, by how long they have been open. Click a number to list its PRs.`;
+      document.getElementById("opentable").innerHTML = `<thead><tr><th>Open for</th>${KINDS.map(([, n]) => `<th class="n">${n}</th>`).join("")}</tr></thead><tbody>${O.bands.map((b, i) => `<tr><td>${b.label}</td>${KINDS.map(([k]) => `<td class="n">${b[k] ? pick(k, "open" + i, b[k].toLocaleString()) : "–"}</td>`).join("")}</tr>`).join("")}</tbody>`;
+      // the PRs behind the number that was clicked
+      const WHAT = { opened: "opened in the window", replied: "that got a reply", noreply: "with no reply yet", handled: "replied to or merged", mature: `opened at least ${F} days before the data`, merged: "merged", slowreply: "slowest 1 in 10 for a first reply", slowmerge: "slowest 1 in 10 to merge" };
+      const box = document.getElementById("rlist");
+      box.hidden = !rSel;
+      if (rSel) {
+        const L = DevStats.prList(d, win.hours ? null : win, repoSel, rSel.k, rSel.w), kn = KINDS.find(([k]) => k === rSel.k)[1], band = /^open\d$/.test(rSel.w) ? O.bands[+rSel.w.slice(4)].label : "";
+        const key = rSort && rSort.key, val = r => key === "reply" ? r.reply : key === "merge" ? (r.status === "open" ? r.days * 1440 : r.merge) : key === "opened" ? r.t : 0;
+        const rowsL = key ? [...L.rows].sort((a, b) => (rSort.desc ? -1 : 1) * (val(a) - val(b))) : L.rows, shown = rowsL.slice(0, rShown);
+        const th = (k, text, n) => `<th${n ? ' class="n"' : ""}><button type="button" class="cellpick sortbtn" data-sort="${k}" title="Sort by this column">${text}${key === k ? (rSort.desc ? " ▼" : " ▲") : ""}</button></th>`;
+        box.innerHTML = `<h3>${esc(kn)} · ${band ? "open for " + esc(band.toLowerCase()) : esc(WHAT[rSel.w])} <span class="sub">(${L.total.toLocaleString()})</span> <button type="button" class="cellpick" id="rclose">Close</button></h3>
+          <div class="scroll"><table><thead><tr><th>PR</th><th>Repository</th><th>Author</th><th>Company</th>${th("opened", "Opened")}<th>Status</th>${th("reply", "First reply", 1)}${th("merge", "Merged after / open for", 1)}</tr></thead><tbody>${shown.map(r => `<tr><td>${r.url ? `<a href="${esc(r.url)}">${esc(r.title || `#${r.number}`)}</a>` : esc(r.title || `#${r.number}`)}</td><td>${esc(r.repo)}</td><td>${r.login ? `<a href="https://github.com/${esc(r.login)}">${esc(r.author || r.login)}</a>` : esc(r.author)}</td><td>${esc(label(r.company))}</td><td style="white-space:nowrap">${r.opened}</td><td>${r.status}</td><td class="n">${r.reply >= 0 ? dur(r.reply) : "–"}</td><td class="n">${r.status === "merged" ? dur(r.merge) : r.status === "open" ? dur(r.days * 1440) : "–"}</td></tr>`).join("") || '<tr><td colspan="8" class="sub">No PRs.</td></tr>'}</tbody></table></div>
+          ${rowsL.length > shown.length ? `<p><button type="button" class="cellpick" id="rmore">Show ${Math.min(50, rowsL.length - shown.length)} more of ${(rowsL.length - shown.length).toLocaleString()} left</button></p>` : ""}`;
+        document.getElementById("rclose").onclick = () => { rSel = null; render(); };
+        const more = document.getElementById("rmore"); if (more) more.onclick = () => { rShown += 50; render(); };
+        box.querySelectorAll("[data-sort]").forEach(b => b.onclick = () => { const k = b.dataset.sort; rSort = rSort && rSort.key === k ? { key: k, desc: !rSort.desc } : { key: k, desc: k !== "opened" }; render(); });
+      }
+      document.querySelectorAll("#hresp .cellpick[data-k]").forEach(b => b.onclick = () => { const sel = { k: b.dataset.k, w: b.dataset.w }; rSel = rSel && rSel.k === sel.k && rSel.w === sel.w ? null : sel; rShown = 50; rSort = null; render(); });
       const old = O.oldestExternal.slice(0, 10);
       document.getElementById("oldest").hidden = !old.length;
       document.getElementById("oldestsum").textContent = `Oldest open external PRs (${old.length} of ${O.oldestExternal.length})`;

@@ -275,6 +275,11 @@ const DevStats = (() => {
   //  - open: the PRs still open when the data was fetched, by age band and kind of author, and the oldest open external ones.
   // Both follow the selected repository or group. `previous` is the window of the same length before, or null when the data does not reach back.
   const DAY = 1440, FAST = 2, BANDS = [[0, 7, "Under 7 days"], [7, 30, "7 to 30 days"], [30, 90, "30 to 90 days"], [90, Infinity, "Over 90 days"]];
+  // The value that `p` percent of the numbers do not exceed (nearest rank), for p = 90 the "slowest 1 in 10" starts there. Not shown for fewer than MIN_FOR_SLOW
+  // numbers: with a handful of PRs the top tenth is one or two of them and moves with each.
+  const MIN_FOR_SLOW = 20;
+  const percentile = (a, p) => { if (!a.length) return null; const s = [...a].sort((x, y) => x - y); return s[Math.max(0, Math.ceil(p / 100 * s.length) - 1)]; };
+  const slow = a => a.length >= MIN_FOR_SLOW ? percentile(a, 90) : null;
   const median = a => { if (!a.length) return null; const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
   const responsiveness = (d, win, repoName) => {
     const P = d.prs;
@@ -295,7 +300,7 @@ const DevStats = (() => {
           if (asOf - t >= FAST * DAY) { x.mature++; if (reply >= 0 && reply <= FAST * DAY) x.fast++; }
         }
       }
-      for (const k of Object.keys(by)) { const x = by[k]; g[k] = { opened: x.opened, replied: x.replied, handled: x.handled, merged: x.merged, medianReply: median(x.reply), medianMerge: median(x.merge), mature: x.mature, fast: x.fast }; }
+      for (const k of Object.keys(by)) { const x = by[k]; g[k] = { opened: x.opened, replied: x.replied, handled: x.handled, merged: x.merged, medianReply: median(x.reply), medianMerge: median(x.merge), slowReply: slow(x.reply), slowMerge: slow(x.merge), mature: x.mature, fast: x.fast }; }
       return g;
     };
     const prev = win && previous(win), firstDay = P.base.slice(0, 10);
@@ -314,10 +319,50 @@ const DevStats = (() => {
     };
   };
 
+  // The PRs behind one cell of the response time tables, for a kind of author ("nv", "ext", "una" or "all") and `what`:
+  //   "opened", "replied", "noreply", "handled" (replied or merged), "mature" (opened at least FAST days before the data), "merged",
+  //   "slowreply" and "slowmerge" (the slowest tenth, at or above the 90th percentile; none when there are fewer than MIN_FOR_SLOW to judge by),
+  //   or "open0".."open3" (still open, by age band; these ignore the window). Same selection as responsiveness(), so a count and its list agree.
+  // Returns {total, rows}; a row has the repo, number, link, title (open PRs only), author, company, the day it was opened, status ("open", "merged", "closed"),
+  // the minutes to the first reply and to the merge (-1 for none) and, for an open PR, the days it has been open. Sorted for reading: slowest first for the
+  // slow lists, oldest first for open and unanswered PRs, newest first for the rest.
+  const prList = (d, win, repoName, kindSel, what) => {
+    const P = d.prs;
+    if (!P || !P.base || !P.rows.length) return { total: 0, rows: [] };
+    const kind = kindFn(d), match = repoMatch(d, repoName), base = Date.parse(P.base), asOf = (Date.parse(d.activity.as_of) - base) / 6e4;
+    const open = /^open\d$/.test(what), band = open ? +what.slice(4) : -1, titles = new Map(P.open.map(([ri, n, title, url]) => [ri + ":" + n, title]));
+    const from = win && (Date.parse(win.from + "T00:00:00Z") - base) / 6e4, to = win && (Date.parse(win.to + "T23:59:59Z") - base) / 6e4;
+    const out = [];
+    for (const [pi, ri, t, status, merge, reply, number] of P.rows) {
+      if (match && !match(ri)) continue;
+      const c = d.contributors[pi];
+      if (kindSel !== "all" && kind(c.company) !== kindSel) continue;
+      const age = (asOf - t) / DAY;
+      if (open) { if (status !== 0 || BANDS.findIndex(([lo, hi]) => age >= lo && age < hi) !== band) continue; }
+      else if (!win || t < from || t > to) continue;
+      if (what === "replied" && reply < 0) continue;
+      if (what === "noreply" && reply >= 0) continue;
+      if (what === "handled" && reply < 0 && status !== 1) continue;
+      if (what === "mature" && asOf - t < FAST * DAY) continue;
+      if ((what === "merged" || what === "slowmerge") && status !== 1) continue;
+      if (what === "slowreply" && reply < 0) continue;
+      const repo = d.repos[ri];
+      out.push({ repo: repo.name, number, url: repo.url ? `${repo.url}/pull/${number}` : "", title: titles.get(ri + ":" + number) || "", author: c.name || c.login || "", login: c.login, company: c.company,
+        opened: new Date(base + t * 6e4).toISOString().slice(0, 10), t, status: status === 1 ? "merged" : status === 0 ? "open" : "closed", reply, merge, days: status === 0 ? age : null });
+    }
+    let rows = out;
+    if (what === "slowreply" || what === "slowmerge") {
+      const key = what === "slowreply" ? "reply" : "merge", cut = slow(out.map(r => r[key]));
+      rows = cut == null ? [] : out.filter(r => r[key] >= cut).sort((a, b) => b[key] - a[key]);
+    } else if (open || what === "noreply") rows.sort((a, b) => a.t - b.t);
+    else rows.sort((a, b) => b.t - a.t);
+    return { total: rows.length, rows };
+  };
+
   // The `n` external companies (not NVIDIA, not "unaffiliated") with the most contributions in a result of compute().
   const topCompanies = (R, n) => R.companies.filter(c => !c.internal && c.company !== UNKNOWN)
     .sort((a, b) => b.contributions - a.contributions).slice(0, n).map(c => ({ company: c.company, contributors: c.people, contributions: c.contributions }));
 
-  return { UNKNOWN, UNKNOWN_COUNTRY, FIELDS, responsiveness, median, FAST, addDays, factor, leaders, health, concentration, repoMatch, repoCount, peopleByMonth, latestRetention, newcomers, active, momentum, compute, kpis, days, previous, topCompanies, pctLabel };
+  return { UNKNOWN, UNKNOWN_COUNTRY, FIELDS, responsiveness, prList, median, percentile, FAST, MIN_FOR_SLOW, addDays, factor, leaders, health, concentration, repoMatch, repoCount, peopleByMonth, latestRetention, newcomers, active, momentum, compute, kpis, days, previous, topCompanies, pctLabel };
 })();
 if (typeof module !== "undefined") module.exports = DevStats;
