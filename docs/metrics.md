@@ -97,7 +97,6 @@ The Response time view of Community health. It follows the selected repository (
 *Responsiveness*
 - **Typical wait for a first reply:** the median, the middle PR (half were answered faster, half slower), among the PRs that got a **reply**. A reply is the first comment on the PR from someone other than its author, not counting bots and the accounts under "Excluded accounts". A bare approval or a merge with no comment leaves no comment, so neither is a reply. A "was" figure beside it is the same for the window of the same length before, when the data reaches back that far.
 - **Slowest 1 in 10 for a first reply:** the 90th percentile, the wait that 9 in 10 PRs beat. The median hides the PRs that wait a long time, and those are the ones people remember. It is shown only for 20 or more PRs, since with fewer the top tenth is one or two PRs. There is no 99th percentile for the same reason.
-- **Answered within 2 days:** of the PRs opened at least 2 days before the data was fetched (younger ones have had no time), the share whose first reply came within 2 days.
 - **Closed without a response:** closed without a merge, and nobody but the author commented. The worst outcome: someone contributed and got silence.
 - **Open with no reply yet:** opened in the window, still open, and no reply. The PRs still open from any date are in "Open PRs now".
 

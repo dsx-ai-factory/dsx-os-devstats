@@ -271,10 +271,9 @@ const DevStats = (() => {
   // How quickly PRs are answered, from d.prs (see collector/aggregate.py pr_timeline). Two parts:
   //  - window: the PRs opened in the window (null when win is null, as for "the last 24 hours"), per kind of author (nv / ext / una / all):
   //    how many were opened, got a reply from someone other than the author, were merged, were resolved (merged or closed), were closed with no reply, are still open with no reply, the median minutes to the first reply and to the merge,
-  //    and of those opened at least FAST days before the data was fetched, how many were answered within FAST days (the rest have had no time yet);
   //  - open: the PRs still open when the data was fetched, by age band and kind of author, and the oldest open external ones.
   // Both follow the selected repository or group. `previous` is the window of the same length before, or null when the data does not reach back.
-  const DAY = 1440, FAST = 2, BANDS = [[0, 7, "Under 7 days"], [7, 30, "7 to 30 days"], [30, 90, "30 to 90 days"], [90, Infinity, "Over 90 days"]];
+  const DAY = 1440, BANDS = [[0, 7, "Under 7 days"], [7, 30, "7 to 30 days"], [30, 90, "30 to 90 days"], [90, Infinity, "Over 90 days"]];
   // The value that `p` percent of the numbers do not exceed (nearest rank), for p = 90 the "slowest 1 in 10" starts there. Not shown for fewer than MIN_FOR_SLOW
   // numbers: with a handful of PRs the top tenth is one or two of them and moves with each.
   const MIN_FOR_SLOW = 20;
@@ -288,7 +287,7 @@ const DevStats = (() => {
     const minute = (day, end) => (Date.parse(day + (end ? "T23:59:59Z" : "T00:00:00Z")) - base) / 6e4;
     const over = w => {
       const from = minute(w.from), to = minute(w.to, true), g = {};
-      const acc = () => ({ opened: 0, replied: 0, merged: 0, resolved: 0, closedNoReply: 0, openNoReply: 0, reply: [], merge: [], mature: 0, fast: 0 });
+      const acc = () => ({ opened: 0, replied: 0, merged: 0, resolved: 0, closedNoReply: 0, openNoReply: 0, reply: [], merge: [] });
       const by = { nv: acc(), ext: acc(), una: acc(), all: acc() };
       for (const [pi, ri, t, status, merge, reply] of P.rows) {
         if (t < from || t > to || (match && !match(ri))) continue;
@@ -299,10 +298,9 @@ const DevStats = (() => {
           if (status !== 0) x.resolved++;                      // merged, or closed without a merge
           if (reply < 0 && status === 2) x.closedNoReply++;    // someone contributed and was closed on without a word
           if (reply < 0 && status === 0) x.openNoReply++;      // still waiting for a first reply
-          if (asOf - t >= FAST * DAY) { x.mature++; if (reply >= 0 && reply <= FAST * DAY) x.fast++; }
         }
       }
-      for (const k of Object.keys(by)) { const x = by[k]; g[k] = { opened: x.opened, replied: x.replied, merged: x.merged, resolved: x.resolved, closedNoReply: x.closedNoReply, openNoReply: x.openNoReply, medianReply: median(x.reply), medianMerge: median(x.merge), slowReply: slow(x.reply), slowMerge: slow(x.merge), mature: x.mature, fast: x.fast }; }
+      for (const k of Object.keys(by)) { const x = by[k]; g[k] = { opened: x.opened, replied: x.replied, merged: x.merged, resolved: x.resolved, closedNoReply: x.closedNoReply, openNoReply: x.openNoReply, medianReply: median(x.reply), medianMerge: median(x.merge), slowReply: slow(x.reply), slowMerge: slow(x.merge) }; }
       return g;
     };
     const prev = win && previous(win), firstDay = P.base.slice(0, 10);
@@ -322,7 +320,7 @@ const DevStats = (() => {
   };
 
   // The PRs behind one cell of the response time tables, for a kind of author ("nv", "ext", "una" or "all") and `what`:
-  //   "opened", "replied", "mature" (opened at least FAST days before the data), "merged", "resolved" (merged or closed), "closednoreply", "opennoreply",
+  //   "opened", "replied", "merged", "resolved" (merged or closed), "closednoreply", "opennoreply",
   //   "slowreply" and "slowmerge" (the slowest tenth, at or above the 90th percentile; none when there are fewer than MIN_FOR_SLOW to judge by),
   //   or "open0".."open3" (still open, by age band; these ignore the window). Same selection as responsiveness(), so a count and its list agree.
   // Returns {total, rows}; a row has the repo, number, link, title (open PRs only), author, company, the day it was opened, status ("open", "merged", "closed"),
@@ -346,7 +344,6 @@ const DevStats = (() => {
       if (what === "closednoreply" && !(status === 2 && reply < 0)) continue;
       if (what === "opennoreply" && !(status === 0 && reply < 0)) continue;
       if (what === "resolved" && status === 0) continue;
-      if (what === "mature" && asOf - t < FAST * DAY) continue;
       if ((what === "merged" || what === "slowmerge") && status !== 1) continue;
       if (what === "slowreply" && reply < 0) continue;
       const repo = d.repos[ri];
@@ -366,6 +363,6 @@ const DevStats = (() => {
   const topCompanies = (R, n) => R.companies.filter(c => !c.internal && c.company !== UNKNOWN)
     .sort((a, b) => b.contributions - a.contributions).slice(0, n).map(c => ({ company: c.company, contributors: c.people, contributions: c.contributions }));
 
-  return { UNKNOWN, UNKNOWN_COUNTRY, FIELDS, responsiveness, prList, median, percentile, FAST, MIN_FOR_SLOW, addDays, factor, leaders, health, concentration, repoMatch, repoCount, peopleByMonth, latestRetention, newcomers, active, momentum, compute, kpis, days, previous, topCompanies, pctLabel };
+  return { UNKNOWN, UNKNOWN_COUNTRY, FIELDS, responsiveness, prList, median, percentile, MIN_FOR_SLOW, addDays, factor, leaders, health, concentration, repoMatch, repoCount, peopleByMonth, latestRetention, newcomers, active, momentum, compute, kpis, days, previous, topCompanies, pctLabel };
 })();
 if (typeof module !== "undefined") module.exports = DevStats;

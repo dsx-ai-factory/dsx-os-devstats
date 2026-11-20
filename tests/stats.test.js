@@ -269,10 +269,9 @@ test("responsiveness: first reply, merge time and open PRs per kind of author", 
   const win = { from: "2026-01-01", to: "2026-01-31" }, R = DevStats.responsiveness(d, win, null), W = R.window;
   assert.deepStrictEqual([W.all.opened, W.all.replied, W.all.merged, W.all.resolved], [5, 4, 2, 3]);   // resolved: the two merged and the one closed
   assert.deepStrictEqual([W.all.closedNoReply, W.all.openNoReply, W.una.openNoReply, W.ext.openNoReply], [0, 1, 1, 0]);   // carol's open PR has had no reply
-  assert.deepStrictEqual([W.nv.opened, W.nv.medianReply, W.nv.medianMerge, W.nv.mature, W.nv.fast], [1, 60, 1440, 1, 1]);
+  assert.deepStrictEqual([W.nv.opened, W.nv.medianReply, W.nv.medianMerge], [1, 60, 1440]);
   assert.deepStrictEqual([W.ext.opened, W.ext.replied, W.ext.merged, W.ext.medianReply, W.ext.medianMerge], [3, 3, 1, 600, 7200]);  // median of 30, 600 and 5000
-  assert.deepStrictEqual([W.ext.mature, W.ext.fast], [2, 1]);       // bob's PR from a day before the data has had no time yet; of the other two one was answered in 2 days
-  assert.deepStrictEqual([W.una.opened, W.una.replied, W.una.medianReply, W.una.mature, W.una.fast], [1, 0, null, 1, 0]);
+  assert.deepStrictEqual([W.una.opened, W.una.replied, W.una.medianReply], [1, 0, null]);
   assert.strictEqual(R.previous, null);                              // December is before the data starts
   assert.deepStrictEqual(R.open.bands.map(b => [b.label, b.ext, b.una, b.all]), [["Under 7 days", 1, 0, 1], ["7 to 30 days", 0, 1, 1], ["30 to 90 days", 0, 0, 0], ["Over 90 days", 0, 0, 0]]);
   assert.strictEqual(R.open.total, 2);
@@ -314,7 +313,7 @@ test("the PR lists agree with the counts in the table", () => {
   const win = { from: "2026-01-01", to: "2026-01-31" }, R = DevStats.responsiveness(d, win, null);
   for (const k of ["nv", "ext", "una", "all"]) {
     const W = R.window[k], n = what => DevStats.prList(d, win, null, k, what).total;
-    assert.deepStrictEqual([n("opened"), n("replied"), n("mature"), n("merged"), n("resolved"), n("closednoreply"), n("opennoreply")], [W.opened, W.replied, W.mature, W.merged, W.resolved, W.closedNoReply, W.openNoReply], k);
+    assert.deepStrictEqual([n("opened"), n("replied"), n("merged"), n("resolved"), n("closednoreply"), n("opennoreply")], [W.opened, W.replied, W.merged, W.resolved, W.closedNoReply, W.openNoReply], k);
     R.open.bands.forEach((b, i) => assert.strictEqual(DevStats.prList(d, win, null, k, "open" + i).total, b[k], `${k} band ${i}`));
   }
   const una = DevStats.prList(d, win, null, "una", "open1").rows[0];     // carol's open PR: 27 days, title from the open list
