@@ -26,11 +26,6 @@ Rules for coding agents working in this repository. Detail lives in the docs.
   are YAML in `config/`; edit those instead of adding code.
 - **One calculation.** The dashboard and the summary card both use
   `site/stats.js`. Change numbers there, not in two places.
-- **Keep the summary card in step with the dashboard.** When a change alters what the Overview or Health sections show
-  (a headline number, a label, a definition, the time wording), check `tools/pulse.js` and change it, its test and the Pulse
-  part of `docs/architecture.md` in the same change. Regenerate the card locally with `node tools/pulse.js` to look at it;
-  `pulse.json` and `pulse.svg` are generated files and are not committed. If the card should stay as it is, say why in the
-  pull request.
 - **Standard library plus PyYAML only** for Python (3.11+). Do not add
   dependencies without asking.
 - **Never read, print or commit `.env`, tokens or webhook URLs.** The GitHub
