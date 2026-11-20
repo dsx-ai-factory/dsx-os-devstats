@@ -325,7 +325,8 @@ const DevStats = (() => {
   // The PRs behind one cell of the response time tables, for a kind of author ("nv", "ext", "una" or "all") and `what`:
   //   "opened", "replied", "merged", "closed" (without a merge), "stillopen", "noresponse" (closed or still open, with no reply), "closednoreply", "opennoreply",
   //   "slowreply" and "slowmerge" (the slowest tenth, at or above the 90th percentile; none when there are fewer than MIN_FOR_SLOW to judge by),
-  //   or "open0".."open3" (still open, by age band; these ignore the window). Same selection as responsiveness(), so a count and its list agree.
+  //   or "open0".."open3" (still open, by age band) and "openall" (every open PR, the longest-open first; the list behind the Oldest row); these ignore the window.
+  //   Same selection as responsiveness(), so a count and its list agree.
   // Returns {total, rows}; a row has the repo, number, link, title (open PRs only), author, company, the day it was opened, status ("open", "merged", "closed"),
   // the minutes to the first reply and to the merge (-1 for none) and, for an open PR, the days it has been open. Sorted for reading: slowest first for the
   // slow lists, oldest first for open PRs, newest first for the rest.
@@ -333,7 +334,7 @@ const DevStats = (() => {
     const P = d.prs;
     if (!P || !P.base || !P.rows.length) return { total: 0, rows: [] };
     const kind = kindFn(d), match = repoMatch(d, repoName), base = Date.parse(P.base), asOf = (Date.parse(d.activity.as_of) - base) / 6e4;
-    const open = /^open\d$/.test(what), band = open ? +what.slice(4) : -1, titles = new Map(P.open.map(([ri, n, title, url]) => [ri + ":" + n, title]));
+    const openAll = what === "openall", open = /^open\d$/.test(what) || openAll, band = open && !openAll ? +what.slice(4) : -1, titles = new Map(P.open.map(([ri, n, title, url]) => [ri + ":" + n, title]));
     const from = win && (Date.parse(win.from + "T00:00:00Z") - base) / 6e4, to = win && (Date.parse(win.to + "T23:59:59Z") - base) / 6e4;
     const out = [];
     for (const [pi, ri, t, status, merge, reply, number] of P.rows) {
@@ -341,7 +342,7 @@ const DevStats = (() => {
       const c = d.contributors[pi];
       if (kindSel !== "all" && kind(c.company) !== kindSel) continue;
       const age = Math.max(0, (asOf - t) / DAY);
-      if (open) { if (status !== 0 || BANDS.findIndex(([lo, hi]) => age >= lo && age < hi) !== band) continue; }
+      if (open) { if (status !== 0 || (!openAll && BANDS.findIndex(([lo, hi]) => age >= lo && age < hi) !== band)) continue; }
       else if (!win || t < from || t > to) continue;
       if (what === "replied" && reply < 0) continue;
       if (what === "noresponse" && !(status !== 1 && reply < 0)) continue;

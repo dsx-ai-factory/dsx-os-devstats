@@ -318,6 +318,10 @@ test("the PR lists agree with the counts in the table", () => {
     assert.deepStrictEqual([n("opened"), n("replied"), n("merged"), n("closed"), n("stillopen"), n("closednoreply"), n("opennoreply"), n("noresponse")], [W.opened, W.replied, W.merged, W.closed, W.stillOpen, W.closedNoReply, W.openNoReply, W.closedNoReply + W.openNoReply], k);
     assert.strictEqual(W.merged + W.closed + W.stillOpen, W.opened, k + " adds up");
     R.open.bands.forEach((b, i) => assert.strictEqual(DevStats.prList(d, win, null, k, "open" + i).total, b[k], `${k} band ${i}`));
+    const every = DevStats.prList(d, win, null, k, "openall");   // the list behind the Oldest row: every open PR, the longest-open first
+    assert.strictEqual(every.total, R.open.age[k].count, k + " open PRs");
+    assert.strictEqual(every.total, R.open.bands.reduce((a, b) => a + b[k], 0), k + " open PRs add up over the bands");
+    if (every.total) assert.strictEqual(every.rows[0].days, R.open.age[k].oldest, k + " the first one is the oldest");
   }
   const una = DevStats.prList(d, win, null, "una", "open1").rows[0];     // carol's open PR: 27 days, title from the open list
   assert.deepStrictEqual([una.repo, una.number, una.title, una.opened, una.status, Math.round(una.days)], ["b", 7, "Old one", "2026-01-05", "open", 27]);
