@@ -439,11 +439,17 @@ fetch("data.json").then(r => r.json()).then(d => {
       sync: () => { v.paint(); const url = new URL(location); v.get() === first ? url.searchParams.delete(param) : url.searchParams.set(param, v.get()); history.replaceState(null, "", url); },
       set: value => { const r = radios.find(x => x.value === value && !x.closest("label").hidden); if (!r) return false; r.checked = true; v.sync(); return true; },
     };
-    radios.forEach(r => r.onchange = v.sync);
+    // a view chosen by hand drops a fragment that points into a pane it just hid, or a reload would open that pane again
+    radios.forEach(r => r.onchange = () => {
+      v.sync();
+      const el = hashTarget();
+      if (el && Object.values(panes).some(id => { const p = document.getElementById(id); return p.contains(el) && p.hidden; })) { const url = new URL(location); url.hash = ""; history.replaceState(null, "", url); }
+    });
     if (qs.get(param)) v.set(qs.get(param)); else v.paint();  // a link to a view opens it
     VIEWS.push(v); return v;
   };
-  const revealTarget = el => { if (el) for (const v of VIEWS) for (const [val, id] of Object.entries(v.panes)) { const pane = document.getElementById(id); if (pane.contains(el) && pane.hidden) { v.set(val); el.scrollIntoView(); return; } } };
+  // show the pane that holds a link's target; a view that is not available (its radio is hidden) is not shown and the page does not scroll
+  const revealTarget = el => { if (el) for (const v of VIEWS) for (const [val, id] of Object.entries(v.panes)) { const pane = document.getElementById(id); if (pane.contains(el) && pane.hidden) { if (v.set(val)) el.scrollIntoView(); return; } } };
   const hashTarget = () => location.hash.length > 1 ? document.getElementById(decodeURIComponent(location.hash.slice(1))) : null;
   window.addEventListener("hashchange", () => revealTarget(hashTarget()));
   document.addEventListener("click", e => { const a = e.target.closest && e.target.closest('a[href^="#"]'); if (a && a.getAttribute("href").length > 1) revealTarget(document.getElementById(decodeURIComponent(a.getAttribute("href").slice(1)))); });
@@ -527,6 +533,7 @@ fetch("data.json").then(r => r.json()).then(d => {
       const rWin = win.hours ? rangeWin : win;
       const RP = DevStats.responsiveness(d, rWin, repoSel), bar = document.getElementById("hviewbar");
       bar.hidden = !RP;  // the PR handling view only exists when the data has PR times
+      document.querySelector("input[name=hview][value=handling]").closest("label").hidden = !RP;  // so a link or ?health=handling cannot select it without the data
       if (!RP) { hViews.set("summary"); return; }
       const focusCell = sel => sel && document.querySelector(`#hresp .cellpick[data-k="${sel.k}"][data-w="${sel.w}"]`)?.focus();  // back to the number that opened the list
       const dur = m => m == null ? "–" : m < 60 ? `${Math.round(m)} min` : m < 2880 ? `${+(m / 60).toFixed(1)} h` : `${+(m / 1440).toFixed(1)} days`;
