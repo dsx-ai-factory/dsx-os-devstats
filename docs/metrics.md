@@ -88,7 +88,7 @@ All of these follow the selected window and repository (or group of repositories
 
 The Response time view of Community health. It follows the selected repository (or group of repositories). It has two parts.
 
-**PRs opened in the window**, by who opened them (NVIDIA, external, unaffiliated, and all together), in three groups. When "the last 24 hours" is selected the view shows the last 30 days instead, since a day is too short to measure how long PRs take, and says so. Every row is about the PRs opened in the window, as they stand now, and counts show their share of the PRs opened.
+**PRs opened in the window**, by who opened them (NVIDIA, external, unaffiliated, and all together), in three groups. When "the last 24 hours" is selected the view uses the date range chosen before it (all dates if none), since a day is too short to measure how long PRs take, and says so. Every row is about the PRs opened in the window, as they stand now, and counts show their share of the PRs opened.
 
 *Volume*
 - **PRs opened:** the denominator for everything else.
