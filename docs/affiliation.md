@@ -31,6 +31,22 @@ This applies to every signal's company name, not only the profile, so "Red Hat" 
 
 A profile company is still the person's own words. Most external companies on the dashboard have a single contributor and a company taken from a profile, so treat the company count as an upper bound.
 
+## Declaring affiliations
+
+Anyone can say which company they, or people at their company, work for: open an
+[Affiliation request](https://github.com/dsx-ai-factory/dsx-os-devstats/issues/new?template=affiliation.yml) with the
+company, a list of GitHub logins and, optionally, the company's email domains. One person can list a whole team.
+
+The workflow `.github/workflows/affiliation.yml` runs `tools/affiliation_request.py` on the new issue. It checks that each
+login exists, writes a `login_overrides` line (named with the person's GitHub name, or "no public name on GitHub", and the issue
+number) and an `email_domains` line for each new domain, and opens a pull request that a maintainer reviews like any other
+change. The company is written with the spelling the config already uses (`Fireworks AI Inc.` joins `Fireworks AI`).
+It leaves alone, and lists for the maintainer, anyone already attributed to another company, a login that does not exist,
+and personal mail domains. A request with nothing to change gets a comment and no pull request.
+
+The issue text is untrusted, so the script never runs it: logins and domains must match a strict pattern, a company name that
+is not plain text is written as a quoted string, and a request is limited to 300 logins.
+
 ## Improving accuracy
 
 `data.json` lists `unmapped_domains`: the 200 most common non-free email domains seen on unaffiliated contributors (the

@@ -7,7 +7,9 @@ repository to add, a company mapping to fix, or a tweak to the dashboard.
 
 1. **Report a bug, ask for a feature, or flag a wrong affiliation.** Open an
    [issue](https://github.com/dsx-ai-factory/dsx-os-devstats/issues/new).
-2. **Fix an affiliation.** Edit [`config/affiliations.yml`](config/affiliations.yml):
+2. **Fix an affiliation.** Open an
+   [Affiliation request](https://github.com/dsx-ai-factory/dsx-os-devstats/issues/new?template=affiliation.yml)
+   (a bot makes the pull request), or edit [`config/affiliations.yml`](config/affiliations.yml) yourself:
    add an email domain under `email_domains`, or a person under
    `login_overrides` with a comment naming them. See
    [docs/affiliation.md](docs/affiliation.md).

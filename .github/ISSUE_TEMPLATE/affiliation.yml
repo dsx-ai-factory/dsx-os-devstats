@@ -1,0 +1,41 @@
+name: Affiliation request
+description: Say which company you, or people at your company, work for.
+title: "Affiliation: "
+labels: ["affiliation"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        DSX OS DevStats shows contributors by company. Where we cannot tell from commit emails or GitHub profiles, a person is listed as Unaffiliated.
+        Use this form to fix that. One person can list a whole team. A bot turns the form into a pull request that a maintainer reviews.
+  - type: input
+    id: company
+    attributes:
+      label: Company
+      description: The name to show on the dashboard, for example `Fireworks AI`.
+    validations:
+      required: true
+  - type: textarea
+    id: logins
+    attributes:
+      label: GitHub logins
+      description: One per line, or separated by commas. You can include yourself.
+      placeholder: |
+        octocat
+        another-login
+    validations:
+      required: false
+  - type: input
+    id: domains
+    attributes:
+      label: Email domains
+      description: Optional. Work email domains of the company, separated by commas, for example `example.com, example.co.uk`. Everyone who commits with one of them is counted for the company.
+    validations:
+      required: false
+  - type: checkboxes
+    id: consent
+    attributes:
+      label: Consent
+      options:
+        - label: I am one of these people, or I am authorised to speak for them. I understand that the company next to each login appears on the dashboard, and that this issue and the resulting pull request are public.
+          required: true
