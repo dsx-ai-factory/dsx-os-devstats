@@ -243,6 +243,19 @@ test("newcomers in a group are those who contributed to its repos", () => {
   assert.strictEqual(DevStats.newcomers(d, win, "group:OnlyA").count, 1);
 });
 
+test("countries are counted for the people in the window and scope, and only when the data has them", () => {
+  const win = { from: "2026-01-01", to: "2026-01-31" };
+  assert.deepStrictEqual(DevStats.compute(data, rows, win, null).countries, []);  // older data without countries: nothing to show
+  const d = { ...data, contributors: [{ ...data.contributors[0], country: "India" }, { ...data.contributors[1], country: "India" }, { ...data.contributors[2], country: null }] };
+  const by = R => Object.fromEntries(R.countries.map(c => [c.country, c]));
+  const all = by(DevStats.compute(d, rows, win, null));
+  assert.deepStrictEqual([all.India.contributors, all.India.contributions, all.India.nvidia, all.India.other_company], [2, 15, 1, 1]);  // alice (NVIDIA) 8 and bob (Acme) 7
+  assert.deepStrictEqual([all.Unknown.contributors, all.Unknown.no_company, all.Unknown.contributions], [1, 1, 5]);                      // carol: no country known
+  const inB = by(DevStats.compute(d, rows, win, "b"));  // repo b: bob and carol
+  assert.deepStrictEqual([inB.India.contributors, inB.Unknown.contributors, inB.India.nvidia], [1, 1, 0]);
+  assert.deepStrictEqual(DevStats.compute(d, rows, { from: "2026-02-01", to: "2026-02-28" }, null).countries, []);  // nobody active in the window
+});
+
 test("a group is rolled up with its people and companies counted once", () => {
   const win = { from: "2026-01-01", to: "2026-01-31" };
   const d = { ...data, groups: [{ name: "Both", repos: ["a", "b"] }, { name: "OnlyB", repos: ["b"] }] };

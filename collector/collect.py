@@ -228,7 +228,7 @@ def fetch_user(login, token):
         if e.code != 404:
             raise
         print(f"  no profile for {login} (deleted account?)", file=sys.stderr)
-        return {"name": None, "company": None, "email": None, "avatar_url": None, "orgs": [], "event_emails": []}
+        return {"name": None, "company": None, "email": None, "avatar_url": None, "location": None, "orgs": [], "event_emails": []}
     names = {n.lower() for n in (login, u.get("name")) if n}
     emails = set()
     for ev in events:
@@ -239,7 +239,25 @@ def fetch_user(login, token):
             if (a.get("name") or "").lower() in names and a.get("email"):
                 emails.add(a["email"].lower())  # only commits this user authored, not ones they merely pushed
     return {"name": u.get("name"), "company": u.get("company"), "email": (u.get("email") or "").lower() or None, "avatar_url": u.get("avatar_url"),
-            "orgs": sorted(o["login"] for o in orgs), "event_emails": sorted(emails)}
+            "location": u.get("location") or None, "orgs": sorted(o["login"] for o in orgs), "event_emails": sorted(emails)}
+
+
+def fetch_location(login, token):
+    """The free-text location of a profile (None when empty or the account is gone): one call, for profiles saved before it was kept."""
+    try:
+        u, _ = get(f"{API}/users/{login}", token)
+    except urllib.error.HTTPError as e:
+        if e.code != 404:
+            raise
+        return None
+    return u.get("location") or None
+
+
+def locations_to_fetch(users, counts, limit):
+    """Logins whose saved profile has no `location` yet, most active first, at most `limit` of them; also the number left for a later run.
+    Meant to run after the full lookups, which bring the location with them."""
+    todo = sorted((l for l in counts if not l.endswith("[bot]") and "orgs" in users.get(l, {}) and "location" not in users[l]), key=lambda l: (-counts[l], l))
+    return todo[:limit], max(0, len(todo) - limit)
 
 
 def profiles_to_fetch(users, counts, now, limit):
@@ -390,6 +408,12 @@ def main(argv=None):
                 print(f"looking up {len(todo)} profiles; {deferred} more wait for the next run (--max-profiles {args.max_profiles})", file=sys.stderr)
             for login in todo:
                 users[login] = {**fetch_user(login, token), "fetched_at": now.strftime(ISO)}
+                users_file.write_text(json.dumps(users, indent=1))
+            todo, deferred = locations_to_fetch(users, counts, args.max_profiles)
+            if deferred:
+                print(f"looking up {len(todo)} locations; {deferred} more wait for the next run (--max-profiles {args.max_profiles})", file=sys.stderr)
+            for login in todo:
+                users[login]["location"] = fetch_location(login, token)
                 users_file.write_text(json.dumps(users, indent=1))
             users_file.write_text(json.dumps(users, indent=1))
         (out / "meta.json").write_text(json.dumps({**meta, "complete": True}))

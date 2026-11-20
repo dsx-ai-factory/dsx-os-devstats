@@ -1,0 +1,546 @@
+# Turns the free-text location of a GitHub profile into a country, for the "Contributors by country" view.
+#
+# Only the country is kept: the text itself stays in the collector's cache and is never put in site/data.json.
+# A location that matches nothing here is counted as "Unknown", so a missing entry costs coverage, never a wrong country.
+#
+# Matching ignores case and accents. Each entry is a country with
+#   code:    its two-letter ISO code ("Berlin, DE" is Germany)
+#   aliases: other ways people write it
+#   cities:  cities and regions that name it (checked after the country names, so "Paris, Texas" is the US)
+# A location is read from its last comma-separated part backwards: country name, then US state, then city, then two-letter code.
+# Two-letter codes shared by a US state and a country (CA, DE, IN, ...) are read as the state unless a city in the text says otherwise.
+
+us_states:
+  alabama: AL
+  alaska: AK
+  arizona: AZ
+  arkansas: AR
+  california: CA
+  colorado: CO
+  connecticut: CT
+  delaware: DE
+  florida: FL
+  georgia: GA   # a country too, but a profile that says only "Georgia" is far more often the state
+  hawaii: HI
+  idaho: ID
+  illinois: IL
+  indiana: IN
+  iowa: IA
+  kansas: KS
+  kentucky: KY
+  louisiana: LA
+  maine: ME
+  maryland: MD
+  massachusetts: MA
+  michigan: MI
+  minnesota: MN
+  mississippi: MS
+  missouri: MO
+  montana: MT
+  nebraska: NE
+  nevada: NV
+  new hampshire: NH
+  new jersey: NJ
+  new mexico: NM
+  new york: NY
+  north carolina: NC
+  north dakota: ND
+  ohio: OH
+  oklahoma: OK
+  oregon: OR
+  pennsylvania: PA
+  rhode island: RI
+  south carolina: SC
+  south dakota: SD
+  tennessee: TN
+  texas: TX
+  utah: UT
+  vermont: VT
+  virginia: VA
+  washington: WA   # "Washington, DC" and "Seattle, Washington" are both the US
+  west virginia: WV
+  wisconsin: WI
+  wyoming: WY
+  district of columbia: DC
+
+countries:
+  United States:
+    code: US
+    aliases: [usa, u.s.a, u.s, united states of america, america, us of a]
+    cities: [san francisco, bay area, silicon valley, santa clara, san jose, sunnyvale, mountain view, palo alto, cupertino, oakland, los angeles, san diego, seattle, redmond, portland, austin, dallas, houston, san antonio, denver, boulder, salt lake city, phoenix, las vegas, chicago, minneapolis, detroit, madison, boston, cambridge ma, new york city, nyc, brooklyn, manhattan, pittsburgh, philadelphia, washington dc, atlanta, raleigh, durham, research triangle, miami, orlando, tampa, nashville, charlotte, columbus, cleveland, cincinnati, kansas city, st louis, saint louis, honolulu, anchorage]
+  Canada:
+    code: CA
+    aliases: [canada]
+    cities: [toronto, vancouver, montreal, ottawa, calgary, edmonton, waterloo, kitchener, winnipeg, quebec, halifax, victoria bc, mississauga, markham, ontario, british columbia, alberta]
+  Mexico:
+    code: MX
+    aliases: [mexico, mexico city, mx]
+    cities: [guadalajara, monterrey, cdmx, tijuana, puebla, queretaro]
+  Brazil:
+    code: BR
+    aliases: [brasil, brazil]
+    cities: [sao paulo, rio de janeiro, brasilia, belo horizonte, curitiba, porto alegre, recife, florianopolis, campinas, fortaleza, salvador]
+  Argentina:
+    code: AR
+    aliases: [argentina]
+    cities: [buenos aires, cordoba, rosario, mendoza]
+  Chile:
+    code: CL
+    aliases: [chile]
+    cities: [santiago, valparaiso, concepcion]
+  Colombia:
+    code: CO
+    aliases: [colombia]
+    cities: [bogota, medellin, cali, barranquilla]
+  Peru:
+    code: PE
+    aliases: [peru]
+    cities: [lima]
+  Venezuela:
+    code: VE
+    aliases: [venezuela]
+    cities: [caracas]
+  Uruguay:
+    code: UY
+    aliases: [uruguay]
+    cities: [montevideo]
+  Ecuador:
+    code: EC
+    aliases: [ecuador]
+    cities: [quito, guayaquil]
+  Bolivia:
+    code: BO
+    aliases: [bolivia]
+    cities: [la paz, santa cruz de la sierra]
+  Paraguay:
+    code: PY
+    aliases: [paraguay]
+    cities: [asuncion]
+  Costa Rica:
+    code: CR
+    aliases: [costa rica]
+    cities: [san jose costa rica]
+  Panama:
+    code: PA
+    aliases: [panama]
+    cities: [panama city]
+  Cuba:
+    code: CU
+    aliases: [cuba]
+    cities: [havana]
+  Dominican Republic:
+    code: DO
+    aliases: [dominican republic]
+    cities: [santo domingo]
+  Guatemala:
+    code: GT
+    aliases: [guatemala]
+    cities: [guatemala city]
+  Puerto Rico:
+    code: PR
+    aliases: [puerto rico]
+    cities: [san juan]
+  Jamaica:
+    code: JM
+    aliases: [jamaica]
+    cities: [kingston]
+  Trinidad and Tobago:
+    code: TT
+    aliases: [trinidad, trinidad and tobago]
+    cities: [port of spain]
+  United Kingdom:
+    code: GB
+    aliases: [uk, u.k, gb, great britain, britain, england, scotland, wales, northern ireland, united kingdom]
+    cities: [london, manchester, birmingham, leeds, liverpool, bristol, sheffield, newcastle, nottingham, leicester, cambridge, oxford, reading, southampton, brighton, cardiff, swansea, edinburgh, glasgow, aberdeen, dundee, belfast, bath, exeter, norwich, york, coventry, milton keynes, guildford, slough, cheltenham]
+  Ireland:
+    code: IE
+    aliases: [ireland, republic of ireland, eire]
+    cities: [dublin, cork, galway, limerick, waterford]
+  France:
+    code: FR
+    aliases: [france]
+    cities: [paris, lyon, marseille, toulouse, nice, nantes, strasbourg, montpellier, bordeaux, lille, rennes, grenoble, sophia antipolis, ile de france]
+  Germany:
+    code: DE
+    aliases: [germany, deutschland, allemagne]
+    cities: [berlin, munich, munchen, hamburg, frankfurt, cologne, koln, stuttgart, dusseldorf, dortmund, essen, leipzig, dresden, hannover, nuremberg, nurnberg, bonn, karlsruhe, mannheim, heidelberg, aachen, bremen, potsdam, darmstadt, jena, freiburg, ulm, saarbrucken, erlangen, bavaria, bayern]
+  Netherlands:
+    code: NL
+    aliases: [netherlands, the netherlands, holland, nederland]
+    cities: [amsterdam, rotterdam, the hague, den haag, utrecht, eindhoven, delft, groningen, leiden, haarlem, maastricht, nijmegen, enschede, tilburg, breda, arnhem]
+  Belgium:
+    code: BE
+    aliases: [belgium, belgique, belgie]
+    cities: [brussels, bruxelles, antwerp, ghent, gent, leuven, liege, bruges]
+  Luxembourg:
+    code: LU
+    aliases: [luxembourg]
+    cities: []
+  Switzerland:
+    code: CH
+    aliases: [switzerland, schweiz, suisse, svizzera]
+    cities: [zurich, geneva, geneve, basel, bern, lausanne, lugano, zug, lucerne, winterthur, st gallen]
+  Austria:
+    code: AT
+    aliases: [austria, osterreich]
+    cities: [vienna, wien, graz, linz, salzburg, innsbruck, klagenfurt]
+  Italy:
+    code: IT
+    aliases: [italy, italia]
+    cities: [rome, roma, milan, milano, turin, torino, naples, napoli, bologna, florence, firenze, genoa, genova, venice, venezia, pisa, padova, padua, trieste, verona, bari, catania, palermo, trento, pavia]
+  Spain:
+    code: ES
+    aliases: [spain, espana]
+    cities: [madrid, barcelona, valencia, seville, sevilla, bilbao, malaga, zaragoza, granada, alicante, palma, san sebastian, las palmas, vigo, a coruna, santander, valladolid, murcia]
+  Portugal:
+    code: PT
+    aliases: [portugal]
+    cities: [lisbon, lisboa, porto, braga, coimbra, faro]
+  Greece:
+    code: GR
+    aliases: [greece, hellas]
+    cities: [athens, thessaloniki, patras, heraklion]
+  Cyprus:
+    code: CY
+    aliases: [cyprus]
+    cities: [nicosia, limassol, larnaca]
+  Malta:
+    code: MT
+    aliases: [malta]
+    cities: [valletta]
+  Poland:
+    code: PL
+    aliases: [poland, polska]
+    cities: [warsaw, warszawa, krakow, cracow, wroclaw, gdansk, poznan, lodz, katowice, szczecin, lublin, gdynia, bydgoszcz, gliwice, rzeszow]
+  Czech Republic:
+    code: CZ
+    aliases: [czech republic, czechia, czech]
+    cities: [prague, praha, brno, ostrava, plzen]
+  Slovakia:
+    code: SK
+    aliases: [slovakia]
+    cities: [bratislava, kosice]
+  Hungary:
+    code: HU
+    aliases: [hungary, magyarorszag]
+    cities: [budapest, debrecen, szeged, pecs]
+  Romania:
+    code: RO
+    aliases: [romania]
+    cities: [bucharest, bucuresti, cluj, cluj napoca, timisoara, iasi, brasov, sibiu, constanta]
+  Bulgaria:
+    code: BG
+    aliases: [bulgaria]
+    cities: [sofia, plovdiv, varna]
+  Serbia:
+    code: RS
+    aliases: [serbia, srbija]
+    cities: [belgrade, beograd, novi sad, nis]
+  Croatia:
+    code: HR
+    aliases: [croatia, hrvatska]
+    cities: [zagreb, split, rijeka, osijek]
+  Slovenia:
+    code: SI
+    aliases: [slovenia]
+    cities: [ljubljana, maribor]
+  Bosnia and Herzegovina:
+    code: BA
+    aliases: [bosnia, bosnia and herzegovina]
+    cities: [sarajevo, banja luka]
+  North Macedonia:
+    code: MK
+    aliases: [north macedonia, macedonia]
+    cities: [skopje]
+  Albania:
+    code: AL
+    aliases: [albania]
+    cities: [tirana]
+  Montenegro:
+    code: ME
+    aliases: [montenegro]
+    cities: [podgorica]
+  Kosovo:
+    code: XK
+    aliases: [kosovo]
+    cities: [pristina]
+  Moldova:
+    code: MD
+    aliases: [moldova]
+    cities: [chisinau]
+  Ukraine:
+    code: UA
+    aliases: [ukraine, ukraina]
+    cities: [kyiv, kiev, kharkiv, kharkov, lviv, odesa, odessa, dnipro, zaporizhzhia, vinnytsia, chernivtsi]
+  Belarus:
+    code: BY
+    aliases: [belarus]
+    cities: [minsk, brest, gomel, grodno, vitebsk]
+  Russia:
+    code: RU
+    aliases: [russia, russian federation, rossiya]
+    cities: [moscow, moskva, saint petersburg, st petersburg, st. petersburg, novosibirsk, yekaterinburg, kazan, nizhny novgorod, samara, krasnoyarsk, tomsk, voronezh, perm, rostov on don, ufa, chelyabinsk, vladivostok, omsk]
+  Lithuania:
+    code: LT
+    aliases: [lithuania]
+    cities: [vilnius, kaunas, klaipeda]
+  Latvia:
+    code: LV
+    aliases: [latvia]
+    cities: [riga]
+  Estonia:
+    code: EE
+    aliases: [estonia]
+    cities: [tallinn, tartu]
+  Finland:
+    code: FI
+    aliases: [finland, suomi]
+    cities: [helsinki, espoo, tampere, turku, oulu, vantaa, jyvaskyla]
+  Sweden:
+    code: SE
+    aliases: [sweden, sverige]
+    cities: [stockholm, gothenburg, goteborg, malmo, uppsala, lund, linkoping, umea, vasteras, orebro]
+  Norway:
+    code: 'NO'
+    aliases: [norway, norge]
+    cities: [oslo, bergen, trondheim, stavanger, tromso, kristiansand]
+  Denmark:
+    code: DK
+    aliases: [denmark, danmark]
+    cities: [copenhagen, kobenhavn, aarhus, odense, aalborg]
+  Iceland:
+    code: IS
+    aliases: [iceland]
+    cities: [reykjavik]
+  Turkey:
+    code: TR
+    aliases: [turkey, turkiye]
+    cities: [istanbul, ankara, izmir, bursa, antalya, adana, gaziantep, konya]
+  Israel:
+    code: IL
+    aliases: [israel]
+    cities: [tel aviv, jerusalem, haifa, herzliya, ramat gan, petah tikva, beer sheva, be'er sheva, netanya, rehovot, raanana, yokneam, kfar saba, ra'anana]
+  Georgia:
+    code: GE
+    aliases: [republic of georgia, country of georgia]
+    cities: [tbilisi, batumi]
+  Armenia:
+    code: AM
+    aliases: [armenia]
+    cities: [yerevan]
+  Azerbaijan:
+    code: AZ
+    aliases: [azerbaijan]
+    cities: [baku]
+  Kazakhstan:
+    code: KZ
+    aliases: [kazakhstan]
+    cities: [almaty, astana, nur sultan]
+  Uzbekistan:
+    code: UZ
+    aliases: [uzbekistan]
+    cities: [tashkent]
+  Saudi Arabia:
+    code: SA
+    aliases: [saudi arabia, ksa, saudi]
+    cities: [riyadh, jeddah, dammam, mecca, medina, thuwal, neom]
+  United Arab Emirates:
+    code: AE
+    aliases: [uae, united arab emirates, emirates]
+    cities: [dubai, abu dhabi, sharjah, ajman]
+  Qatar:
+    code: QA
+    aliases: [qatar]
+    cities: [doha]
+  Kuwait:
+    code: KW
+    aliases: [kuwait]
+    cities: [kuwait city]
+  Bahrain:
+    code: BH
+    aliases: [bahrain]
+    cities: [manama]
+  Oman:
+    code: OM
+    aliases: [oman]
+    cities: [muscat]
+  Jordan:
+    code: JO
+    aliases: [jordan]
+    cities: [amman]
+  Lebanon:
+    code: LB
+    aliases: [lebanon]
+    cities: [beirut]
+  Iran:
+    code: IR
+    aliases: [iran]
+    cities: [tehran, isfahan, shiraz, tabriz, mashhad]
+  Iraq:
+    code: IQ
+    aliases: [iraq]
+    cities: [baghdad, erbil]
+  Egypt:
+    code: EG
+    aliases: [egypt]
+    cities: [cairo, alexandria, giza]
+  Morocco:
+    code: MA
+    aliases: [morocco]
+    cities: [casablanca, rabat, marrakech, tangier, fez]
+  Algeria:
+    code: DZ
+    aliases: [algeria]
+    cities: [algiers, oran]
+  Tunisia:
+    code: TN
+    aliases: [tunisia]
+    cities: [tunis, sfax]
+  Nigeria:
+    code: NG
+    aliases: [nigeria]
+    cities: [lagos, abuja, ibadan, port harcourt, kano]
+  Ghana:
+    code: GH
+    aliases: [ghana]
+    cities: [accra, kumasi]
+  Kenya:
+    code: KE
+    aliases: [kenya]
+    cities: [nairobi, mombasa, kisumu]
+  Ethiopia:
+    code: ET
+    aliases: [ethiopia]
+    cities: [addis ababa]
+  Tanzania:
+    code: TZ
+    aliases: [tanzania]
+    cities: [dar es salaam, dodoma, arusha]
+  Uganda:
+    code: UG
+    aliases: [uganda]
+    cities: [kampala]
+  Rwanda:
+    code: RW
+    aliases: [rwanda]
+    cities: [kigali]
+  Senegal:
+    code: SN
+    aliases: [senegal]
+    cities: [dakar]
+  Cameroon:
+    code: CM
+    aliases: [cameroon]
+    cities: [yaounde, douala]
+  Zimbabwe:
+    code: ZW
+    aliases: [zimbabwe]
+    cities: [harare, bulawayo]
+  Zambia:
+    code: ZM
+    aliases: [zambia]
+    cities: [lusaka]
+  Mauritius:
+    code: MU
+    aliases: [mauritius]
+    cities: [port louis]
+  South Africa:
+    code: ZA
+    aliases: [south africa]
+    cities: [johannesburg, cape town, pretoria, durban, stellenbosch, port elizabeth, gqeberha, bloemfontein]
+  India:
+    code: IN
+    aliases: [india, bharat]
+    cities: [bangalore, bengaluru, hyderabad, pune, mumbai, bombay, delhi, new delhi, noida, gurgaon, gurugram, chennai, madras, kolkata, calcutta, ahmedabad, kochi, cochin, thiruvananthapuram, trivandrum, coimbatore, jaipur, lucknow, chandigarh, indore, bhopal, nagpur, vadodara, surat, visakhapatnam, vizag, mysore, mysuru, mangalore, bhubaneswar, patna, guwahati, kanpur, goa, ghaziabad, faridabad, karnataka, maharashtra, tamil nadu, kerala, telangana, gujarat, rajasthan, uttar pradesh, west bengal]
+  Pakistan:
+    code: PK
+    aliases: [pakistan]
+    cities: [karachi, lahore, islamabad, rawalpindi, peshawar, faisalabad]
+  Bangladesh:
+    code: BD
+    aliases: [bangladesh]
+    cities: [dhaka, chittagong, chattogram, sylhet]
+  Sri Lanka:
+    code: LK
+    aliases: [sri lanka]
+    cities: [colombo, kandy]
+  Nepal:
+    code: NP
+    aliases: [nepal]
+    cities: [kathmandu, pokhara]
+  China:
+    code: CN
+    aliases: [china, prc, people's republic of china, peoples republic of china, mainland china]
+    cities: [beijing, shanghai, shenzhen, guangzhou, hangzhou, chengdu, wuhan, nanjing, xian, xi'an, suzhou, tianjin, chongqing, qingdao, dalian, xiamen, zhengzhou, changsha, hefei, jinan, harbin, shenyang, kunming, fuzhou, dongguan, foshan, wuxi, ningbo, zhuhai, nanchang, guiyang, taiyuan, lanzhou, hainan]
+  Hong Kong:
+    code: HK
+    aliases: [hong kong, hk, hongkong]
+    cities: [kowloon]
+  Macau:
+    code: MO
+    aliases: [macau, macao]
+    cities: []
+  Taiwan:
+    code: TW
+    aliases: [taiwan, republic of china, roc]
+    cities: [taipei, hsinchu, taichung, kaohsiung, tainan, taoyuan, new taipei]
+  Japan:
+    code: JP
+    aliases: [japan, nippon]
+    cities: [tokyo, osaka, kyoto, yokohama, nagoya, sapporo, fukuoka, kobe, sendai, hiroshima, kawasaki, saitama, chiba, nara, tsukuba, kanazawa, okinawa, kitakyushu, kumamoto, okayama]
+  South Korea:
+    code: KR
+    aliases: [south korea, korea, republic of korea, rok]
+    cities: [seoul, busan, incheon, daegu, daejeon, gwangju, suwon, pangyo, seongnam, ulsan, jeju, sejong, changwon]
+  Mongolia:
+    code: MN
+    aliases: [mongolia]
+    cities: [ulaanbaatar, ulan bator]
+  Vietnam:
+    code: VN
+    aliases: [vietnam, viet nam]
+    cities: [hanoi, ho chi minh, ho chi minh city, saigon, da nang, haiphong, can tho, hue]
+  Thailand:
+    code: TH
+    aliases: [thailand]
+    cities: [bangkok, chiang mai, phuket, pattaya, nonthaburi]
+  Singapore:
+    code: SG
+    aliases: [singapore]
+    cities: []
+  Malaysia:
+    code: MY
+    aliases: [malaysia]
+    cities: [kuala lumpur, penang, george town, johor bahru, selangor, petaling jaya, cyberjaya, putrajaya, kuching, ipoh]
+  Indonesia:
+    code: ID
+    aliases: [indonesia]
+    cities: [jakarta, bandung, surabaya, yogyakarta, bali, denpasar, medan, semarang, malang, tangerang, bekasi, depok, bogor]
+  Philippines:
+    code: PH
+    aliases: [philippines, the philippines]
+    cities: [manila, quezon city, cebu, davao, makati, taguig, pasig, mandaluyong]
+  Cambodia:
+    code: KH
+    aliases: [cambodia]
+    cities: [phnom penh, siem reap]
+  Myanmar:
+    code: MM
+    aliases: [myanmar, burma]
+    cities: [yangon, rangoon, mandalay]
+  Laos:
+    code: LA
+    aliases: [laos]
+    cities: [vientiane]
+  Australia:
+    code: AU
+    aliases: [australia]
+    cities: [sydney, melbourne, brisbane, perth, adelaide, canberra, hobart, darwin, gold coast, newcastle nsw, wollongong, geelong, new south wales, victoria australia, queensland]
+  New Zealand:
+    code: NZ
+    aliases: [new zealand, aotearoa]
+    cities: [auckland, wellington, christchurch, hamilton nz, dunedin, queenstown]
+  Fiji:
+    code: FJ
+    aliases: [fiji]
+    cities: [suva]

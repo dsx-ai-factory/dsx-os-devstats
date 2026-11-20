@@ -86,7 +86,21 @@ const DevStats = (() => {
       if (day < win.from || day > win.to || (match && !match(ri))) continue;
       mergedBy[kind(d.contributors[pi].company)] += n;
     }
-    return { people, companies: Object.values(companies), repos, groups, monthly, merged: mergedBy };
+    return { people, companies: Object.values(companies), repos, groups, countries: countryRows(d, people), monthly, merged: mergedBy };
+  };
+
+  // Contributors and contributions per country, for the people in the window and scope. Empty when the data has no countries at all
+  // (older data); a person whose location names no country we know is "Unknown". Counts only: nobody's country is listed by name.
+  const UNKNOWN_COUNTRY = "Unknown";
+  const countryRows = (d, people) => {
+    if (!d.contributors.some(c => "country" in c)) return [];
+    const kind = kindFn(d), by = {};
+    for (const p of people) {
+      const name = p.country || UNKNOWN_COUNTRY, r = by[name] ??= { country: name, contributors: 0, nvidia: 0, other_company: 0, no_company: 0, contributions: 0 };
+      r.contributors++; r.contributions += p.contributions;
+      const k = kind(p.company); k === "nv" ? r.nvidia++ : k === "ext" ? r.other_company++ : r.no_company++;
+    }
+    return Object.values(by);
   };
 
   // "12%" for display. A count above zero never shows as "0%" ("<1%"), and one short of the total never as "100%" (">99%").
@@ -258,6 +272,6 @@ const DevStats = (() => {
   const topCompanies = (R, n) => R.companies.filter(c => !c.internal && c.company !== UNKNOWN)
     .sort((a, b) => b.contributions - a.contributions).slice(0, n).map(c => ({ company: c.company, contributors: c.people, contributions: c.contributions }));
 
-  return { UNKNOWN, FIELDS, addDays, factor, leaders, health, concentration, repoMatch, repoCount, peopleByMonth, latestRetention, newcomers, active, momentum, compute, kpis, days, previous, topCompanies, pctLabel };
+  return { UNKNOWN, UNKNOWN_COUNTRY, FIELDS, addDays, factor, leaders, health, concentration, repoMatch, repoCount, peopleByMonth, latestRetention, newcomers, active, momentum, compute, kpis, days, previous, topCompanies, pctLabel };
 })();
 if (typeof module !== "undefined") module.exports = DevStats;

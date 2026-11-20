@@ -600,6 +600,53 @@ class CommitFlagTest(unittest.TestCase):
         self.assertEqual(flag(mk("Mention issue (#5) in docs")), (False, False))           # "(#5)" not at the end of the title
 
 
+class CountryTest(unittest.TestCase):
+    def setUp(self):
+        import locations
+        self.cfg = aggregate.load_cfg(ROOT / "config" / "affiliations.yml")
+        self.loc = locations.load_locations(ROOT / "config" / "locations.yml")
+        self.raw = ROOT / "tests" / "fixtures" / "raw"
+
+    def test_contributors_get_a_country_and_only_the_country(self):
+        import json
+        out = aggregate.aggregate(self.raw, self.cfg, locations=self.loc)
+        by = {c["login"]: c for c in out["contributors"]}
+        self.assertEqual(by["profile-dev"]["country"], "India")   # "Pune, IN"
+        self.assertIsNone(by["org-dev"]["country"])               # "Remote" names no country
+        self.assertIsNone(by["nobody"]["country"])                # no location saved at all
+        self.assertNotIn("Pune", json.dumps(out))                 # the text of a profile never reaches the data
+        self.assertNotIn("location", {k for c in out["contributors"] for k in c})
+
+    def test_without_the_config_there_is_no_country_field(self):
+        out = aggregate.aggregate(self.raw, self.cfg)
+        self.assertFalse(any("country" in c for c in out["contributors"]))
+
+
+class LocationLookupTest(unittest.TestCase):
+    def test_only_saved_profiles_without_a_location_are_looked_up_most_active_first(self):
+        users = {"a": {"orgs": []}, "b": {"orgs": [], "location": None}, "c": {"orgs": []}, "d": {"orgs": []}, "bot[bot]": {"orgs": []}}
+        counts = {"a": 5, "b": 99, "c": 50, "d": 1, "bot[bot]": 99, "new": 99}   # b has one (empty), new has no profile yet: a full lookup covers it
+        todo, deferred = collect.locations_to_fetch(users, counts, 2)
+        self.assertEqual(todo, ["c", "a"])
+        self.assertEqual(deferred, 1)
+
+    def test_a_profile_without_a_location_or_gone_is_none(self):
+        import urllib.error
+        real = collect.get
+        try:
+            collect.get = lambda url, token: ({"login": "x", "location": ""}, None)
+            self.assertIsNone(collect.fetch_location("x", "t"))
+            collect.get = lambda url, token: ({"login": "x", "location": "Pune, India"}, None)
+            self.assertEqual(collect.fetch_location("x", "t"), "Pune, India")
+
+            def gone(url, token):
+                raise urllib.error.HTTPError(url, 404, "gone", {}, None)
+            collect.get = gone
+            self.assertIsNone(collect.fetch_location("x", "t"))
+        finally:
+            collect.get = real
+
+
 class GroupsTest(unittest.TestCase):
     def load(self, text):
         import tempfile

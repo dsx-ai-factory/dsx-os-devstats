@@ -52,7 +52,7 @@
   .tag.una { background:transparent; color:var(--una); border-color:var(--una); }
   .controls { display:flex; gap:12px; align-items:center; margin-bottom:8px; flex-wrap:wrap; font-size:13px; }
   input[type=search] { padding:5px 8px; border:1px solid var(--line); border-radius:6px; background:var(--card); color:var(--fg); }
-  a { color:var(--ext); text-decoration:none; } details { font-size:13px; } summary { cursor:pointer; color:var(--muted); } #codetails > summary, #pdetails > summary, #adetails > summary, #rdetails > summary, #hdetails > summary { color:inherit; } #codetails > summary h2, #pdetails > summary h2, #adetails > summary h2, #rdetails > summary h2, #hdetails > summary h2 { display:inline; }
+  a { color:var(--ext); text-decoration:none; } details { font-size:13px; } summary { cursor:pointer; color:var(--muted); } #codetails > summary, #pdetails > summary, #adetails > summary, #rdetails > summary, #hdetails > summary, #ctdetails > summary { color:inherit; } #codetails > summary h2, #pdetails > summary h2, #adetails > summary h2, #rdetails > summary h2, #hdetails > summary h2, #ctdetails > summary h2 { display:inline; }
   .heat { width:auto; border-collapse:separate; border-spacing:2px; } .heat td,.heat th { border:0; padding:0; text-align:center; }
   .heat th.rowh { text-align:left; padding-right:10px; white-space:nowrap; font-weight:500; color:var(--fg); cursor:default; max-width:220px; overflow:hidden; text-overflow:ellipsis; }
   .heat th.colh { font-size:10px; color:var(--muted); font-weight:400; cursor:default; padding-bottom:3px; }
@@ -73,7 +73,7 @@
     <a class="gh" href="https://github.com/dsx-ai-factory/dsx-os-devstats" title="dsx-os-devstats on GitHub" aria-label="dsx-os-devstats on GitHub"><svg viewBox="0 0 16 16" width="22" height="22" aria-hidden="true" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
     <div class="sub">Contributors across <a href="repos.yml">DSX OS repos</a> · <a href="pulse.svg">Summary card</a> · <span id="gen"></span></div>
   </div>
-  <nav id="secnav" aria-label="Sections"><a href="#overview">Overview</a><a href="#overtime">Activity</a><a href="#pcard">Contributors</a><a href="#cocard">Companies</a><a href="#repolist">Repositories</a><a href="#health">Health</a></nav>
+  <nav id="secnav" aria-label="Sections"><a href="#overview">Overview</a><a href="#overtime">Activity</a><a href="#pcard">Contributors</a><a href="#cocard">Companies</a><a href="#ctcard" id="navcountries">Countries</a><a href="#repolist">Repositories</a><a href="#health">Health</a></nav>
 </header>
 <main>
   <h2 id="overview">Overview</h2>
@@ -142,6 +142,12 @@
     <p class="lede">Contributions per company per month; darker is more.</p>
     <div id="heat"></div>
     </div></details></div>
+
+  <div class="card" id="ctcard" hidden><details open id="ctdetails"><summary><h2>Countries</h2></summary>
+    <p class="lede">Where contributors are, from the location on their GitHub profile. Counts only: no person's location is shown. The location is free text, so it is read as best it can be and the rest is counted as Unknown.</p>
+    <p class="sub" id="ctcount"></p>
+    <div class="scroll"><table id="countries"></table></div>
+  </details></div>
 
   <div class="card" id="repolist"><details open id="rdetails"><summary><h2>Repositories</h2></summary><p class="lede">Contributors per repo, split by NVIDIA, other companies and no company identified. Click a repository or a group to filter the page to it.</p><div class="legend"><span><i class="nv"></i>NVIDIA</span><span><i class="ext"></i>From other companies</span><span><i class="una"></i>No company identified</span></div><div id="groupsbox"><h3>Groups</h3><table id="groups"></table><h3>Repositories</h3></div><table id="repos"></table></details></div>
 
@@ -281,7 +287,7 @@ fetch("data.json").then(r => r.json()).then(d => {
     // Each header holds a native button, so it keeps its header role and works from the keyboard. A click anywhere in the cell sorts;
     // render() rebuilds the headers, so a keyboard sort (a click with detail 0) puts focus back on its button.
     el.querySelectorAll("th").forEach(th => th.onclick = e => {
-      const k = th.dataset.k; st.desc = st.key === k ? !st.desc : !["rank", "name", "group", "login", "company", "toprepo", "source"].includes(k); st.key = k; render();  // a first click runs A to Z for text columns, highest first for numbers
+      const k = th.dataset.k; st.desc = st.key === k ? !st.desc : !["rank", "name", "group", "country", "login", "company", "toprepo", "source"].includes(k); st.key = k; render();  // a first click runs A to Z for text columns, highest first for numbers
       if (e.detail === 0) el.querySelector(`th[data-k="${k}"] button`)?.focus();
     });
     return total;
@@ -472,6 +478,21 @@ fetch("data.json").then(r => r.json()).then(d => {
       { k: "bus_factor", h: "<span title='People who account for half of this repository&#39;s contributions'>Bus factor</span>", n: 1 },
       { k: "elephant_factor", h: "<span title='Companies who account for half of this repository&#39;s contributions'>Elephant factor</span>", n: 1 },
     ], () => R.repos, "name", Infinity, r => !gp ? "" : gp.repos.includes(r.name) ? "member" : "dim");  // with a group selected, its repositories come first and stand out, the rest are dimmed
+
+    // countries: follows the window and the selected repo or group like the rest of the page
+    const CT = R.countries, hasCt = CT.length > 0;
+    document.getElementById("ctcard").hidden = !hasCt; document.getElementById("navcountries").hidden = !hasCt;
+    if (hasCt) {
+      const total = CT.reduce((a, r) => a + r.contributors, 0), known = CT.filter(r => r.country !== DevStats.UNKNOWN_COUNTRY);
+      const knownN = known.reduce((a, r) => a + r.contributors, 0), maxCt = Math.max(1, ...CT.map(r => r.contributors));
+      document.getElementById("ctcount").textContent = `${known.length} ${known.length === 1 ? "country" : "countries"} · a country is known for ${knownN.toLocaleString()} of ${total.toLocaleString()} contributors (${DevStats.pctLabel(knownN, total)})`;
+      table("countries", [
+        { k: "country", h: "Country", f: r => r.country === DevStats.UNKNOWN_COUNTRY ? `<span class="sub">${esc(r.country)}</span>` : esc(r.country) },
+        { k: "contributors", h: "Contributors", f: r => stackCell(r, maxCt) },
+        { k: "share", h: "Share", n: 1, f: r => DevStats.pctLabel(r.contributors, total) },
+        { k: "contributions", h: "Contributions", n: 1, f: r => r.contributions.toLocaleString() },
+      ], () => CT.map(r => ({ ...r, share: r.contributors / total })), "contributors");
+    }
 
     document.querySelectorAll("#repos a.pick").forEach(a => a.onclick = e => { e.preventDefault(); setRepo(a.dataset.group ? GROUP + a.dataset.group : a.dataset.repo); });
 

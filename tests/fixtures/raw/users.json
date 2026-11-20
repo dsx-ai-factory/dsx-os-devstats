@@ -2,6 +2,7 @@
  "profile-dev": {
   "name": "Profile Dev",
   "company": "@NVIDIA",
+  "location": "Pune, IN",
   "avatar_url": ""
  },
  "nobody": {
@@ -12,6 +13,7 @@
  "org-dev": {
   "name": null,
   "company": "Somewhere",
+  "location": "Remote",
   "orgs": [
    "Rancher"
   ],
