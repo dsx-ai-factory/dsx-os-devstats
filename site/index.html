@@ -42,9 +42,12 @@
   th { color:var(--muted); font-weight:600; cursor:pointer; user-select:none; white-space:nowrap; } td.n,th.n { text-align:right; font-variant-numeric:tabular-nums; }
   .cellpick { font:inherit; color:var(--ext); background:none; border:0; padding:0; cursor:pointer; text-decoration:none; } .cellpick:hover, .cellpick.on { text-decoration:underline; } .cellpick.on { font-weight:700; } .sortbtn { color:inherit; font-weight:inherit; text-decoration:none; } .sortbtn:hover { text-decoration:underline; }
   #resptable tr.grp th { text-align:left; padding-top:12px; font-size:12px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); border-bottom:0; }
-  #resptable td.n .v, #opentable td.n .v { display:inline-block; min-width:64px; text-align:right; } #resptable td.n .s, #opentable td.n .s { display:inline-block; width:84px; margin-left:6px; text-align:left; color:var(--muted); font-size:12px; white-space:nowrap; }
+  #resptable .n .v, #opentable .n .v { display:inline-block; min-width:48px; text-align:right; font-variant-numeric:tabular-nums; } #resptable .n .u, #opentable .n .u { display:inline-block; width:30px; margin-left:2px; text-align:left; }
+  #resptable .n .s, #opentable .n .s { display:inline-block; width:68px; margin-left:6px; text-align:left; color:var(--muted); font-size:12px; white-space:nowrap; } #resptable td.n .cellpick, #opentable td.n .cellpick { display:inline-flex; vertical-align:baseline; }
+  #resptable th.n, #opentable th.n, #resptable td.n, #opentable td.n { text-align:right; white-space:nowrap; }
+  #resptable thead .v, #opentable thead .v { min-width:0; width:48px; direction:rtl; white-space:nowrap; }  /* a header longer than the number slot spills to the left, so its right edge stays over the numbers */
   #resptable, #opentable { table-layout:fixed; } #resptable th:first-child, #opentable th:first-child { width:30%; }  /* the two tables share their columns */
-  #resptable th.n, #opentable th.n { padding-right:98px; }  /* the headers sit over the numbers, not over the muted text beside them */
+
   .members { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; } .members a { padding:2px 10px; border:1px solid var(--line); border-radius:999px; background:var(--bg); color:var(--fg); text-decoration:none; font-size:13px; } .members a:hover { background:var(--hover); }
   tr.member td { background:color-mix(in srgb, var(--ext) 12%, transparent); font-weight:600; } tr.member td:first-child { box-shadow:inset 4px 0 0 var(--ext); }
   tr.member + tr.dim td { border-top:2px solid var(--ext); }
@@ -504,30 +507,32 @@ fetch("data.json").then(r => r.json()).then(d => {
       const KINDS = [["nv", "NVIDIA"], ["ext", "External"], ["una", "Unaffiliated"], ["all", "All"]], W = RP.window, P = RP.previous;
       const days = win.hours ? 0 : daysBetween(win.from, win.to), F = DevStats.FAST;
       document.getElementById("resplede").textContent = W ? `PRs opened in the ${days} days of the window, by who opened them. A reply is a comment from someone other than the author; bots are left out.` : "Reply and merge times are for a range of dates, not the last 24 hours. Pick a date range to see them.";
-      // a cell is [the number you can click, muted text beside it]; the two sit in fixed columns so numbers line up down a column
-      const NONE = ["–", ""], cell = (g, f) => g.opened ? f(g) : NONE, was = (k, key) => P && P[k][key] != null ? `was ${dur(P[k][key])}` : "";
-      const pick = (k, w, v) => v[0] === "–" ? `<span class="v">–</span><span class="s"></span>` : `<span class="v"><button type="button" class="cellpick${rSel && rSel.k === k && rSel.w === w ? " on" : ""}" data-k="${k}" data-w="${w}" title="List these PRs">${v[0]}</button></span><span class="s">${v[1]}</span>`;
+      // a cell is [number, unit, muted text beside it]: three fixed columns, so the digits line up down a column whatever the unit
+      const NONE = ["–", "", ""], cell = (g, f) => g.opened ? f(g) : NONE, was = (k, key) => P && P[k][key] != null ? `was ${dur(P[k][key])}` : "";
+      const durParts = m => m < 60 ? [Math.round(m), "min"] : m < 2880 ? [+(m / 60).toFixed(1), "h"] : [+(m / 1440).toFixed(1), "days"];
+      const pctParts = (n, t) => { const l = DevStats.pctLabel(n, t); return [l.slice(0, -1), "%"]; };
+      const pick = (k, w, v) => v[0] === "–" ? `<span class="v">–</span><span class="u"></span><span class="s"></span>` : `<button type="button" class="cellpick${rSel && rSel.k === k && rSel.w === w ? " on" : ""}" data-k="${k}" data-w="${w}" title="List these PRs"><span class="v">${v[0]}</span><span class="u">${v[1]}</span></button><span class="s">${v[2]}</span>`;
       const slowTip = "9 in 10 PRs were faster than this. Shown when there are at least " + DevStats.MIN_FOR_SLOW + " PRs to judge by.";
-      const share = (n, g) => n ? [n.toLocaleString(), DevStats.pctLabel(n, g.opened)] : NONE;  // a count and its share of the PRs opened
+      const share = (n, g) => n ? [n.toLocaleString(), "", DevStats.pctLabel(n, g.opened)] : NONE;  // a count and its share of the PRs opened
       const rows = !W ? [] : [
         { group: "Volume" },
-        ["PRs opened", "opened", k => cell(W[k], g => [g.opened.toLocaleString(), ""])],
+        ["PRs opened", "opened", k => cell(W[k], g => [g.opened.toLocaleString(), "", ""])],
         ["PRs merged", "merged", k => cell(W[k], g => share(g.merged, g))],
         { group: "Responsiveness" },
-        [`<span title="The middle PR: half were answered faster, half slower">Typical wait for a first reply</span>`, "replied", k => cell(W[k], g => [dur(g.medianReply), was(k, "medianReply")])],
-        [`<span title="${slowTip}">Slowest 1 in 10 for a first reply</span>`, "slowreply", k => cell(W[k], g => g.slowReply == null ? NONE : [dur(g.slowReply), was(k, "slowReply")])],
-        [`Answered within ${F} days`, "mature", k => W[k].mature ? [DevStats.pctLabel(W[k].fast, W[k].mature), `of ${W[k].mature.toLocaleString()}`] : NONE],
+        [`<span title="The middle PR: half were answered faster, half slower">Typical wait for a first reply</span>`, "replied", k => cell(W[k], g => [...durParts(g.medianReply), was(k, "medianReply")])],
+        [`<span title="${slowTip}">Slowest 1 in 10 for a first reply</span>`, "slowreply", k => cell(W[k], g => g.slowReply == null ? NONE : [...durParts(g.slowReply), was(k, "slowReply")])],
+        [`Answered within ${F} days`, "mature", k => W[k].mature ? [...pctParts(W[k].fast, W[k].mature), `of ${W[k].mature.toLocaleString()}`] : NONE],
         [`<span title="Closed without a merge, and nobody but the author commented">Closed without a response</span>`, "closednoreply", k => cell(W[k], g => share(g.closedNoReply, g))],
         [`<span title="Opened in the window, still open, and nobody but the author has commented. All open PRs are in the table below.">Open with no reply yet</span>`, "opennoreply", k => cell(W[k], g => share(g.openNoReply, g))],
         { group: "Throughput" },
-        [`<span title="Merged out of resolved (merged or closed). PRs still open are left out.">Merge rate</span>`, "resolved", k => W[k].resolved ? [DevStats.pctLabel(W[k].merged, W[k].resolved), `of ${W[k].resolved.toLocaleString()}`] : NONE],
-        [`<span title="The middle PR: half were merged faster, half slower">Typical time to merge</span>`, "merged", k => cell(W[k], g => [dur(g.medianMerge), was(k, "medianMerge")])],
-        [`<span title="${slowTip}">Slowest 1 in 10 to merge</span>`, "slowmerge", k => cell(W[k], g => g.slowMerge == null ? NONE : [dur(g.slowMerge), was(k, "slowMerge")])],
+        [`<span title="Merged out of resolved (merged or closed). PRs still open are left out.">Merge rate</span>`, "resolved", k => W[k].resolved ? [...pctParts(W[k].merged, W[k].resolved), `of ${W[k].resolved.toLocaleString()}`] : NONE],
+        [`<span title="The middle PR: half were merged faster, half slower">Typical time to merge</span>`, "merged", k => cell(W[k], g => [...durParts(g.medianMerge), was(k, "medianMerge")])],
+        [`<span title="${slowTip}">Slowest 1 in 10 to merge</span>`, "slowmerge", k => cell(W[k], g => g.slowMerge == null ? NONE : [...durParts(g.slowMerge), was(k, "slowMerge")])],
       ];
-      document.getElementById("resptable").innerHTML = W ? `<thead><tr><th></th>${KINDS.map(([, n]) => `<th class="n">${n}</th>`).join("")}</tr></thead><tbody>${rows.map(r => r.group ? `<tr class="grp"><th colspan="${KINDS.length + 1}">${r.group}${r.sub ? ` <span class="sub">(${r.sub})</span>` : ""}</th></tr>` : `<tr><td>${r[0]}</td>${KINDS.map(([k]) => `<td class="n">${pick(k, r[1], r[2](k))}</td>`).join("")}</tr>`).join("")}</tbody>` : "";
+      document.getElementById("resptable").innerHTML = W ? `<thead><tr><th></th>${KINDS.map(([, n]) => `<th class="n"><span class="v">${n}</span><span class="u"></span><span class="s"></span></th>`).join("")}</tr></thead><tbody>${rows.map(r => r.group ? `<tr class="grp"><th colspan="${KINDS.length + 1}">${r.group}${r.sub ? ` <span class="sub">(${r.sub})</span>` : ""}</th></tr>` : `<tr><td>${r[0]}</td>${KINDS.map(([k]) => `<td class="n">${pick(k, r[1], r[2](k))}</td>`).join("")}</tr>`).join("")}</tbody>` : "";
       const O = RP.open;
       document.getElementById("openlede").textContent = `${O.total.toLocaleString()} open PRs as of ${tsText(AS_OF)} UTC, by how long they have been open. Click a number to list its PRs.`;
-      document.getElementById("opentable").innerHTML = `<thead><tr><th>Open for</th>${KINDS.map(([, n]) => `<th class="n">${n}</th>`).join("")}</tr></thead><tbody>${O.bands.map((b, i) => `<tr><td>${b.label}</td>${KINDS.map(([k]) => `<td class="n">${pick(k, "open" + i, b[k] ? [b[k].toLocaleString(), ""] : NONE)}</td>`).join("")}</tr>`).join("")}</tbody>`;
+      document.getElementById("opentable").innerHTML = `<thead><tr><th>Open for</th>${KINDS.map(([, n]) => `<th class="n"><span class="v">${n}</span><span class="u"></span><span class="s"></span></th>`).join("")}</tr></thead><tbody>${O.bands.map((b, i) => `<tr><td>${b.label}</td>${KINDS.map(([k]) => `<td class="n">${pick(k, "open" + i, b[k] ? [b[k].toLocaleString(), "", ""] : NONE)}</td>`).join("")}</tr>`).join("")}</tbody>`;
       // the PRs behind the number that was clicked
       const WHAT = { opened: "opened in the window", replied: "that got a reply", mature: `opened at least ${F} days before the data`, merged: "merged", resolved: "merged or closed", closednoreply: "closed without a response", opennoreply: "open with no reply yet", slowreply: "slowest 1 in 10 for a first reply", slowmerge: "slowest 1 in 10 to merge" };
       const box = document.getElementById("rlist");
