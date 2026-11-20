@@ -259,14 +259,16 @@ fitBanner(); addEventListener("resize", fitBanner);
 if (window.ResizeObserver) new ResizeObserver(fitBanner).observe(banner, { box: "border-box" });
 const daysBetween = (a, b) => Math.round((new Date(b + "T00:00:00Z") - new Date(a + "T00:00:00Z")) / 864e5) + 1;
 
-// The "?" beside a section title opens a short note about that section in a small box next to it. A link in the note, or any other
-// link to the definition of a contribution, shows the definition in a box too. A click elsewhere, Escape or the x closes the box.
+// The "?" beside a section title opens a note about that section in a small box next to it, with only the definitions that section uses.
+// The "contributions" links in the text show the full definition of a contribution in a box too. A click elsewhere, Escape or the x closes the box.
 // Without JS the "?" is still a link to the definition, which is in the page but hidden.
+const WHO = "<b>External</b> means a company other than NVIDIA was identified. <b>Unaffiliated</b> people are those we found no company for; they are not counted as external.";
+const COUNTED = () => `<p>${document.getElementById("defn").innerHTML}</p>`;  // what counts as a contribution, from the data
 const HELP = {
-  overview: ["Overview", "The scope card sets the dates and repositories that every section below follows, and the line pinned under the title shows the current choice. The cards give the headline numbers for it; the link on a card opens the view behind the number."],
-  activity: ["Activity", "Contributions over the selected dates as a running total or per month, or the active contributors split into new and returning. <b>From</b> sets where the chart starts."],
-  health: ["Health", "<b>Summary</b> has bus factor, elephant factor, active-contributor momentum, new contributors and how concentrated the work is. <b>PR handling</b> shows how quickly PRs get a first reply and are merged, and which are still open, by who opened them; click any number to list its PRs."],
-  contributions: ["Contributions", "One card, four views of the same people: <b>By contributor</b>, <b>By company</b>, <b>By repository</b> and <b>By country</b>. Each follows the selected dates and repositories, and the number beside a view is its count."],
+  overview: ["Overview", () => `<p>The scope card sets the dates and repositories that every section below follows, and the line pinned under the title shows the current choice. The cards give the headline numbers for it; the link on a card opens the view behind the number.</p>${COUNTED()}<p>${WHO}</p>`],
+  activity: ["Activity", () => `<p>Contributions over the selected dates as a running total or per month, or the active contributors split into new and returning. <b>Customize</b> picks which kinds of contribution count and which groups of people are included.</p>${COUNTED()}`],
+  health: ["Health", () => `<p><b>Summary</b> has bus factor, elephant factor, active-contributor momentum, new contributors and how concentrated the work is. The <b>bus factor</b> is the fewest people who account for half of the contributions, and the <b>elephant factor</b> is the same for companies.</p><p><b>PR handling</b> shows how quickly PRs get a first reply and are merged, and which are still open, by who opened them; click any number to list its PRs. A first reply is the earliest comment from someone other than the author who is not a bot.</p>`],
+  contributions: ["Contributions", () => `<p>One card, four views of the same people: <b>By contributor</b>, <b>By company</b>, <b>By repository</b> and <b>By country</b>. Each follows the selected dates and repositories, and the number beside a view is its count.</p><p>${WHO} Each person's Basis column shows how their company was determined, and tiers group people by contributions in the window.</p>`],
 };
 const DEF_TITLE = "What counts as a contribution";
 const defHtml = () => [...document.querySelectorAll("#definition > p")].map(p => `<p>${p.innerHTML}</p>`).join("");
@@ -286,11 +288,10 @@ const showBox = (anchor, title, html, inPlace) => {
 document.addEventListener("click", e => {
   if (e.target.closest("#helppop .x")) { const h = helpFor; closeHelp(); h?.focus(); return; }
   const a = e.target.closest('a[href="#definition"]');
-  if (a?.closest("#helppop")) { e.preventDefault(); showBox(helpFor, DEF_TITLE, defHtml(), true); return; }  // the note's own link: the definition in the same box
   if (a) {
     e.preventDefault(); e.stopPropagation();  // a "?" sits in a <summary>: do not collapse the section
     const same = helpFor === a; closeHelp(); if (same) return;
-    if (a.classList.contains("help")) { const [t, x] = HELP[a.dataset.help]; showBox(a, t, `<p>${x}</p><p><a href="#definition">${DEF_TITLE}, and what NVIDIA, External and Unaffiliated mean</a></p>`); }
+    if (a.classList.contains("help")) { const [t, html] = HELP[a.dataset.help]; showBox(a, t, html()); }
     else showBox(a, DEF_TITLE, defHtml());
     return;
   }
