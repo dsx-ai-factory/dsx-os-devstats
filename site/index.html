@@ -50,6 +50,7 @@
 
   #resptable td.thin .cellpick, #resptable th.thin .v { opacity:.6; }  /* a column with few PRs is muted */
   #resptable .indent { padding-left:16px; }
+  .hl { color:var(--muted); font-size:12px; margin-left:2px; }
   .members { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; } .members a { padding:2px 10px; border:1px solid var(--line); border-radius:999px; background:var(--bg); color:var(--fg); text-decoration:none; font-size:13px; } .members a:hover { background:var(--hover); }
   tr.member td { background:color-mix(in srgb, var(--ext) 12%, transparent); font-weight:600; } tr.member td:first-child { box-shadow:inset 4px 0 0 var(--ext); }
   tr.member + tr.dim td { border-top:2px solid var(--ext); }
@@ -86,7 +87,7 @@
     <a class="gh" href="https://github.com/dsx-ai-factory/dsx-os-devstats" title="dsx-os-devstats on GitHub" aria-label="dsx-os-devstats on GitHub"><svg viewBox="0 0 16 16" width="22" height="22" aria-hidden="true" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
     <div class="sub">Contributors across <a href="repos.yml">DSX OS repos</a> · <a href="pulse.svg">Summary card</a> · <span id="gen"></span></div>
   </div>
-  <nav id="secnav" aria-label="Sections"><a href="#overview">Overview</a><a href="#overtime">Activity</a><a href="#pcard">Contributors</a><a href="#cocard">Companies</a><a href="#repolist">Repositories</a><a href="#health">Health</a></nav>
+  <nav id="secnav" aria-label="Sections"><a href="#overview">Overview</a><a href="#overtime">Activity</a><a href="#pcard">Contributions</a><a href="#repolist">Repositories</a><a href="#health">Health</a></nav>
 </header>
 <main>
   <h2 id="overview">Overview</h2>
@@ -126,8 +127,11 @@
       <p class="sub" id="pnote"></p>
     </div></details></div>
 
-  <div class="card" id="pcard"><details open id="pdetails"><summary><h2>Contributors</h2></summary>
-    <div class="controls" id="pviewbar" hidden><b class="ctl">View</b><label><input type="radio" name="pview" value="people" checked autocomplete="off"> People</label><label><input type="radio" name="pview" value="countries" autocomplete="off"> Countries</label></div>
+  <div class="card" id="pcard"><details open id="pdetails"><summary><h2>Contributions</h2></summary>
+    <div class="controls" id="cviewbar"><b class="ctl">View</b>
+      <label><input type="radio" name="cview" value="contributors" checked autocomplete="off"> By contributor <span class="hl" id="hl-contributors"></span></label>
+      <label><input type="radio" name="cview" value="companies" autocomplete="off"> By company <span class="hl" id="hl-companies"></span></label>
+      <label id="cview-countries"><input type="radio" name="cview" value="countries" autocomplete="off"> By country <span class="hl" id="hl-countries"></span></label></div>
     <div id="ppeople">
     <div id="tiers"></div>
     <div class="legend"><span><i style="background:var(--t-pr)"></i>PRs</span><span><i style="background:var(--t-issue)"></i>Issues</span><span><i style="background:var(--t-prc)"></i>PR comments</span><span><i style="background:var(--t-ic)"></i>Issue comments</span></div>
@@ -140,6 +144,22 @@
     <p class="lede">Accounts that are not people, left out of every number on this page. These are all-time totals: they do not follow the selected dates or the tier filter. A <b>bot</b> is an app such as dependabot, a <b>service account</b> is a CI account with an ordinary name, and a <b>deleted account</b> is GitHub's placeholder (<code>ghost</code>): real people did that work, but we cannot tell who.</p>
     <table id="extable"></table></details>
     </div>
+    <div id="cocard" hidden>
+    <div class="controls"><b class="ctl">Show</b><label><input type="radio" name="coview" value="table" checked autocomplete="off"> Table</label><label><input type="radio" name="coview" value="month" autocomplete="off"> By month</label><label><input type="checkbox" id="conv"> Include NVIDIA</label></div>
+    <div id="cotable">
+    <div class="controls"><input type="search" id="coq" placeholder="Search companies or people"><label><input type="checkbox" id="corepos" checked> Show repositories</label></div>
+    <p class="lede" id="coLede"></p>
+    <div class="legend groups">
+      <span class="lg"><b class="ctl">Contribution type</b><span><i style="background:var(--t-commit)"></i>Direct commits</span><span><i style="background:var(--t-pr)"></i>PRs</span><span><i style="background:var(--t-issue)"></i>Issues</span><span><i style="background:var(--t-comment)"></i>Comments</span></span>
+      <span class="lg"><b class="ctl">Company type</b><span><i class="nv"></i>NVIDIA</span><span><i class="ext"></i>External company</span><span><i class="una"></i>Unaffiliated (no company identified)</span></span>
+    </div>
+    <p class="sub" id="cocount"></p>
+    <div class="scroll"><table id="companies"></table></div>
+    </div>
+    <div id="comonth" hidden>
+    <p class="lede">Contributions per company per month; darker is more.</p>
+    <div id="heat"></div>
+    </div>    </div>
     <div id="pcountries" hidden>
     <p class="lede">Where contributors are, from the location on their GitHub profile, for the people active in the selected dates. Counts only: no person's location is shown. The location is free text, so it is read as best it can be and the rest is counted as Unknown.</p>
     <div class="controls"><b class="ctl">Show</b><label><input type="radio" name="ctview" value="table" checked autocomplete="off"> Table</label><label><input type="radio" name="ctview" value="map" autocomplete="off"> Map</label>
@@ -154,27 +174,10 @@
     </div>
     </details></div>
 
-  <div class="card" id="cocard"><details open id="codetails"><summary><h2>Companies</h2></summary>
-    <div class="controls"><b class="ctl">View</b><label><input type="radio" name="coview" value="table" checked autocomplete="off"> Table</label><label><input type="radio" name="coview" value="month" autocomplete="off"> By month</label><label><input type="checkbox" id="conv"> Include NVIDIA</label></div>
-    <div id="cotable">
-    <div class="controls"><input type="search" id="coq" placeholder="Search companies or people"><label><input type="checkbox" id="corepos" checked> Show repositories</label></div>
-    <p class="lede" id="coLede"></p>
-    <div class="legend groups">
-      <span class="lg"><b class="ctl">Contribution type</b><span><i style="background:var(--t-commit)"></i>Direct commits</span><span><i style="background:var(--t-pr)"></i>PRs</span><span><i style="background:var(--t-issue)"></i>Issues</span><span><i style="background:var(--t-comment)"></i>Comments</span></span>
-      <span class="lg"><b class="ctl">Company type</b><span><i class="nv"></i>NVIDIA</span><span><i class="ext"></i>External company</span><span><i class="una"></i>Unaffiliated (no company identified)</span></span>
-    </div>
-    <p class="sub" id="cocount"></p>
-    <div class="scroll"><table id="companies"></table></div>
-    </div>
-    <div id="comonth" hidden>
-    <p class="lede">Contributions per company per month; darker is more.</p>
-    <div id="heat"></div>
-    </div></details></div>
-
   <div class="card" id="repolist"><details open id="rdetails"><summary><h2>Repositories</h2></summary><p class="lede">Contributors per repo, split by NVIDIA, other companies and no company identified. Click a repository or a group to filter the page to it.</p><div class="legend"><span><i class="nv"></i>NVIDIA</span><span><i class="ext"></i>From other companies</span><span><i class="una"></i>No company identified</span></div><div id="groupsbox"><h3>Groups</h3><table id="groups"></table><h3>Repositories</h3></div><table id="repos"></table></details></div>
 
   <div class="card" id="health"><details open id="hdetails"><summary><h2>Community health</h2></summary>
-    <div class="controls" id="hviewbar" hidden><b class="ctl">View</b><label><input type="radio" name="hview" value="summary" checked autocomplete="off"> Summary</label><label><input type="radio" name="hview" value="responsiveness" autocomplete="off"> PR handling</label></div>
+    <div class="controls" id="hviewbar" hidden><b class="ctl">View</b><label><input type="radio" name="hview" value="summary" checked autocomplete="off"> Summary</label><label><input type="radio" name="hview" value="handling" autocomplete="off"> PR handling</label></div>
     <div id="hsummary">
     <p class="lede">How the work is spread across people and companies, and who is new, for the selected window and repository.</p>
     <div class="kpis" id="healthkpis"></div>
@@ -423,15 +426,28 @@ fetch("data.json").then(r => r.json()).then(d => {
       ${world.markers.map(m => { const r = by.get(m.name); return `<circle cx="${m.x}" cy="${m.y}" r="4" style="fill:${fill(r && r[shade])};stroke:var(--muted);stroke-width:.7"><title>${esc(tip(m.name, r))}</title></circle>`; }).join("")}</svg>
       <div class="legend"><span>Fewer ${label}</span><span style="width:160px;height:10px;border-radius:5px;border:1px solid var(--line);background:linear-gradient(to right,${fill(1)},${fill(max)})"></span><span>${max.toLocaleString()} ${label} in the busiest country</span>${unknown ? `<span>· Unknown: ${unknown.contributors.toLocaleString()} contributors, not on the map</span>` : ""}</div>`;
   };
-  // a link into the Summary view (such as #conc) has to show it first: fragment navigation does not reveal hidden content
-  const showTarget = el => { if (el && el.closest("#hsummary") && document.getElementById("hsummary").hidden) { document.querySelector("input[name=hview][value=summary]").checked = true; hvSync(); el.scrollIntoView(); } };
+  // ---- cards with a View choice show one pane at a time. The choice is kept in the URL (?param=value, nothing for the first view),
+  // and a link to something inside a hidden pane shows that pane first: fragment navigation does not reveal hidden content.
+  const VIEWS = [];
+  const makeViews = (name, param, panes) => {  // panes: { view value: id of its element }, the first is the default
+    const radios = [...document.querySelectorAll(`input[name=${name}]`)], first = Object.keys(panes)[0];
+    const v = {
+      panes, get: () => (radios.find(r => r.checked) || radios[0]).value,
+      paint: () => { const cur = v.get(); for (const [val, id] of Object.entries(panes)) document.getElementById(id).hidden = val !== cur; },
+      sync: () => { v.paint(); const url = new URL(location); v.get() === first ? url.searchParams.delete(param) : url.searchParams.set(param, v.get()); history.replaceState(null, "", url); },
+      set: value => { const r = radios.find(x => x.value === value && !x.closest("label").hidden); if (!r) return false; r.checked = true; v.sync(); return true; },
+    };
+    radios.forEach(r => r.onchange = v.sync);
+    if (qs.get(param)) v.set(qs.get(param)); else v.paint();  // a link to a view opens it
+    VIEWS.push(v); return v;
+  };
+  const revealTarget = el => { if (el) for (const v of VIEWS) for (const [val, id] of Object.entries(v.panes)) { const pane = document.getElementById(id); if (pane.contains(el) && pane.hidden) { v.set(val); el.scrollIntoView(); return; } } };
   const hashTarget = () => location.hash.length > 1 ? document.getElementById(decodeURIComponent(location.hash.slice(1))) : null;
-  window.addEventListener("hashchange", () => showTarget(hashTarget()));
-  document.addEventListener("click", e => { const a = e.target.closest && e.target.closest('a[href^="#"]'); if (a && a.getAttribute("href").length > 1) showTarget(document.getElementById(decodeURIComponent(a.getAttribute("href").slice(1)))); });
-  const hvSync = () => { const r = document.querySelector("input[name=hview]:checked").value === "responsiveness"; document.getElementById("hsummary").hidden = r; document.getElementById("hresp").hidden = !r; };
-  document.querySelectorAll("input[name=hview]").forEach(r => r.onchange = hvSync);
-  const pvSync = () => { const c = document.querySelector("input[name=pview]:checked").value === "countries"; document.getElementById("ppeople").hidden = c; document.getElementById("pcountries").hidden = !c; };
-  document.querySelectorAll("input[name=pview]").forEach(r => r.onchange = pvSync);
+  window.addEventListener("hashchange", () => revealTarget(hashTarget()));
+  document.addEventListener("click", e => { const a = e.target.closest && e.target.closest('a[href^="#"]'); if (a && a.getAttribute("href").length > 1) revealTarget(document.getElementById(decodeURIComponent(a.getAttribute("href").slice(1)))); });
+  const cViews = makeViews("cview", "contributions", { contributors: "ppeople", companies: "cocard", countries: "pcountries" });
+  const hViews = makeViews("hview", "health", { summary: "hsummary", handling: "hresp" });
+  revealTarget(hashTarget());
   const ctSync = () => { const m = document.querySelector("input[name=ctview]:checked").value === "map"; document.getElementById("cttable").hidden = m; document.getElementById("ctmap").hidden = !m; document.getElementById("ctshade").hidden = !m; };
   document.querySelectorAll("input[name=ctview], input[name=ctshade]").forEach(r => r.onchange = () => { ctSync(); render(); });
   const ctq = document.getElementById("ctq"); ctq.oninput = () => render();
@@ -512,8 +528,7 @@ fetch("data.json").then(r => r.json()).then(d => {
       const rWin = win.hours ? rangeWin : win;
       const RP = DevStats.responsiveness(d, rWin, repoSel), bar = document.getElementById("hviewbar");
       bar.hidden = !RP;  // the PR handling view only exists when the data has PR times
-      if (!RP) { document.querySelector("input[name=hview][value=summary]").checked = true; hvSync(); return; }
-      hvSync();
+      if (!RP) { hViews.set("summary"); return; }
       const focusCell = sel => sel && document.querySelector(`#hresp .cellpick[data-k="${sel.k}"][data-w="${sel.w}"]`)?.focus();  // back to the number that opened the list
       const dur = m => m == null ? "–" : m < 60 ? `${Math.round(m)} min` : m < 2880 ? `${+(m / 60).toFixed(1)} h` : `${+(m / 1440).toFixed(1)} days`;
       const KINDS = [["nv", "NVIDIA"], ["ext", "External"], ["una", "Unaffiliated"], ["all", "All"]], W = RP.window, P = RP.previous;
@@ -622,11 +637,14 @@ fetch("data.json").then(r => r.json()).then(d => {
       { k: "elephant_factor", h: "<span title='Companies who account for half of this repository&#39;s contributions'>Elephant factor</span>", n: 1 },
     ], () => R.repos, "name", Infinity, r => !gp ? "" : gp.repos.includes(r.name) ? "member" : "dim");  // with a group selected, its repositories come first and stand out, the rest are dimmed
 
-    // countries, a view of the Contributors card: follows the window and the selected repo or group like the rest of the page
+    // countries, a view of the Contributions card: follows the window and the selected repo or group like the rest of the page
     const CT = R.countries, hasCt = CT.length > 0;
-    document.getElementById("pviewbar").hidden = !hasCt;  // the view only exists when the data has countries
-    if (!hasCt) document.querySelector("input[name=pview][value=people]").checked = true;
-    pvSync();
+    document.getElementById("cview-countries").hidden = !hasCt;  // the view only exists when the data has countries
+    if (!hasCt && cViews.get() === "countries") cViews.set("contributors");
+    // a headline number on each view, so it can be read without opening it
+    document.getElementById("hl-contributors").textContent = `(${R.people.length.toLocaleString()})`;
+    document.getElementById("hl-companies").textContent = `(${R.companies.filter(c => c.company !== UNKNOWN).length.toLocaleString()})`;
+    document.getElementById("hl-countries").textContent = hasCt ? `(${CT.filter(r => r.country !== DevStats.UNKNOWN_COUNTRY).length.toLocaleString()})` : "";
     if (hasCt) {
       const total = CT.reduce((a, r) => a + r.contributors, 0), known = CT.filter(r => r.country !== DevStats.UNKNOWN_COUNTRY);
       const knownN = known.reduce((a, r) => a + r.contributors, 0), maxCt = Math.max(1, ...CT.map(r => r.contributors));

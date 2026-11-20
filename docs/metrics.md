@@ -67,7 +67,7 @@ One row per company, for the selected window and repository (or group of reposit
 People are grouped by their contributions in the selected window: **Drive-by** (1 to 2), **Regular** (3 to 10) and
 **Core** (11 or more). People with activity but no counted contribution are shown as a separate
 **No counted contribution** row (it appears only when someone is in it), so the rows always add up to all contributors. The cut-offs are in `config/metrics.yml`; they are
-thresholds, not weights. Clicking a tier in the Contributors card limits the contributor table to it; the tier bars always follow the window and repository, not the table's search or the NVIDIA / External / Unaffiliated filter.
+thresholds, not weights. Clicking a tier in the Contributions card (By contributor) limits the contributor table to it; the tier bars always follow the window and repository, not the table's search or the NVIDIA / External / Unaffiliated filter.
 
 ## Community health
 

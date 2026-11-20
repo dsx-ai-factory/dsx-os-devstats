@@ -11,12 +11,11 @@ kata-containers, ovn-kubernetes and our fork of ovn-kubernetes. Runs locally and
 **Attributes** people to companies, with a recorded basis for each (see [affiliation](affiliation.md)). Coverage is 56.7%
 of 3,216 contributors; the 1,391 unaffiliated hold under 4% of contributions.
 
-**Shows**, in six sections:
+**Shows**, in five sections:
 
 - **Overview**: the date window and headline cards, with the NVIDIA / external / unaffiliated split for contributions, merged PRs and contributors
 - **Activity**: running total, per month, and active contributors (new vs returning, with monthly retention)
-- **Contributors**: contributor tiers and a filterable contributor table
-- **Companies**: contributing companies with drilldown, and a company-by-month heatmap
+- **Contributions**: one card read three ways: by contributor (tiers and a filterable table), by company (contributing companies with drilldown, and a company-by-month heatmap) and by country (a table or a world map)
 - **Repositories**: contributors per repository, with bus factor and elephant factor
 - **Community health**: bus factor, elephant factor, active-contributor momentum, new contributors, and how concentrated the work is (the top X% of contributions or contributors, with the NVIDIA / external / unaffiliated split and named companies); a PR handling view shows how quickly PRs are answered and the open PRs by age
 
@@ -48,7 +47,7 @@ Contributions are defined in [metrics](metrics.md).
 - **Stars and forks**: current counts and the 30-day change as headline numbers, plus a history. GitHub only returns current counts, so store a daily snapshot (in a data branch, since CI
   artifacts expire)
 - **Event annotations**: annotate the trend with events (workshops, KubeCon, GTC) from a small `config/events.json`, to show their effect
-- **Page grouping**: keep the page from growing a card per measure: each new measure becomes a view in the section it belongs to (Overview, Activity, Contributions, Repositories, Health). Contributions would hold Contributors (people and countries) and Companies as views inside it, so the same contributions are read by who did them and by which company, and a new section needs a reason. Activity keeps its name. First step, as one small change: URL-backed views (`?view=`) next to the existing window and repo parameters, a headline number per view, the rule written in [architecture](architecture.md), and the same view controls in every card. Merging cards waits until an item forces it
+- ✅ **Page grouping**: each new measure becomes a view in the section it belongs to (Overview, Activity, Contributions, Repositories, Health), and a new section needs a reason; Activity keeps its name. Done: Contributors, Companies and Countries are one Contributions card with three views and a headline count each, every view has a URL (`?contributions=`, `?health=`) and a link into a hidden view opens it, and the rule is in [architecture](architecture.md#what-the-dashboard-shows). Still open: Repositories as a fourth view, "By repository"
 
 ## Phase 3: Health and the contributor funnel
 
