@@ -295,6 +295,7 @@ const showBox = (anchor, build, inPlace) => {
   boxBuild = build; const [title, html] = build();
   let box = document.getElementById("helppop");
   if (!box) { box = document.createElement("div"); box.id = "helppop"; box.setAttribute("role", "dialog"); document.body.append(box); }
+  const hadFocus = box.contains(document.activeElement);  // a refresh replaces the close button: give focus back only if it was in the box
   box.setAttribute("aria-label", title);
   box.innerHTML = `<button type="button" class="x" aria-label="Close">×</button><h4>${title}</h4>${html}`;
   if (!inPlace) {
@@ -302,7 +303,7 @@ const showBox = (anchor, build, inPlace) => {
     box.style.top = `${scrollY + r.bottom + 6}px`; box.style.left = `${Math.max(16, Math.min(scrollX + r.left - 8, scrollX + document.documentElement.clientWidth - box.offsetWidth - 16))}px`;
     helpFor = anchor; if (anchor.classList.contains("help")) anchor.setAttribute("aria-expanded", "true");
     box.querySelector(".x").focus({ preventScroll: true });  // a keyboard user lands in the box; Escape or the x returns to the "?"
-  }
+  } else if (hadFocus) box.querySelector(".x").focus({ preventScroll: true });
 };
 const refreshBox = () => { if (boxBuild && document.getElementById("helppop")) showBox(helpFor, boxBuild, true); };  // when data.json arrives while a box is open
 document.addEventListener("click", e => {
