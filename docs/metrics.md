@@ -58,7 +58,7 @@ share of merged PRs.
 One row per company, for the selected window and repository (or group of repositories), ranked by contributions. Include NVIDIA adds NVIDIA to the list.
 
 - **Contributors:** the people at that company who were active in the window.
-- **Repositories:** how many repositories those people contributed to, and the first three by name; the full list is in the tooltip. Show repositories (on by default) hides the column. Expanding a company lists its people and, with the column on, the repositories each one worked in with their contributions there.
+- **Repositories:** how many repositories those people contributed to, and the three where the company has the most contributions; the full list, in the same order, is in the tooltip. The column is on by default; clearing Show repositories hides it. Expanding a company lists its people and, with the column on, the repositories each one worked in with their contributions there.
 - **Contributions:** the company's total, as a bar split into the kinds of contribution that count (see "What counts as a contribution").
 - **Unaffiliated:** people with no company identified are one row, last in the list, not a company.
 
