@@ -84,9 +84,9 @@ All of these follow the selected window and repository (or group of repositories
   - **Retention**: the share of people active in the month before who were active again, for the latest complete month. It uses both whole months, not just the days in the window.
   - **From** limits the view to NVIDIA, external companies or unaffiliated people. Retention follows it.
 
-## PR response time
+## PR handling
 
-The Response time view of Community health. It follows the selected repository (or group of repositories). It has two parts.
+The PR handling view of Community health. It follows the selected repository (or group of repositories). It has two parts.
 
 **PRs opened in the window**, by who opened them (NVIDIA, external, unaffiliated, and all together), in three groups. When "the last 24 hours" is selected the view uses the date range chosen before it (all dates if none), since a day is too short to measure how long PRs take, and says so. Every row is about the PRs opened in the window, as they stand now, and counts show their share of the PRs opened.
 

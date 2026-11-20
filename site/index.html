@@ -173,7 +173,7 @@
   <div class="card" id="repolist"><details open id="rdetails"><summary><h2>Repositories</h2></summary><p class="lede">Contributors per repo, split by NVIDIA, other companies and no company identified. Click a repository or a group to filter the page to it.</p><div class="legend"><span><i class="nv"></i>NVIDIA</span><span><i class="ext"></i>From other companies</span><span><i class="una"></i>No company identified</span></div><div id="groupsbox"><h3>Groups</h3><table id="groups"></table><h3>Repositories</h3></div><table id="repos"></table></details></div>
 
   <div class="card" id="health"><details open id="hdetails"><summary><h2>Community health</h2></summary>
-    <div class="controls" id="hviewbar" hidden><b class="ctl">View</b><label><input type="radio" name="hview" value="summary" checked autocomplete="off"> Summary</label><label><input type="radio" name="hview" value="responsiveness" autocomplete="off"> Response time</label></div>
+    <div class="controls" id="hviewbar" hidden><b class="ctl">View</b><label><input type="radio" name="hview" value="summary" checked autocomplete="off"> Summary</label><label><input type="radio" name="hview" value="responsiveness" autocomplete="off"> PR handling</label></div>
     <div id="hsummary">
     <p class="lede">How the work is spread across people and companies, and who is new, for the selected window and repository.</p>
     <div class="kpis" id="healthkpis"></div>
@@ -349,7 +349,7 @@ fetch("data.json").then(r => r.json()).then(d => {
   tvBox.innerHTML = '<b class="ctl">View</b>' + [["total", "Running total"], ["month", "Per month"], ["people", "Active contributors"]].map(([v, n]) => `<label><input type="radio" name="tview" value="${v}"${v === tView ? " checked" : ""}> ${n}</label>`).join("");
   tvBox.querySelectorAll("input").forEach(i => i.onchange = () => { tView = i.value; render(); });
   let tierSel = null;  // the contributor tier the table is limited to, by name
-  let rSel = null, rShown = 50, rSort = null;  // the response time cell whose PRs are listed ({k, w}), how many rows, and the column the list is sorted by ({key, desc})
+  let rSel = null, rShown = 50, rSort = null;  // the PR handling cell whose PRs are listed ({k, w}), how many rows, and the column the list is sorted by ({key, desc})
   let pStack = "who";  // what the active-contributor bars are split by: who they are, or new and returning
   const psBox = document.getElementById("pstack");
   psBox.innerHTML = '<b class="ctl">Split by</b>' + [["who", "Who (NVIDIA, external)"], ["new", "New and returning"]].map(([v, n]) => `<label><input type="radio" name="pstack" value="${v}"${v === pStack ? " checked" : ""}> ${n}</label>`).join("");
@@ -509,7 +509,7 @@ fetch("data.json").then(r => r.json()).then(d => {
       // 24 hours is too short to measure how long PRs take, so with that window the view uses the last date range chosen (all dates if none), and says so
       const rWin = win.hours ? rangeWin : win;
       const RP = DevStats.responsiveness(d, rWin, repoSel), bar = document.getElementById("hviewbar");
-      bar.hidden = !RP;  // the Response time view only exists when the data has PR times
+      bar.hidden = !RP;  // the PR handling view only exists when the data has PR times
       if (!RP) { document.querySelector("input[name=hview][value=summary]").checked = true; hvSync(); return; }
       hvSync();
       const focusCell = sel => sel && document.querySelector(`#hresp .cellpick[data-k="${sel.k}"][data-w="${sel.w}"]`)?.focus();  // back to the number that opened the list

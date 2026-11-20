@@ -29,7 +29,7 @@ flowchart LR
 
 Python 3.11+ with one dependency, PyYAML, for the config files. `data.json` carries daily activity rows (person, repo, day,
 counts per type) and merged PRs by merge day (`activity.merged`), which is what lets the page recompute for any date window.
-It also carries a compact row per PR (`prs`: author, repo, when it was opened, its state, and the minutes to the first reply and to the merge), about 36 bytes each, which is what the Response time view is computed from; titles are kept only for PRs still open.
+It also carries a compact row per PR (`prs`: author, repo, when it was opened, its state, and the minutes to the first reply and to the merge), about 36 bytes each, which is what the PR handling view is computed from; titles are kept only for PRs still open.
 
 ## Pulse
 
@@ -77,7 +77,7 @@ The page has six sections, linked from the bar at the top:
 - **Contributors**: one card with the contributor tiers on top (click a tier to limit the table to it) and a filterable contributor table with a Tier column and the basis for each affiliation. A collapsed list of excluded accounts (bots, service accounts) sits under the table; its totals are all-time and do not follow the window. A View choice switches the card to **Countries**: contributors per country, from the location on their GitHub profile (see [metrics](metrics.md#countries)). Counts only; the choice is not there when the data has no countries.
 - **Companies**: one card with a View choice: a table of contributing companies (click one to list its contributors) or a company-by-month heatmap. Include NVIDIA applies to both. The table has a Repositories column (the number of repositories the company contributes to and the three where the company has the most contributions, all of them on hover); it is on by default, and clearing Show repositories hides it. With it on, an expanded company also lists each person's repositories.
 - **Repositories**: contributors per repository, with bus factor and elephant factor.
-- **Health**: a View choice. **Summary** has bus factor, elephant factor, active-contributor momentum, new contributors and how concentrated the work is. **Response time** shows how quickly PRs are answered and which are still open, by who opened them, and any number can be clicked to list its PRs (see [metrics](metrics.md#pr-response-time)); the choice is not there when the data has no PR times.
+- **Health**: a View choice. **Summary** has bus factor, elephant factor, active-contributor momentum, new contributors and how concentrated the work is. **PR handling** shows how quickly PRs are answered and which are still open, by who opened them, and any number can be clicked to list its PRs (see [metrics](metrics.md#pr-handling)); the choice is not there when the data has no PR times.
 
 Definitions are in [metrics](metrics.md) and how
 companies are assigned is in [affiliation](affiliation.md).
