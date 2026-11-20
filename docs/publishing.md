@@ -1,8 +1,11 @@
 # Publishing
 
-Two GitHub Actions workflows in `.github/workflows/`:
+Three GitHub Actions workflows in `.github/workflows/`:
 
-- `test.yml` runs the unit tests on every push and pull request.
+- `test.yml` runs the unit tests on every push and pull request, and can be started by hand.
+- `affiliation.yml` turns an Affiliation request issue into a pull request that edits `config/affiliations.yml` (see
+  [affiliation](affiliation.md#declaring-affiliations)). It needs the repository setting **Settings → Actions → General →
+  Allow GitHub Actions to create and approve pull requests**, and a label named `affiliation` (the form applies it).
 - `pages.yml` refreshes the data and publishes the site with GitHub Pages every night at midnight Pacific time, and on demand from the
   Actions tab ("Run workflow").
 
@@ -21,6 +24,12 @@ Setup:
 
 When starting the workflow by hand, put options for `devstats.py` in the **args** box, for example
 `--repos nvkr community` to collect only two repos. Leave it empty for a full run.
+
+## Refreshing after a config change
+
+A run started by hand less than 24 hours after the last collection does not fetch anything (see
+[architecture](architecture.md#incremental-collection-and-the-cache-rules)), but it still rebuilds the page from the saved data. So a
+change to `config/affiliations.yml` shows up after a plain manual run in about a minute; `--force` in **args** is not needed for it.
 
 ## Schedule
 
