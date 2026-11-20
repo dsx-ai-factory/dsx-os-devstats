@@ -73,7 +73,7 @@ The page has six sections, linked from the bar at the top:
 
 - **Overview**: the date window and the headline cards. Contributions, merged PRs and contributors each carry an NVIDIA / external / unaffiliated bar.
 - **Activity**: running total, per month, or active contributors split into new and returning, with a From filter.
-- **Contributors**: one card with the contributor tiers on top (click a tier to limit the table to it) and a filterable contributor table with a Tier column and the basis for each affiliation. A collapsed list of excluded accounts (bots, service accounts) sits under the table; its totals are all-time and do not follow the window.
+- **Contributors**: one card with the contributor tiers on top (click a tier to limit the table to it) and a filterable contributor table with a Tier column and the basis for each affiliation. A collapsed list of excluded accounts (bots, service accounts) sits under the table; its totals are all-time and do not follow the window. A View choice switches the card to **Countries**: contributors per country, from the location on their GitHub profile (see [metrics](metrics.md#countries)). Counts only; the choice is not there when the data has no countries.
 - **Companies**: one card with a View choice: a table of contributing companies (click one to list its contributors) or a company-by-month heatmap. Include NVIDIA applies to both.
 - **Repositories**: contributors per repository, with bus factor and elephant factor.
 - **Health**: bus factor, elephant factor, active-contributor momentum and new contributors.
@@ -96,7 +96,7 @@ Collecting is the slow, rate-limited step, so it avoids refetching what it alrea
 3. **Weekly full refresh:** every 7 days a repo is fetched in full anyway, which also drops anything deleted on GitHub.
 4. **`--force`** fetches everything in full and ignores the rules above.
 5. **Profiles:** cached for 30 days, or 7 days when the profile names no company yet (a person may add one or a public email); entries saved before the email was kept are looked up once more, whatever their age. At most `--max-profiles` (default 300) are looked up per run, most active first;
-   the rest wait for the next run.
+   the rest wait for the next run. The profile's free-text location is kept in the cache too; a profile saved before it was kept gets one extra call for the location alone (same per-run cap), and is not refetched in full for it.
 6. **Rate limit:** the collector waits for the limit to reset (up to `--max-wait-minutes`, default 65) instead of
    failing. Past that it stops and keeps what it finished.
 

@@ -60,8 +60,8 @@ Contributions are defined in [metrics](metrics.md).
   - **Age bands**: open PRs and issues by age (under 7 days, 7 to 30, 30 to 90, over 90), split NVIDIA / external, with the oldest open external PRs listed
   - **First response**: time to the first comment from someone other than the author
   - **Time to close**: needs `closed_at` stored for PRs and issues
-- **Contributors by country**: from the profile location (not stored today, so profiles are refetched once). Free text, so
-  a share will not resolve and is shown as unknown. Aggregates only; no person's location on the page
+- ✅ **Contributors by country**: from the profile location, read into a country by `config/locations.yml` (see
+  [metrics](metrics.md#countries)). Free text, so a share does not resolve and is shown as Unknown. Aggregates only; no person's location on the page
 - **Goal tracking**: against the current DSX OS targets for external merged PRs, contributing companies and workshop PR
   turnaround. The targets come from the program owners and are set in config, not in code
 - **PR responsiveness**: time to first response and time to merge, external vs internal PRs, and external merge rate

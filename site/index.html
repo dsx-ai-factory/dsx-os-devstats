@@ -114,6 +114,8 @@
     </div></details></div>
 
   <div class="card" id="pcard"><details open id="pdetails"><summary><h2>Contributors</h2></summary>
+    <div class="controls" id="pviewbar" hidden><b class="ctl">View</b><label><input type="radio" name="pview" value="people" checked autocomplete="off"> People</label><label><input type="radio" name="pview" value="countries" autocomplete="off"> Countries</label></div>
+    <div id="ppeople">
     <div id="tiers"></div>
     <div class="legend"><span><i style="background:var(--t-pr)"></i>PRs</span><span><i style="background:var(--t-issue)"></i>Issues</span><span><i style="background:var(--t-prc)"></i>PR comments</span><span><i style="background:var(--t-ic)"></i>Issue comments</span></div>
     <div class="controls"><input type="search" id="q" placeholder="Filter by name, login, company"></div>
@@ -124,6 +126,19 @@
     <details id="excluded" hidden><summary id="exsum">Excluded accounts</summary>
     <p class="lede">Accounts that are not people, left out of every number on this page. These are all-time totals: they do not follow the selected dates or the tier filter. A <b>bot</b> is an app such as dependabot, a <b>service account</b> is a CI account with an ordinary name, and a <b>deleted account</b> is GitHub's placeholder (<code>ghost</code>): real people did that work, but we cannot tell who.</p>
     <table id="extable"></table></details>
+    </div>
+    <div id="pcountries" hidden>
+    <p class="lede">Where contributors are, from the location on their GitHub profile, for the people active in the selected dates. Counts only: no person's location is shown. The location is free text, so it is read as best it can be and the rest is counted as Unknown.</p>
+    <div class="controls"><b class="ctl">Show</b><label><input type="radio" name="ctview" value="table" checked autocomplete="off"> Table</label><label><input type="radio" name="ctview" value="map" autocomplete="off"> Map</label>
+      <span id="ctshade" hidden><b class="ctl">Shade by</b><label><input type="radio" name="ctshade" value="contributors" checked autocomplete="off"> Contributors</label><label><input type="radio" name="ctshade" value="contributions" autocomplete="off"> Contributions</label></span></div>
+    <p class="sub" id="ctcount"></p>
+    <div id="cttable">
+    <div class="controls"><input type="search" id="ctq" placeholder="Search countries"></div>
+    <div class="legend"><span><i class="nv"></i>NVIDIA</span><span><i class="ext"></i>From other companies</span><span><i class="una"></i>No company identified</span></div>
+    <table id="countries"></table>
+    </div>
+    <div id="ctmap" hidden></div>
+    </div>
     </details></div>
 
   <div class="card" id="cocard"><details open id="codetails"><summary><h2>Companies</h2></summary>
@@ -268,7 +283,7 @@ fetch("data.json").then(r => r.json()).then(d => {
   const label = c => c === UNKNOWN ? UNA_LABEL : c;
   const cls = o => kind(o.company);
   const sortState = {}, open = new Set();
-  const table = (id, cols, rows, defSort, limit = Infinity, rowCls = null) => {
+  const table = (id, cols, rows, defSort, limit = Infinity, rowCls = null, emptyMsg = "No activity in this window.") => {
     const el = document.getElementById(id), st = sortState[id] ??= { key: defSort, desc: defSort !== "name" };  // names start A to Z, numbers highest first
     const lc = v => typeof v === "string" ? v.toLowerCase() : v;  // so KAI-Scheduler sorts among the k's
     const cmp = (x, y) => (lc(x) > lc(y)) - (lc(x) < lc(y));
@@ -277,11 +292,11 @@ fetch("data.json").then(r => r.json()).then(d => {
     if (rowCls) r = [...r.filter(x => rowCls(x) === "member"), ...r.filter(x => rowCls(x) !== "member")];  // members of the selected group first, in the chosen order
     const total = r.length; r = r.slice(0, limit);  // the limit applies after sorting, so the rows shown are the top ones
     el.innerHTML = "<thead><tr>" + cols.map(c => `<th class="${c.n ? "n" : ""}" data-k="${c.k}"${st.key === c.k ? ` aria-sort="${st.desc ? "descending" : "ascending"}"` : ""}><button type="button">${c.h}</button></th>`).join("") + "</tr></thead><tbody>" +
-      (r.map((x, i) => `<tr${rowCls && rowCls(x) ? ` class="${rowCls(x)}"` : ""}>` + cols.map(c => `<td class="${c.n ? "n" : ""}">${c.f ? c.f(x, i) : esc(x[c.k])}</td>`).join("") + "</tr>").join("") || `<tr><td colspan="${cols.length}" class="sub">No activity in this window.</td></tr>`) + "</tbody>";
+      (r.map((x, i) => `<tr${rowCls && rowCls(x) ? ` class="${rowCls(x)}"` : ""}>` + cols.map(c => `<td class="${c.n ? "n" : ""}">${c.f ? c.f(x, i) : esc(x[c.k])}</td>`).join("") + "</tr>").join("") || `<tr><td colspan="${cols.length}" class="sub">${emptyMsg}</td></tr>`) + "</tbody>";
     // Each header holds a native button, so it keeps its header role and works from the keyboard. A click anywhere in the cell sorts;
     // render() rebuilds the headers, so a keyboard sort (a click with detail 0) puts focus back on its button.
     el.querySelectorAll("th").forEach(th => th.onclick = e => {
-      const k = th.dataset.k; st.desc = st.key === k ? !st.desc : !["rank", "name", "group", "login", "company", "toprepo", "source"].includes(k); st.key = k; render();  // a first click runs A to Z for text columns, highest first for numbers
+      const k = th.dataset.k; st.desc = st.key === k ? !st.desc : !["rank", "name", "group", "country", "login", "company", "toprepo", "source"].includes(k); st.key = k; render();  // a first click runs A to Z for text columns, highest first for numbers
       if (e.detail === 0) el.querySelector(`th[data-k="${k}"] button`)?.focus();
     });
     return total;
@@ -366,6 +381,23 @@ fetch("data.json").then(r => r.json()).then(d => {
   const concPct = document.getElementById("concpct"), concModes = document.querySelectorAll('input[name="concmode"]');
   concPct.oninput = () => render(); concModes.forEach(i => i.onchange = () => render());
   ex.querySelectorAll("input").forEach(i => i.onchange = () => render());
+  // A world map shaded by contributors or contributions per country, on a log scale (a few countries would swamp a linear one). Unknown has no place on a map.
+  const drawMap = (CT, shade) => {
+    const by = new Map(CT.map(r => [r.country, r])), max = Math.max(1, ...CT.filter(r => r.country !== DevStats.UNKNOWN_COUNTRY).map(r => r[shade]));
+    const fill = v => v ? `color-mix(in srgb, var(--ext) ${Math.round(15 + 85 * Math.log(1 + v) / Math.log(1 + max))}%, var(--card))` : "var(--hover)";
+    const tip = (n, r) => `${n}${r ? `: ${r.contributors.toLocaleString()} contributors (${r.nvidia} NVIDIA, ${r.other_company} other companies, ${r.no_company} no company), ${r.contributions.toLocaleString()} contributions` : ""}`;
+    const label = shade === "contributors" ? "contributors" : "contributions", unknown = by.get(DevStats.UNKNOWN_COUNTRY);
+    document.getElementById("ctmap").innerHTML = `<svg viewBox="0 0 ${world.width} ${world.height}" role="img" aria-label="World map shaded by ${label} per country" style="width:100%;height:auto;display:block">
+      ${world.shapes.map(sh => { const r = by.get(sh.name); return `<path d="${sh.d}" style="fill:${fill(r && r[shade])};stroke:var(--card);stroke-width:.5"><title>${esc(tip(sh.name, r))}</title></path>`; }).join("")}
+      ${world.markers.map(m => { const r = by.get(m.name); return `<circle cx="${m.x}" cy="${m.y}" r="4" style="fill:${fill(r && r[shade])};stroke:var(--muted);stroke-width:.7"><title>${esc(tip(m.name, r))}</title></circle>`; }).join("")}</svg>
+      <div class="legend"><span>Fewer ${label}</span><span style="width:160px;height:10px;border-radius:5px;border:1px solid var(--line);background:linear-gradient(to right,${fill(1)},${fill(max)})"></span><span>${max.toLocaleString()} ${label} in the busiest country</span>${unknown ? `<span>· Unknown: ${unknown.contributors.toLocaleString()} contributors, not on the map</span>` : ""}</div>`;
+  };
+  const pvSync = () => { const c = document.querySelector("input[name=pview]:checked").value === "countries"; document.getElementById("ppeople").hidden = c; document.getElementById("pcountries").hidden = !c; };
+  document.querySelectorAll("input[name=pview]").forEach(r => r.onchange = pvSync);
+  const ctSync = () => { const m = document.querySelector("input[name=ctview]:checked").value === "map"; document.getElementById("cttable").hidden = m; document.getElementById("ctmap").hidden = !m; document.getElementById("ctshade").hidden = !m; };
+  document.querySelectorAll("input[name=ctview], input[name=ctshade]").forEach(r => r.onchange = () => { ctSync(); render(); });
+  const ctq = document.getElementById("ctq"); ctq.oninput = () => render();
+  let world = null;  // the outlines for the map (site/world.json), fetched the first time the map is shown
   const coSync = () => { const m = document.querySelector("input[name=coview]:checked").value === "month"; document.getElementById("cotable").hidden = m; document.getElementById("comonth").hidden = !m; };
   document.querySelectorAll("input[name=coview]").forEach(r => r.onchange = coSync); coSync();  // also on load, in case the browser restored a choice
   conv.onchange = coq.oninput = document.getElementById("corepos").onchange = () => render();
@@ -472,6 +504,29 @@ fetch("data.json").then(r => r.json()).then(d => {
       { k: "bus_factor", h: "<span title='People who account for half of this repository&#39;s contributions'>Bus factor</span>", n: 1 },
       { k: "elephant_factor", h: "<span title='Companies who account for half of this repository&#39;s contributions'>Elephant factor</span>", n: 1 },
     ], () => R.repos, "name", Infinity, r => !gp ? "" : gp.repos.includes(r.name) ? "member" : "dim");  // with a group selected, its repositories come first and stand out, the rest are dimmed
+
+    // countries, a view of the Contributors card: follows the window and the selected repo or group like the rest of the page
+    const CT = R.countries, hasCt = CT.length > 0;
+    document.getElementById("pviewbar").hidden = !hasCt;  // the view only exists when the data has countries
+    if (!hasCt) document.querySelector("input[name=pview][value=people]").checked = true;
+    pvSync();
+    if (hasCt) {
+      const total = CT.reduce((a, r) => a + r.contributors, 0), known = CT.filter(r => r.country !== DevStats.UNKNOWN_COUNTRY);
+      const knownN = known.reduce((a, r) => a + r.contributors, 0), maxCt = Math.max(1, ...CT.map(r => r.contributors));
+      document.getElementById("ctcount").textContent = `${known.length} ${known.length === 1 ? "country" : "countries"} · a country is known for ${knownN.toLocaleString()} of ${total.toLocaleString()} contributors (${DevStats.pctLabel(knownN, total)})`;
+      table("countries", [
+        { k: "country", h: "Country", f: r => r.country === DevStats.UNKNOWN_COUNTRY ? `<span class="sub">${esc(r.country)}</span>` : esc(r.country) },
+        { k: "contributors", h: "Contributors", f: r => stackCell(r, maxCt) },
+        { k: "share", h: "Share", n: 1, f: r => DevStats.pctLabel(r.contributors, total) },
+        { k: "contributions", h: "Contributions", n: 1, f: r => r.contributions.toLocaleString() },
+      ], () => CT.filter(r => !ctq.value.trim() || r.country.toLowerCase().includes(ctq.value.trim().toLowerCase())).map(r => ({ ...r, share: r.contributors / total })), "contributors", Infinity, null, "No country matches the search.");
+      ctSync();
+      if (document.querySelector("input[name=ctview]:checked").value === "map") {
+        const shade = document.querySelector("input[name=ctshade]:checked").value;
+        if (world) drawMap(CT, shade);
+        else fetch("world.json").then(r => r.json()).then(w => { world = w; render(); }).catch(() => { document.getElementById("ctmap").innerHTML = '<p class="sub">The map could not be loaded. The table has the same numbers.</p>'; });
+      }
+    }
 
     document.querySelectorAll("#repos a.pick").forEach(a => a.onclick = e => { e.preventDefault(); setRepo(a.dataset.group ? GROUP + a.dataset.group : a.dataset.repo); });
 

@@ -75,6 +75,16 @@ All of these follow the selected window and repository (or group of repositories
   - **Retention**: the share of people active in the month before who were active again, for the latest complete month. It uses both whole months, not just the days in the window.
   - **From** limits the view to NVIDIA, external companies or unaffiliated people. Retention follows it.
 
+## Countries
+
+Contributors per country, for the people active in the selected window and repository (or group of repositories), each split into NVIDIA, other companies and no company identified.
+
+- **Source:** the free-text location on the person's GitHub profile, turned into a country by `config/locations.yml` (country names, common spellings and cities, and US states). Nothing is sent to an outside service.
+- **Table or map:** the table lists every country and has a search box for the name. The map shades each country by contributors or by contributions on a log scale, so a few large countries do not wash out the rest; hover for the numbers. Six very small countries (Singapore, Hong Kong, Macau, Malta, Bahrain, Mauritius) are dots. Unknown is not on the map; the line under it gives its count. The outlines are in `site/world.json`, built by `tools/build_world.py` from Natural Earth (public domain).
+- **Unknown:** a person with no location, or one that names no country we know ("Remote", "Earth"), is counted as Unknown. The card says for how many contributors a country is known. Fix a wrong or missing match by adding the spelling or city to the config.
+- **Privacy:** only the country is kept. The location text stays in the collector's cache and never reaches `site/data.json`; the page shows counts per country and never a person's country.
+- **Coverage:** it is only as good as the profiles. Many people leave the field empty, and a location can be out of date or a joke.
+
 ## Known caveats
 
 - Every other comment counts, including each inline review comment, so heavy reviewers score high and one long thread

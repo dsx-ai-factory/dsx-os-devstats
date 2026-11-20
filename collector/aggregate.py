@@ -10,6 +10,7 @@ from pathlib import Path
 import yaml
 
 import affiliation_file
+import locations as places
 
 UNKNOWN = "Unaffiliated / Unknown"
 KINDS = ("commit", "pr", "issue", "pr_comment", "issue_comment")
@@ -215,7 +216,7 @@ def load_groups(path):
     return out
 
 
-def aggregate(raw_dir, cfg, counted=DEFAULT_COUNTED, exclude_self_comments=True, tiers=None, groups=None):
+def aggregate(raw_dir, cfg, counted=DEFAULT_COUNTED, exclude_self_comments=True, tiers=None, groups=None, locations=None):
     raw = Path(raw_dir)
     if not (raw / "repos.json").exists():
         raise SystemExit(f"no collected data in {raw}: run `python3 devstats.py` (or `--collect-only`) first")
@@ -327,6 +328,8 @@ def aggregate(raw_dir, cfg, counted=DEFAULT_COUNTED, exclude_self_comments=True,
             **{f: p[f] for f in FIELD.values()}, "merged_prs": p["merged_prs"],
             "contributions": sum(p[FIELD[k]] for k in counted),
             "repos": sorted(p["repos"]), "first": p["first"], "last": p["last"],
+            # only the country goes into the data, never the text of the profile; None when it names none we know
+            **({"country": places.country_of(profile.get("location"), locations)} if locations else {}),
             **({"history": [{"company": shown(x["company"]), "from": x["start"], "until": x["end"]} for x in p["history"]]} if p.get("history") else {}),
         })
         c = companies[p["company"]]
@@ -421,10 +424,12 @@ def main(argv=None):
     ap.add_argument("--metrics", default="config/metrics.yml")
     ap.add_argument("--out", default="site/data.json")
     ap.add_argument("--repos", default="config/repos.yml", help="where the repo groups are defined")
+    ap.add_argument("--locations", default="config/locations.yml", help="how a profile's location text becomes a country")
     a = ap.parse_args(argv)
     counted, no_self = load_metrics(a.metrics)
     groups = load_groups(a.repos) if Path(a.repos).exists() else None
-    out = aggregate(a.raw, load_cfg(a.config), counted, no_self, load_tiers(a.metrics), groups)
+    locations = places.load_locations(a.locations) if Path(a.locations).exists() else None
+    out = aggregate(a.raw, load_cfg(a.config), counted, no_self, load_tiers(a.metrics), groups, locations)
     Path(a.out).write_text(json.dumps(out))
     t = out["totals"]
     print(f"affiliation sources: {t['attribution']} (coverage {t['coverage']:.0%})")
