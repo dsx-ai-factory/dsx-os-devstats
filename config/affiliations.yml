@@ -84,6 +84,7 @@ email_domains:
   zattoo.com: Zattoo
   postfinance.ch: PostFinance
   parallel.ai: Parallel Web Systems
+  interval360.com: Interval 360
   jh.edu: Johns Hopkins University
   uw.edu: University of Washington
   siu.edu: Southern Illinois University Carbondale
@@ -271,6 +272,11 @@ login_overrides:
   asivanadi0: Tesla  # Anpoo Sivanadi, confirmed by Arun
   ziyodovanvar: Powergen  # Anvarbek Ziyodov, confirmed by Arun
   pkousha: NVIDIA  # pkousha (no public name on GitHub), confirmed by Arun
+  ronaldzhanje: Loft Labs  # Ronald Zhanje, vCluster, confirmed by Arun
+  CTOmari360: Interval 360  # Omar Refai, confirmed by Arun
+  HesandaLiyanage: University of Colombo School of Computing  # Hesanda Liyanage, student there per the GitHub bio, accepted by Arun
+  hutm: NVIDIA  # Maksim Khadkevich, confirmed by Arun
+  kdotmanoj: 1Pharmacy Network AI  # manojkrishna, member of the 1Pharmacy-Network-AI org, accepted by Arun
   v0ropaev: ITQ Ltd  # Dmitry Voropaev, confirmed by Arun
   amitaekbote: Fireworks  # Amita Ekbote, confirmed by Arun
   AdheipSingh: Baaz  # AdheipSingh (no public name on GitHub), confirmed by Arun
