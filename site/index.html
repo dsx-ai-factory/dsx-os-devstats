@@ -103,7 +103,7 @@
   <div id="scopebar" aria-live="polite"><span id="scopetext"></span> <a href="#overview">change</a></div>
 </header>
 <main>
-  <h2 id="overview">Overview <a class="help" href="#definition" title="What counts as a contribution, and what External and Unaffiliated mean">?</a></h2>
+  <h2 id="overview">Overview <a class="help" href="#definition" data-help="overview" title="About this section">?</a></h2>
   <div class="card" id="windowcard">
     <p class="winlabel" id="winlabel"></p>
     <p class="lede" id="winnote"></p>
@@ -117,7 +117,7 @@
   </div>
   <div class="kpis" id="kpis"></div>
 
-  <div class="card" id="overtime"><details open id="adetails"><summary><h2>Activity <a class="help" href="#definition" title="What counts as a contribution">?</a></h2></summary>
+  <div class="card" id="overtime"><details open id="adetails"><summary><h2>Activity <a class="help" href="#definition" data-help="activity" title="About this section">?</a></h2></summary>
     <div class="controls seg" id="tview"></div>
     <p class="lede" id="tlede"></p>
     <details id="gcustom"><summary id="gsum"></summary>
@@ -139,7 +139,7 @@
       <p class="sub" id="pnote"></p>
     </div></details></div>
 
-  <div class="card" id="health"><details open id="hdetails"><summary><h2>Health <a class="help" href="#definition" title="What counts as a contribution">?</a></h2></summary>
+  <div class="card" id="health"><details open id="hdetails"><summary><h2>Health <a class="help" href="#definition" data-help="health" title="About this section">?</a></h2></summary>
     <div class="controls seg" id="hviewbar" hidden><b class="ctl">View</b><label><input type="radio" name="hview" value="summary" checked autocomplete="off"> Summary</label><label><input type="radio" name="hview" value="handling" autocomplete="off"> PR handling</label></div>
     <div id="hsummary">
     <p class="lede">How the work is spread across people and companies, and who is new, for the selected window and repository.</p>
@@ -170,7 +170,7 @@
     </div>
     </details></div>
 
-  <div class="card" id="pcard"><details open id="pdetails"><summary><h2>Contributions <a class="help" href="#definition" title="What counts as a contribution, and what External and Unaffiliated mean">?</a></h2></summary>
+  <div class="card" id="pcard"><details open id="pdetails"><summary><h2>Contributions <a class="help" href="#definition" data-help="contributions" title="About this section">?</a></h2></summary>
     <div class="controls seg" id="cviewbar"><b class="ctl">View</b>
       <label><input type="radio" name="cview" value="contributors" checked autocomplete="off"> By contributor <span class="hl" id="hl-contributors"></span></label>
       <label><input type="radio" name="cview" value="companies" autocomplete="off"> By company <span class="hl" id="hl-companies"></span></label>
@@ -261,8 +261,14 @@ const daysBetween = (a, b) => Math.round((new Date(b + "T00:00:00Z") - new Date(
 
 // the definition starts collapsed, so a link to it opens it, with or without data.json loading: a click on the link, the page loading with #definition, or the hash changing
 const openDefinition = () => { if (location.hash === "#definition") document.querySelector("#definition details").open = true; };
-// the "?" beside a section title opens the definition in a small box next to it (a click elsewhere, Escape or x closes it);
-// without JS it is still a link to the definition at the bottom. Other links to the definition open it in place.
+// the "?" beside a section title opens a short note about that section in a small box next to it (a click elsewhere, Escape or x closes it),
+// with a link to the definition of a contribution. Without JS the "?" is itself a link to the definition at the bottom.
+const HELP = {
+  overview: ["Overview", "The scope card sets the dates and repositories that every section below follows, and the line pinned under the title shows the current choice. The cards give the headline numbers for it; the link on a card opens the view behind the number."],
+  activity: ["Activity", "Contributions over the selected dates as a running total or per month, or the active contributors split into new and returning. <b>From</b> sets where the chart starts."],
+  health: ["Health", "<b>Summary</b> has bus factor, elephant factor, active-contributor momentum, new contributors and how concentrated the work is. <b>PR handling</b> shows how quickly PRs get a first reply and are merged, and which are still open, by who opened them; click any number to list its PRs."],
+  contributions: ["Contributions", "One card, four views of the same people: <b>By contributor</b>, <b>By company</b>, <b>By repository</b> and <b>By country</b>. Each follows the selected dates and repositories, and the number beside a view is its count."],
+};
 let helpFor = null;
 const closeHelp = () => { document.getElementById("helppop")?.remove(); helpFor?.setAttribute("aria-expanded", "false"); helpFor = null; };
 document.addEventListener("click", e => {
@@ -270,8 +276,8 @@ document.addEventListener("click", e => {
   if (help) {
     e.preventDefault(); e.stopPropagation();  // the "?" sits in a <summary>: do not collapse the section
     const same = helpFor === help; closeHelp(); if (same) return;
-    const box = document.createElement("div"); box.id = "helppop"; box.setAttribute("role", "dialog"); box.setAttribute("aria-label", "What counts as a contribution");
-    box.innerHTML = '<button type="button" class="x" aria-label="Close">×</button><h4>What counts as a contribution</h4>' + [...document.querySelectorAll("#definition details > p")].map(p => p.outerHTML).join("");
+    const box = document.createElement("div"); box.id = "helppop"; box.setAttribute("role", "dialog"); const [title, text] = HELP[help.dataset.help]; box.setAttribute("aria-label", title);
+    box.innerHTML = `<button type="button" class="x" aria-label="Close">×</button><h4>${title}</h4><p>${text}</p><p><a href="#definition">What counts as a contribution, and what NVIDIA, External and Unaffiliated mean</a></p>`;
     document.body.append(box);
     const r = help.getBoundingClientRect();
     box.style.top = `${scrollY + r.bottom + 6}px`; box.style.left = `${Math.max(16, Math.min(scrollX + r.left - 8, scrollX + document.documentElement.clientWidth - box.offsetWidth - 16))}px`;
@@ -279,7 +285,7 @@ document.addEventListener("click", e => {
   }
   if (e.target.closest("#helppop .x")) { const h = helpFor; closeHelp(); h?.focus(); return; }
   if (!e.target.closest("#helppop")) closeHelp();
-  if (e.target.closest('a[href="#definition"]')) document.querySelector("#definition details").open = true;
+  if (e.target.closest('a[href="#definition"]')) { closeHelp(); document.querySelector("#definition details").open = true; }
 }, true);
 document.addEventListener("keydown", e => { if (e.key === "Escape" && helpFor) { const h = helpFor; closeHelp(); h.focus(); } });
 addEventListener("hashchange", openDefinition); openDefinition();
