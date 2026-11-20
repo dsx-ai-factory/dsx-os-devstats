@@ -15,7 +15,7 @@ of 3,216 contributors; the 1,391 unaffiliated hold under 4% of contributions.
 
 - **Overview**: the date window and repository scope (also pinned under the top bar) and headline cards, with the NVIDIA / external / unaffiliated split for contributions, merged PRs and contributors, and the typical first reply to External PRs
 - **Activity**: running total, per month, and active contributors (new vs returning, with monthly retention)
-- **Community health**: bus factor, elephant factor, active-contributor momentum, new contributors, and how concentrated the work is (the top X% of contributions or contributors, with the NVIDIA / external / unaffiliated split and named companies); a PR handling view shows how quickly PRs are answered and the open PRs by age
+- **Health**: bus factor, elephant factor, active-contributor momentum, new contributors, and how concentrated the work is (the top X% of contributions or contributors, with the NVIDIA / external / unaffiliated split and named companies); a PR handling view shows how quickly PRs are answered and the open PRs by age
 - **Contributions**: one card read four ways: by contributor (tiers and a filterable table), by company (contributing companies with drilldown, and a company-by-month heatmap), by repository (contributors, bus factor and elephant factor per repository, with a roll-up per group) and by country (a table or a world map)
 
 Contributions are defined in [metrics](metrics.md).
@@ -69,7 +69,7 @@ Contributions are defined in [metrics](metrics.md).
 - **Response trend**: how first-reply time and the share with no response change over time, External against NVIDIA, as quarterly or rolling three-month points (External has only 10 to 30 PRs a month, so monthly points are noisy). Points with too few PRs are left out, and the last weeks are held back, since their unanswered PRs are not yet counted. A third view in the Health card
 - ✅ **PR handling**: time to first response and time to merge, external vs internal PRs, and the share merged (see [metrics](metrics.md#pr-handling))
 - ✅ **Health factors**: bus factor, elephant factor, active-contributor momentum, new vs returning and monthly retention (see
-  [metrics](metrics.md#community-health))
+  [metrics](metrics.md#health))
 - ✅ **Concentration view**: how concentrated the work is, the top X% of contributions (or contributors) and who they are
 - **External retention**: retention for first-time *external* contributors only (the monthly retention today covers everyone)
 - ✅ **New contributors card**: first-time contributors in the window, with their first day and repository (merged status is not shown)

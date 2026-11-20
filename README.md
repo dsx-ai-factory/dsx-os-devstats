@@ -11,7 +11,7 @@ easy to see.
 - **How healthy it is:** how concentrated the work is across people and companies, and who is new or returning.
 - **How we know:** every person's company shows how it was determined.
 
-Rebuilt every night at midnight Pacific; the banner shows when the data was last collected. A
+Rebuilt every night at midnight Pacific; the banner shows when the data was last collected (in UTC). A
 [summary card](https://automatic-adventure-2my4nez.pages.github.io/pulse.svg) of the last 30 days is published
 alongside, for slides and status updates.
 
