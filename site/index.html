@@ -13,6 +13,12 @@
   * { box-sizing: border-box; }
   body { margin:0; font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--fg); }
   #banner { position:sticky; top:0; z-index:10; background:var(--bg); border-bottom:1px solid var(--line); }
+  /* the banner is a dark band in light and dark mode alike; its own grays and blues, so nothing in it reads as a chart color (green = NVIDIA, blue = External, amber = Unaffiliated) */
+  #banner { background:#1f2937; border-bottom-color:rgba(255,255,255,.16); color:#e5e7eb; }
+  #banner h1 a:not(.gh), #banner .gh, #banner #scopebar b { color:#fff; }
+  #banner .sub, #banner #scopebar { color:#b4bcc8; } #banner #scopebar { border-top-color:rgba(255,255,255,.16); }
+  #banner a:not(.gh):not(h1 a) { color:#93c5fd; } #banner #gen.stale { color:#fbbf24; }
+  #banner .sub a, #banner #scopebar a { text-decoration:underline; }  /* links inside a line of text are not told apart by color alone; the section links in #secnav are a row of their own */
   @media (max-height:500px) { #banner { position:static; } }  /* a short screen (a phone on its side) keeps its room for the content */
   #banner .row { position:relative; max-width:1200px; margin:0 auto; padding:8px 56px 0; text-align:center; }
   h1 { margin:0; font-size:18px; } h1 a { color:inherit; text-decoration:none; } .sub { color:var(--muted); font-size:12px; }
