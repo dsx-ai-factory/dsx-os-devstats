@@ -268,10 +268,56 @@ const DevStats = (() => {
     return { from: addDays(win.from, -n), to: addDays(win.from, -1) };
   };
 
+  // How quickly PRs are answered, from d.prs (see collector/aggregate.py pr_timeline). Two parts:
+  //  - window: the PRs opened in the window (null when win is null, as for "the last 24 hours"), per kind of author (nv / ext / una / all):
+  //    how many were opened, got a reply from someone other than the author, got a reply or were merged (handled), were merged, the median minutes to the first reply and to the merge,
+  //    and of those opened at least FAST days before the data was fetched, how many were answered within FAST days (the rest have had no time yet);
+  //  - open: the PRs still open when the data was fetched, by age band and kind of author, and the oldest open external ones.
+  // Both follow the selected repository or group. `previous` is the window of the same length before, or null when the data does not reach back.
+  const DAY = 1440, FAST = 2, BANDS = [[0, 7, "Under 7 days"], [7, 30, "7 to 30 days"], [30, 90, "30 to 90 days"], [90, Infinity, "Over 90 days"]];
+  const median = a => { if (!a.length) return null; const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+  const responsiveness = (d, win, repoName) => {
+    const P = d.prs;
+    if (!P || !P.base || !P.rows.length) return null;
+    const kind = kindFn(d), match = repoMatch(d, repoName), base = Date.parse(P.base), asOf = (Date.parse(d.activity.as_of) - base) / 6e4;
+    const minute = (day, end) => (Date.parse(day + (end ? "T23:59:59Z" : "T00:00:00Z")) - base) / 6e4;
+    const over = w => {
+      const from = minute(w.from), to = minute(w.to, true), g = {};
+      const acc = () => ({ opened: 0, replied: 0, handled: 0, merged: 0, reply: [], merge: [], mature: 0, fast: 0 });
+      const by = { nv: acc(), ext: acc(), una: acc(), all: acc() };
+      for (const [pi, ri, t, status, merge, reply] of P.rows) {
+        if (t < from || t > to || (match && !match(ri))) continue;
+        for (const x of [by[kind(d.contributors[pi].company)], by.all]) {
+          x.opened++;
+          if (reply >= 0) { x.replied++; x.reply.push(reply); }
+          if (reply >= 0 || status === 1) x.handled++;  // answered with a comment, or merged (by someone, so not left alone)
+          if (status === 1) { x.merged++; x.merge.push(merge); }
+          if (asOf - t >= FAST * DAY) { x.mature++; if (reply >= 0 && reply <= FAST * DAY) x.fast++; }
+        }
+      }
+      for (const k of Object.keys(by)) { const x = by[k]; g[k] = { opened: x.opened, replied: x.replied, handled: x.handled, merged: x.merged, medianReply: median(x.reply), medianMerge: median(x.merge), mature: x.mature, fast: x.fast }; }
+      return g;
+    };
+    const prev = win && previous(win), firstDay = P.base.slice(0, 10);
+    const titles = new Map(P.open.map(([ri, n, title, url]) => [ri + ":" + n, { title, url }]));
+    const bands = BANDS.map(([lo, hi, label]) => ({ label, nv: 0, ext: 0, una: 0, all: 0 })), oldest = [];
+    for (const [pi, ri, t, status, , reply, number] of P.rows) {
+      if (status !== 0 || (match && !match(ri))) continue;
+      const age = (asOf - t) / DAY, c = d.contributors[pi], k = kind(c.company), b = bands[BANDS.findIndex(([lo, hi]) => age >= lo && age < hi)];
+      b[k]++; b.all++;
+      if (k === "ext") oldest.push({ repo: d.repos[ri].name, number, ...(titles.get(ri + ":" + number) || {}), author: c.name || c.login || "", login: c.login, company: c.company, days: age, replied: reply >= 0 });
+    }
+    oldest.sort((a, b) => b.days - a.days);
+    return {
+      window: win ? over(win) : null, previous: prev && prev.from >= firstDay ? over(prev) : null,
+      open: { bands, total: bands.reduce((a, b) => a + b.all, 0), oldestExternal: oldest },
+    };
+  };
+
   // The `n` external companies (not NVIDIA, not "unaffiliated") with the most contributions in a result of compute().
   const topCompanies = (R, n) => R.companies.filter(c => !c.internal && c.company !== UNKNOWN)
     .sort((a, b) => b.contributions - a.contributions).slice(0, n).map(c => ({ company: c.company, contributors: c.people, contributions: c.contributions }));
 
-  return { UNKNOWN, UNKNOWN_COUNTRY, FIELDS, addDays, factor, leaders, health, concentration, repoMatch, repoCount, peopleByMonth, latestRetention, newcomers, active, momentum, compute, kpis, days, previous, topCompanies, pctLabel };
+  return { UNKNOWN, UNKNOWN_COUNTRY, FIELDS, responsiveness, median, FAST, addDays, factor, leaders, health, concentration, repoMatch, repoCount, peopleByMonth, latestRetention, newcomers, active, momentum, compute, kpis, days, previous, topCompanies, pctLabel };
 })();
 if (typeof module !== "undefined") module.exports = DevStats;

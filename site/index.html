@@ -174,6 +174,16 @@
       <div id="concbar"></div>
       <p class="sub" id="conccos"></p>
     </div>
+    <div class="conc" id="resp" hidden>
+      <h3>How quickly are PRs answered?</h3>
+      <p class="lede" id="resplede"></p>
+      <div class="scroll"><table id="resptable"></table></div>
+      <h3>Open PRs now</h3>
+      <p class="lede" id="openlede"></p>
+      <div class="scroll"><table id="opentable"></table></div>
+      <details id="oldest"><summary id="oldestsum">Oldest open external PRs</summary><div class="scroll"><table id="oldesttable"></table></div></details>
+      <p class="sub" id="respnote"></p>
+    </div>
     <details><summary>What bus factor and elephant factor mean</summary>
       <p>The <b>bus factor</b> is the smallest number of people who together account for at least half of all contributions in the window. A low number means the work depends on a few people: if they left, much of it would stall. The <b>elephant factor</b> is the same count for companies, so 1 means a single company does half the work or more. NVIDIA counts as a company. People with no company identified are left out of the elephant factor, because "unaffiliated" is not one company.</p>
       <p>Percentages are shares of the contributions in the window (for the elephant factor, of what identified companies contributed). Both use the <a href="#definition">contributions</a> defined below. They are a rough health signal, not a score: a small project will always have a low bus factor.</p></details></details></div>
@@ -469,6 +479,36 @@ fetch("data.json").then(r => r.json()).then(d => {
       const cmp = N.previous == null ? "" : N.previous ? `<span>${N.count > N.previous ? "▲ " : N.count < N.previous ? "▼ " : ""}${Math.abs(Math.round(100 * (N.count - N.previous) / N.previous))}% vs the previous ${days} days (${N.previous.toLocaleString()})</span>` : `<span>none in the previous ${days} days</span>`;
       return `<div class="card kpi"><b>${N.count.toLocaleString()}</b><em>new contributors</em><span>${N.count ? `${N.ext.toLocaleString()} external · ${N.nv.toLocaleString()} NVIDIA · ${N.una.toLocaleString()} unaffiliated` : "no new contributors in this window (the month the data starts is not counted)"}</span><span>first contribution falls in this window</span>${cmp}${!N.count ? "" : `
         <details><summary>Who</summary><table><thead><tr><th>Contributor</th><th>Company</th><th>First</th><th>Repository</th><th class="n">Contributions</th></tr></thead><tbody>${N.list.map(p => `<tr><td>${p.login ? `<a href="https://github.com/${esc(p.login)}">${esc(p.name || p.login)}</a>` : esc(p.name)}</td><td>${esc(label(p.company))}</td><td>${p.first}</td><td>${esc(p.repo)}</td><td class="n">${p.contributions.toLocaleString()}</td></tr>`).join("")}</tbody></table></details>`}</div>`;
+    })();
+
+    // how quickly PRs are answered, and the PRs still open: follows the window (not "the last 24 hours") and the selected repository or group
+    (() => {
+      const RP = DevStats.responsiveness(d, win.hours ? null : win, repoSel), box = document.getElementById("resp");
+      box.hidden = !RP;
+      if (!RP) return;
+      const dur = m => m == null ? "–" : m < 60 ? `${Math.round(m)} min` : m < 2880 ? `${+(m / 60).toFixed(1)} h` : `${+(m / 1440).toFixed(1)} days`;
+      const KINDS = [["nv", "NVIDIA"], ["ext", "External"], ["una", "Unaffiliated"], ["all", "All"]], W = RP.window, P = RP.previous;
+      const days = win.hours ? 0 : daysBetween(win.from, win.to), F = DevStats.FAST;
+      document.getElementById("resplede").textContent = W ? `PRs opened in the ${days} days of the window, by who opened them. A reply is a comment from someone other than the author; bots are left out.` : "Reply and merge times are for a range of dates, not the last 24 hours. Pick a date range to see them.";
+      const cell = (g, f) => g.opened ? f(g) : "–", was = (k, key) => P && P[k][key] != null ? ` <span class="sub">was ${dur(P[k][key])}</span>` : "";
+      const rows = !W ? [] : [
+        ["PRs opened", k => cell(W[k], g => g.opened.toLocaleString())],
+        ["Got a reply", k => cell(W[k], g => DevStats.pctLabel(g.replied, g.opened))],
+        [`<span title="A comment from someone other than the author, or a merge. Internal PRs are often merged without a comment.">Replied or merged</span>`, k => cell(W[k], g => DevStats.pctLabel(g.handled, g.opened))],
+        [`Answered within ${F} days`, k => W[k].mature ? `${DevStats.pctLabel(W[k].fast, W[k].mature)} <span class="sub">of ${W[k].mature.toLocaleString()}</span>` : "–"],
+        ["Median first reply", k => cell(W[k], g => dur(g.medianReply) + was(k, "medianReply"))],
+        ["Merged", k => cell(W[k], g => DevStats.pctLabel(g.merged, g.opened))],
+        ["Median time to merge", k => cell(W[k], g => dur(g.medianMerge) + was(k, "medianMerge"))],
+      ];
+      document.getElementById("resptable").innerHTML = W ? `<thead><tr><th></th>${KINDS.map(([, n]) => `<th class="n">${n}</th>`).join("")}</tr></thead><tbody>${rows.map(([label, f]) => `<tr><td>${label}</td>${KINDS.map(([k]) => `<td class="n">${f(k)}</td>`).join("")}</tr>`).join("")}</tbody>` : "";
+      const O = RP.open;
+      document.getElementById("openlede").textContent = `${O.total.toLocaleString()} open PRs as of ${tsText(AS_OF)} UTC, by how long they have been open.`;
+      document.getElementById("opentable").innerHTML = `<thead><tr><th>Open for</th>${KINDS.map(([, n]) => `<th class="n">${n}</th>`).join("")}</tr></thead><tbody>${O.bands.map(b => `<tr><td>${b.label}</td>${KINDS.map(([k]) => `<td class="n">${b[k] ? b[k].toLocaleString() : "–"}</td>`).join("")}</tr>`).join("")}</tbody>`;
+      const old = O.oldestExternal.slice(0, 10);
+      document.getElementById("oldest").hidden = !old.length;
+      document.getElementById("oldestsum").textContent = `Oldest open external PRs (${old.length} of ${O.oldestExternal.length})`;
+      document.getElementById("oldesttable").innerHTML = `<thead><tr><th>PR</th><th>Repository</th><th>Author</th><th>Company</th><th class="n">Open for</th><th>Replied</th></tr></thead><tbody>${old.map(p => `<tr><td>${p.url ? `<a href="${esc(p.url)}">${esc(p.title || "#" + p.number)}</a>` : esc(p.title || "#" + p.number)}</td><td>${esc(p.repo)}</td><td>${p.login ? `<a href="https://github.com/${esc(p.login)}">${esc(p.author || p.login)}</a>` : esc(p.author)}</td><td>${esc(label(p.company))}</td><td class="n">${dur(p.days * 1440)}</td><td>${p.replied ? "yes" : "no"}</td></tr>`).join("")}</tbody>`;
+      document.getElementById("respnote").textContent = `A bare approval leaves no comment, so it is not a reply. The ${F}-day rate leaves out PRs opened less than ${F} days before the data was fetched, which have had no time yet. Merged counts PRs opened in the window that have been merged since. The comparison is with the window of the same length before.`;
     })();
 
     const range = t => t.max == null ? `${t.min}+` : t.min === t.max ? `${t.min}` : `${t.min}–${t.max}`, maxTier = Math.max(1, ...K.tiers.map(t => t.total));

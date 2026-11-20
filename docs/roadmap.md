@@ -18,7 +18,7 @@ of 3,216 contributors; the 1,391 unaffiliated hold under 4% of contributions.
 - **Contributors**: contributor tiers and a filterable contributor table
 - **Companies**: contributing companies with drilldown, and a company-by-month heatmap
 - **Repositories**: contributors per repository, with bus factor and elephant factor
-- **Community health**: bus factor, elephant factor, active-contributor momentum, new contributors, and how concentrated the work is (the top X% of contributions or contributors, with the NVIDIA / external / unaffiliated split and named companies)
+- **Community health**: bus factor, elephant factor, active-contributor momentum, new contributors, how concentrated the work is (the top X% of contributions or contributors, with the NVIDIA / external / unaffiliated split and named companies), and how quickly PRs are answered
 
 Contributions are defined in [metrics](metrics.md).
 
@@ -57,14 +57,14 @@ Contributions are defined in [metrics](metrics.md).
   employee, so it is only a fair proxy for external people (COLLABORATOR or OWNER). Episodic vs regular contributors can
   share the same view
 - **Open work health**
-  - **Age bands**: open PRs and issues by age (under 7 days, 7 to 30, 30 to 90, over 90), split NVIDIA / external, with the oldest open external PRs listed
-  - **First response**: time to the first comment from someone other than the author
+  - ✅ **Age bands**: open PRs by age (under 7 days, 7 to 30, 30 to 90, over 90), split NVIDIA / external / unaffiliated, with the oldest open external PRs listed (see [metrics](metrics.md#pr-responsiveness)). Issues are not covered yet
+  - ✅ **First response**: time to the first comment on a PR from someone other than the author. Issues are not covered yet
   - **Time to close**: needs `closed_at` stored for PRs and issues
 - ✅ **Contributors by country**: from the profile location, read into a country by `config/locations.yml` (see
   [metrics](metrics.md#countries)). Free text, so a share does not resolve and is shown as Unknown. Aggregates only; no person's location on the page
 - **Goal tracking**: against the current DSX OS targets for external merged PRs, contributing companies and workshop PR
   turnaround. The targets come from the program owners and are set in config, not in code
-- **PR responsiveness**: time to first response and time to merge, external vs internal PRs, and external merge rate
+- ✅ **PR responsiveness**: time to first response and time to merge, external vs internal PRs, and the share merged (see [metrics](metrics.md#pr-responsiveness))
 - ✅ **Health factors**: bus factor, elephant factor, active-contributor momentum, new vs returning and monthly retention (see
   [metrics](metrics.md#community-health))
 - ✅ **Concentration view**: how concentrated the work is, the top X% of contributions (or contributors) and who they are

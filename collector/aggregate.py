@@ -190,6 +190,29 @@ def recent_merged(merged, person_idx, repo_idx, as_of, hours=RECENT_HOURS):
     return sorted(([person_idx[key], repo_idx[repo], ts[:16]] for key, repo, ts in merged if ts >= cutoff), key=lambda e: e[2])
 
 
+def pr_timeline(pr_log, person_idx, repo_idx):
+    """PRs for the responsiveness view, small: {"base": ISO, "rows": [[contributor, repo, opened, state, merge, reply]], "open": [[repo, number, title, url]]}.
+
+    Times are minutes after `base` (the earliest PR). state is 0 open, 1 merged, 2 closed without a merge; merge and reply are the minutes
+    from opening to the merge and to the first reply, or -1. The 7th item of an open PR's row is its number, to find its title in `open`.
+    """
+    if not pr_log:
+        return {"base": None, "rows": [], "open": []}
+    parse = lambda ts: datetime.strptime(ts, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)  # noqa: E731
+    base = min(parse(p[5]) for p in pr_log).replace(hour=0, minute=0, second=0)
+    mins = lambda ts: int((parse(ts) - base).total_seconds() // 60)  # noqa: E731
+    rows, opened = [], []
+    for key, repo, number, title, url, created, state, merged_at, reply in sorted(pr_log, key=lambda p: p[5]):
+        t0 = mins(created)
+        status = 1 if merged_at else 0 if state == "open" else 2
+        row = [person_idx[key], repo_idx[repo], t0, status, mins(merged_at) - t0 if merged_at else -1, max(0, mins(reply) - t0) if reply else -1]
+        if status == 0:
+            row.append(number)
+            opened.append([repo_idx[repo], number, title, url])
+        rows.append(row)
+    return {"base": base.strftime("%Y-%m-%dT%H:%M:%SZ"), "rows": rows, "open": opened}
+
+
 def load_groups(path):
     """The `groups:` of config/repos.yml as [(name, [owner/name, ...])], in the order they are shown.
 
@@ -228,6 +251,7 @@ def aggregate(raw_dir, cfg, counted=DEFAULT_COUNTED, exclude_self_comments=True,
                                   "emails": {}, "signoffs": {}, "first": None, "last": None, "name": None, "login": None})
     events = []  # (person key, kind, repo, timestamp, merged)
     merged_prs = []  # (author key, repo, merged_at): PRs counted by the day they were merged, not opened
+    pr_log = []  # (author key, repo, number, title, url, created_at, state, merged_at, first reply by someone else): for responsiveness
     excluded = defaultdict(lambda: {"commits": 0, "prs": 0, "merged_prs": 0, "issues": 0, "comments": 0, "repos": set()})  # accounts that are not people
 
     def note_excluded(login, field, repo, merged=False):
@@ -284,6 +308,16 @@ def aggregate(raw_dir, cfg, counted=DEFAULT_COUNTED, exclude_self_comments=True,
             elif c["login"]:
                 people[c["login"]]["login"] = c["login"]
                 events.append((c["login"], c["target"] + "_comment", r["name"], c["created_at"], False))
+        # the first reply to each PR: the earliest comment from someone who is not its author and not a bot (a bare approval leaves no comment)
+        reply = {}
+        for c in d.get("comments", []):
+            if c["target"] != "pr" or not c["login"] or c["login"] == author.get(("pr", c["number"])) or is_bot(c["login"], None, cfg):
+                continue
+            if c["number"] not in reply or c["created_at"] < reply[c["number"]]:
+                reply[c["number"]] = c["created_at"]
+        for pr in d["prs"]:
+            if pr["login"] and not is_bot(pr["login"], None, cfg):
+                pr_log.append((pr["login"], r["name"], pr["number"], pr.get("title") or "", pr.get("url") or "", pr["created_at"], pr.get("state"), pr["merged_at"], reply.get(pr["number"])))
 
     for key, x in extra.items():  # the signals of other commits help to find a company, but add nobody who has no activity
         if key in people:
@@ -360,6 +394,7 @@ def aggregate(raw_dir, cfg, counted=DEFAULT_COUNTED, exclude_self_comments=True,
     merged_daily = defaultdict(int)
     for key, repo, ts in merged_prs:
         merged_daily[(person_idx[key], repo_idx[repo], ts[:10])] += 1
+    prs = pr_timeline(pr_log, person_idx, repo_idx)
     activity = {"kinds": list(KINDS), "repos": [r["name"] for r in repos], "as_of": as_of,
                 "rows": [[p, r, day, *n] for (p, r, day), n in sorted(daily.items(), key=lambda kv: kv[0][2])],
                 "recent": recent_events(events, person_idx, repo_idx, as_of),
@@ -401,7 +436,7 @@ def aggregate(raw_dir, cfg, counted=DEFAULT_COUNTED, exclude_self_comments=True,
             dom = e.split("@")[-1]
             if dom not in skip and not dom.endswith("noreply.github.com"):
                 unmapped[dom] += 1
-    return {"window": window, "activity": activity, "generated": generated,
+    return {"window": window, "activity": activity, "prs": prs, "generated": generated,
             "counted": list(counted), "exclude_self_comments": exclude_self_comments,
             # accounts left out of every number above, all-time: bots, service accounts and deleted accounts
             "excluded": sorted(({"login": k, "kind": excluded_kind(k, cfg), **{f: v[f] for f in ("commits", "prs", "merged_prs", "issues", "comments")}, "repos": sorted(v["repos"])}
