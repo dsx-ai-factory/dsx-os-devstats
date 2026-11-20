@@ -520,8 +520,8 @@ fetch("data.json").then(r => r.json()).then(d => {
         [`<span title="Merged or closed. The rest are still open.">PRs resolved</span>`, "resolved", k => cell(W[k], g => share(g.resolved, g))],
         ["PRs merged", "merged", k => cell(W[k], g => share(g.merged, g))],
         { group: "Responsiveness" },
-        [`<span title="The middle PR: half were answered faster, half slower">Typical wait for a first reply</span>`, "replied", k => cell(W[k], g => [...durParts(g.medianReply), was(k, "medianReply")])],
-        [`<span title="${slowTip}">Slowest 1 in 10 for a first reply</span>`, "slowreply", k => cell(W[k], g => g.slowReply == null ? NONE : [...durParts(g.slowReply), was(k, "slowReply")])],
+        [`<span title="Time to first reply (TTFR): the middle PR, half were answered faster, half slower">Typical time to first reply</span>`, "replied", k => cell(W[k], g => [...durParts(g.medianReply), was(k, "medianReply")])],
+        [`<span title="${slowTip}">Slowest 1 in 10 to first reply</span>`, "slowreply", k => cell(W[k], g => g.slowReply == null ? NONE : [...durParts(g.slowReply), was(k, "slowReply")])],
         [`<span title="Closed without a merge, and nobody but the author commented">Closed without a response</span>`, "closednoreply", k => cell(W[k], g => share(g.closedNoReply, g))],
         [`<span title="Opened in the window, still open, and nobody but the author has commented. All open PRs are in the table below.">Open with no reply yet</span>`, "opennoreply", k => cell(W[k], g => share(g.openNoReply, g))],
         { group: "Throughput" },
@@ -534,7 +534,7 @@ fetch("data.json").then(r => r.json()).then(d => {
       document.getElementById("openlede").textContent = `${O.total.toLocaleString()} open PRs as of ${tsText(AS_OF)} UTC, by how long they have been open. Click a number to list its PRs.`;
       document.getElementById("opentable").innerHTML = `<thead><tr><th>Open for</th>${KINDS.map(([, n]) => `<th class="n"><span class="v">${n}</span><span class="u"></span><span class="s"></span></th>`).join("")}</tr></thead><tbody>${O.bands.map((b, i) => `<tr><td>${b.label}</td>${KINDS.map(([k]) => `<td class="n">${pick(k, "open" + i, b[k] ? [b[k].toLocaleString(), "", ""] : NONE)}</td>`).join("")}</tr>`).join("")}</tbody>`;
       // the PRs behind the number that was clicked
-      const WHAT = { opened: "opened in the window", replied: "that got a reply", merged: "merged", resolved: "merged or closed", closednoreply: "closed without a response", opennoreply: "open with no reply yet", slowreply: "slowest 1 in 10 for a first reply", slowmerge: "slowest 1 in 10 to merge" };
+      const WHAT = { opened: "opened in the window", replied: "that got a reply", merged: "merged", resolved: "merged or closed", closednoreply: "closed without a response", opennoreply: "open with no reply yet", slowreply: "slowest 1 in 10 to first reply", slowmerge: "slowest 1 in 10 to merge" };
       const box = document.getElementById("rlist");
       box.hidden = !rSel;
       if (rSel) {
