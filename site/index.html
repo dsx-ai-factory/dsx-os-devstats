@@ -55,7 +55,7 @@
   #resptable td.thin .cellpick, #resptable th.thin .v { opacity:.6; }  /* a column with few PRs is muted */
   #resptable .indent { padding-left:16px; }
   .help { display:inline-flex; align-items:center; justify-content:center; width:16px; height:16px; margin-left:6px; border:1px solid var(--line); border-radius:50%; font-size:11px; font-weight:600; color:var(--muted); vertical-align:2px; } .help:hover { color:var(--ext); border-color:var(--ext); }
-  #helppop { position:absolute; z-index:30; width:min(440px, calc(100vw - 32px)); padding:10px 14px; background:var(--card); color:var(--fg); border:1px solid var(--line); border-radius:8px; box-shadow:0 6px 24px rgba(0,0,0,.2); font-size:13px; } #helppop p { margin:6px 0; } #helppop .x { float:right; margin:-2px -6px 0 8px; border:0; background:none; color:var(--muted); font-size:18px; line-height:1; cursor:pointer; } #helppop h4 { margin:0 0 4px; font-size:13px; }
+  #helppop { position:absolute; z-index:30; width:min(440px, calc(100vw - 32px)); padding:10px 14px; background:var(--card); color:var(--fg); border:1px solid var(--line); border-radius:8px; box-shadow:0 6px 24px rgba(0,0,0,.2); font-size:13px; max-height:70vh; overflow:auto; } #helppop p { margin:6px 0; } #helppop .x { float:right; margin:-2px -6px 0 8px; border:0; background:none; color:var(--muted); font-size:18px; line-height:1; cursor:pointer; } #helppop h4 { margin:0 0 4px; font-size:13px; }
   /* a label with a definition on hover is marked, so the hover can be found */
   th button span[title], #resptable td:first-child > span[title], #opentable td:first-child > span[title] { border-bottom:1px dotted var(--muted); cursor:help; }
   .hl { color:var(--muted); font-size:12px; margin-left:2px; } .kpilink { display:block; margin-top:6px; font-size:12px; }
@@ -154,7 +154,7 @@
     </div>
     <details><summary>What bus factor and elephant factor mean</summary>
       <p>The <b>bus factor</b> is the smallest number of people who together account for at least half of all contributions in the window. A low number means the work depends on a few people: if they left, much of it would stall. The <b>elephant factor</b> is the same count for companies, so 1 means a single company does half the work or more. NVIDIA counts as a company. People with no company identified are left out of the elephant factor, because "unaffiliated" is not one company.</p>
-      <p>Percentages are shares of the contributions in the window (for the elephant factor, of what identified companies contributed). Both use the <a href="#definition">contributions</a> defined below. They are a rough health signal, not a score: a small project will always have a low bus factor.</p></details>
+      <p>Percentages are shares of the contributions in the window (for the elephant factor, of what identified companies contributed). Both count <a href="#definition">contributions</a> as defined; click it for the definition. They are a rough health signal, not a score: a small project will always have a low bus factor.</p></details>
     </div>
     <div id="hresp" hidden>
       <h3>How quickly are PRs handled?</h3>
@@ -220,10 +220,10 @@
     <div id="repolist" hidden><p class="lede">Contributors per repo, split by NVIDIA, external and unaffiliated. Click a repository or a group to filter the page to it. <b>Bus factor</b> is the fewest people who account for half of a repository's contributions, and <b>elephant factor</b> is the same for companies; <b>external companies</b> are companies other than NVIDIA.</p><div class="legend"><span title="NVIDIA and other internal companies"><i class="nv"></i>NVIDIA</span><span title="A company other than NVIDIA was identified"><i class="ext"></i>External</span><span title="No company identified, so not counted as external"><i class="una"></i>Unaffiliated</span></div><div id="groupsbox"><h3>Groups</h3><table id="groups"></table><h3>Repositories</h3></div><div class="controls"><input type="search" id="rq" placeholder="Search repositories"><span class="sub" id="rqcount" aria-live="polite"></span></div><table id="repos"></table></div>
     </details></div>
 
-  <div class="card" id="definition"><details><summary>What counts as a contribution</summary>
+  <div id="definition" hidden>  <!-- the source of the definition box (the "?" notes and the links to "contributions" show it) -->
     <p id="defn"></p>
     <p>Bots are excluded, and comment text is never stored. A <b>direct commit</b> is one that is not the squash or merge commit of a pull request, so a PR is never counted twice (once as the PR and once as its commit). Merge commits are not counted. Review approvals without a comment are not counted.</p>
-    <p><b>Merged PRs</b> are counted on the day they were merged, for their author; they are part of the PRs opened, not extra contributions. <b>External</b> means a company other than NVIDIA was identified. <b>Unaffiliated</b> people are those we found no company for; they are not counted as external, because some may be NVIDIA employees using private emails. Each person's "Basis" column shows how their company was determined. <b>Tiers</b> group people by contributions in the window.</p></details></div>
+    <p><b>Merged PRs</b> are counted on the day they were merged, for their author; they are part of the PRs opened, not extra contributions. <b>External</b> means a company other than NVIDIA was identified. <b>Unaffiliated</b> people are those we found no company for; they are not counted as external, because some may be NVIDIA employees using private emails. Each person's "Basis" column shows how their company was determined. <b>Tiers</b> group people by contributions in the window.</p></div>
 </main>
 <script src="stats.js"></script>
 <script>
@@ -259,36 +259,44 @@ fitBanner(); addEventListener("resize", fitBanner);
 if (window.ResizeObserver) new ResizeObserver(fitBanner).observe(banner, { box: "border-box" });
 const daysBetween = (a, b) => Math.round((new Date(b + "T00:00:00Z") - new Date(a + "T00:00:00Z")) / 864e5) + 1;
 
-// the definition starts collapsed, so a link to it opens it, with or without data.json loading: a click on the link, the page loading with #definition, or the hash changing
-const openDefinition = () => { if (location.hash === "#definition") document.querySelector("#definition details").open = true; };
-// the "?" beside a section title opens a short note about that section in a small box next to it (a click elsewhere, Escape or x closes it),
-// with a link to the definition of a contribution. Without JS the "?" is itself a link to the definition at the bottom.
+// The "?" beside a section title opens a short note about that section in a small box next to it. A link in the note, or any other
+// link to the definition of a contribution, shows the definition in a box too. A click elsewhere, Escape or the x closes the box.
+// Without JS the "?" is still a link to the definition, which is in the page but hidden.
 const HELP = {
   overview: ["Overview", "The scope card sets the dates and repositories that every section below follows, and the line pinned under the title shows the current choice. The cards give the headline numbers for it; the link on a card opens the view behind the number."],
   activity: ["Activity", "Contributions over the selected dates as a running total or per month, or the active contributors split into new and returning. <b>From</b> sets where the chart starts."],
   health: ["Health", "<b>Summary</b> has bus factor, elephant factor, active-contributor momentum, new contributors and how concentrated the work is. <b>PR handling</b> shows how quickly PRs get a first reply and are merged, and which are still open, by who opened them; click any number to list its PRs."],
   contributions: ["Contributions", "One card, four views of the same people: <b>By contributor</b>, <b>By company</b>, <b>By repository</b> and <b>By country</b>. Each follows the selected dates and repositories, and the number beside a view is its count."],
 };
+const DEF_TITLE = "What counts as a contribution";
+const defHtml = () => [...document.querySelectorAll("#definition > p")].map(p => `<p>${p.innerHTML}</p>`).join("");
 let helpFor = null;
 const closeHelp = () => { document.getElementById("helppop")?.remove(); helpFor?.setAttribute("aria-expanded", "false"); helpFor = null; };
-document.addEventListener("click", e => {
-  const help = e.target.closest("a.help");
-  if (help) {
-    e.preventDefault(); e.stopPropagation();  // the "?" sits in a <summary>: do not collapse the section
-    const same = helpFor === help; closeHelp(); if (same) return;
-    const box = document.createElement("div"); box.id = "helppop"; box.setAttribute("role", "dialog"); const [title, text] = HELP[help.dataset.help]; box.setAttribute("aria-label", title);
-    box.innerHTML = `<button type="button" class="x" aria-label="Close">×</button><h4>${title}</h4><p>${text}</p><p><a href="#definition">What counts as a contribution, and what NVIDIA, External and Unaffiliated mean</a></p>`;
-    document.body.append(box);
-    const r = help.getBoundingClientRect();
+const showBox = (anchor, title, html, inPlace) => {
+  let box = document.getElementById("helppop");
+  if (!box) { box = document.createElement("div"); box.id = "helppop"; box.setAttribute("role", "dialog"); document.body.append(box); }
+  box.setAttribute("aria-label", title);
+  box.innerHTML = `<button type="button" class="x" aria-label="Close">×</button><h4>${title}</h4>${html}`;
+  if (!inPlace) {
+    const r = anchor.getBoundingClientRect();
     box.style.top = `${scrollY + r.bottom + 6}px`; box.style.left = `${Math.max(16, Math.min(scrollX + r.left - 8, scrollX + document.documentElement.clientWidth - box.offsetWidth - 16))}px`;
-    help.setAttribute("aria-expanded", "true"); helpFor = help; return;
+    helpFor = anchor; if (anchor.classList.contains("help")) anchor.setAttribute("aria-expanded", "true");
   }
+};
+document.addEventListener("click", e => {
   if (e.target.closest("#helppop .x")) { const h = helpFor; closeHelp(); h?.focus(); return; }
+  const a = e.target.closest('a[href="#definition"]');
+  if (a?.closest("#helppop")) { e.preventDefault(); showBox(helpFor, DEF_TITLE, defHtml(), true); return; }  // the note's own link: the definition in the same box
+  if (a) {
+    e.preventDefault(); e.stopPropagation();  // a "?" sits in a <summary>: do not collapse the section
+    const same = helpFor === a; closeHelp(); if (same) return;
+    if (a.classList.contains("help")) { const [t, x] = HELP[a.dataset.help]; showBox(a, t, `<p>${x}</p><p><a href="#definition">${DEF_TITLE}, and what NVIDIA, External and Unaffiliated mean</a></p>`); }
+    else showBox(a, DEF_TITLE, defHtml());
+    return;
+  }
   if (!e.target.closest("#helppop")) closeHelp();
-  if (e.target.closest('a[href="#definition"]')) { closeHelp(); document.querySelector("#definition details").open = true; }
 }, true);
 document.addEventListener("keydown", e => { if (e.key === "Escape" && helpFor) { const h = helpFor; closeHelp(); h.focus(); } });
-addEventListener("hashchange", openDefinition); openDefinition();
 
 fetch("data.json").then(r => r.json()).then(d => {
   const A = d.activity, counted = new Set(d.counted || []);
