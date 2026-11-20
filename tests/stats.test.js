@@ -267,7 +267,7 @@ test("responsiveness: first reply, merge time and open PRs per kind of author", 
   ] };
   const d = { ...data, prs, repos: [{ name: "a" }, { name: "b" }], activity: { ...data.activity, as_of: "2026-02-01T00:00:00Z" }, groups: [{ name: "OnlyB", repos: ["b"] }] };
   const win = { from: "2026-01-01", to: "2026-01-31" }, R = DevStats.responsiveness(d, win, null), W = R.window;
-  assert.deepStrictEqual([W.all.opened, W.all.replied, W.all.merged, W.all.resolved], [5, 4, 2, 3]);   // resolved: the two merged and the one closed
+  assert.deepStrictEqual([W.all.opened, W.all.replied, W.all.merged, W.all.closed, W.all.stillOpen], [5, 4, 2, 1, 2]);   // opened = merged + closed without a merge + still open
   assert.deepStrictEqual([W.all.closedNoReply, W.all.openNoReply, W.una.openNoReply, W.ext.openNoReply], [0, 1, 1, 0]);   // carol's open PR has had no reply
   assert.deepStrictEqual([W.nv.opened, W.nv.medianReply, W.nv.medianMerge], [1, 60, 1440]);
   assert.deepStrictEqual([W.ext.opened, W.ext.replied, W.ext.merged, W.ext.medianReply, W.ext.medianMerge], [3, 3, 1, 600, 7200]);  // median of 30, 600 and 5000
@@ -313,7 +313,8 @@ test("the PR lists agree with the counts in the table", () => {
   const win = { from: "2026-01-01", to: "2026-01-31" }, R = DevStats.responsiveness(d, win, null);
   for (const k of ["nv", "ext", "una", "all"]) {
     const W = R.window[k], n = what => DevStats.prList(d, win, null, k, what).total;
-    assert.deepStrictEqual([n("opened"), n("replied"), n("merged"), n("resolved"), n("closednoreply"), n("opennoreply")], [W.opened, W.replied, W.merged, W.resolved, W.closedNoReply, W.openNoReply], k);
+    assert.deepStrictEqual([n("opened"), n("replied"), n("merged"), n("closed"), n("stillopen"), n("closednoreply"), n("opennoreply")], [W.opened, W.replied, W.merged, W.closed, W.stillOpen, W.closedNoReply, W.openNoReply], k);
+    assert.strictEqual(W.merged + W.closed + W.stillOpen, W.opened, k + " adds up");
     R.open.bands.forEach((b, i) => assert.strictEqual(DevStats.prList(d, win, null, k, "open" + i).total, b[k], `${k} band ${i}`));
   }
   const una = DevStats.prList(d, win, null, "una", "open1").rows[0];     // carol's open PR: 27 days, title from the open list
@@ -322,7 +323,10 @@ test("the PR lists agree with the counts in the table", () => {
   assert.strictEqual(DevStats.prList(d, win, null, "all", "opennoreply").rows[0].number, 7);                  // open with no reply
   assert.deepStrictEqual(DevStats.prList(d, win, null, "ext", "closednoreply").rows.map(r => [r.number, r.status]), [[5, "closed"]]);
   assert.strictEqual(R.window.ext.closedNoReply, 1);                                                          // bob's PR 5
-  assert.strictEqual(DevStats.prList(d, win, null, "all", "resolved").rows.every(r => r.status !== "open"), true);
+  assert.deepStrictEqual([...new Set(DevStats.prList(d, win, null, "all", "closed").rows.map(r => r.status))], ["closed"]);
+  assert.deepStrictEqual([...new Set(DevStats.prList(d, win, null, "all", "stillopen").rows.map(r => r.status))], ["open"]);
+  assert.strictEqual(Math.round(R.window.una.oldestNoReply), 27);                                              // carol's open PR, unanswered for 27 days
+  assert.strictEqual(R.window.ext.oldestNoReply, 0);                                                           // nobody external is waiting
   assert.strictEqual(DevStats.prList(d, win, "b", "all", "opened").total, 3);                                // one repo
   assert.strictEqual(DevStats.prList(d, null, null, "all", "opened").total, 0);                              // a window of hours has no lists, but open PRs do
   assert.strictEqual(DevStats.prList(d, null, null, "all", "open0").total, R.open.bands[0].all);

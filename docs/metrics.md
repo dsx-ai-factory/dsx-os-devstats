@@ -92,27 +92,26 @@ The Response time view of Community health. It follows the selected repository (
 
 *Volume*
 - **PRs opened:** the denominator for everything else.
-- **PRs resolved:** how many of them are merged or closed; the rest are still open. Its share is of the PRs opened, like every percentage in the table.
-- **PRs merged:** how many of them have been merged since, with the share of the PRs opened. Recent PRs have had less time. The hover also gives the share of the resolved PRs that were merged (the merge rate, merged ÷ resolved), which is not diluted by PRs still open.
+- **PRs merged**, **Closed without a merge** and **Still open:** where those PRs stand now. They add up to the PRs opened, and each has its share of them. Recent PRs have had less time, so the share still open is higher in a recent window.
 
 *Responsiveness*
 - **Typical time to first reply** (TTFR, called time to first response elsewhere): the median, the middle PR (half were answered faster, half slower), among the PRs that got a **reply**. A reply is the first comment on the PR from someone other than its author, not counting bots and the accounts under "Excluded accounts". A bare approval or a merge with no comment leaves no comment, so neither is a reply. A "was" figure beside it is the same for the window of the same length before, when the data reaches back that far.
-- **9 in 10 get a first reply within:** the 90th percentile: of the PRs that got a reply, 9 in 10 were answered within this time, and the slowest 1 in 10 waited longer. The median hides the PRs that wait a long time, and those are the ones people remember. Clicking it lists those slowest PRs, the ones past the mark; PRs with no reply at all are not in it (see "Closed without a response" and "Open with no reply yet"). It is shown only for 20 or more PRs, since with fewer the top tenth is one or two PRs. There is no 99th percentile for the same reason.
-- **Closed without a response:** closed without a merge, and nobody but the author commented. The worst outcome: someone contributed and got silence.
-- **Open with no reply yet:** opened in the window, still open, and no reply. The PRs still open from any date are in "Open PRs now".
-
-Because neglect is counted directly, a PR that was merged without a comment is not counted against anyone. Internal PRs are often merged without comments.
+- **9 in 10 first replies come within:** the 90th percentile: of the PRs that got a reply, 9 in 10 got it within this time, and the slowest 1 in 10 waited longer. It is about replies, not about all PRs: a PR with no reply is not in it, so the share of all PRs replied to within this time is lower (see the next two rows). The median hides the PRs that wait a long time, and those are the ones people remember. Clicking it lists those slowest PRs, the ones past the mark. It is shown only for 20 or more PRs, since with fewer the top tenth is one or two PRs. There is no 99th percentile for the same reason.
+- **Closed unmerged, no reply:** closed without a merge, and nobody but the author commented. The worst outcome: someone contributed and got silence. A merged PR with no comment is not counted here, so internal PRs that are merged without a comment are not shown as failures.
+- **Open with no reply yet:** opened in the window, still open, and no reply. The note beside the count is how long the longest has waited. The PRs still open from any date are in "Open PRs now".
 
 *Throughput*
-- **Typical time to merge** and **9 in 10 are merged within:** from opening to the merge, among merged PRs: the median and the 90th percentile, with the same 20-PR rule and "was" figure.
+- **Typical time to merge** and **9 in 10 merged PRs were merged within:** from opening to the merge, among merged PRs: the median and the 90th percentile, with the same 20-PR rule and "was" figure.
 
-A **dash** means there is nothing to show, and the hover says why (no PRs in the group, or fewer than 20 PRs to judge a 9-in-10 time by). A real zero shows as **0**.
+Each timing row uses one unit across its four columns, so they compare at a glance: minutes if all are under an hour, hours up to about four days, otherwise days. The External column has a light tint, since it is the one the program is about. A column with fewer than 20 PRs (usually Unaffiliated) is shown muted, and its heading says how many PRs it has.
+
+A **dash** means there is nothing to show, and the hover says why (no PRs in the group, or fewer than 20 to judge a 9-in-10 time by). A real zero shows as **0**.
 
 **Click a number** to list the PRs behind it, under the tables: the PR (linked; the title is known only for PRs still open, the others show as `#123`), repository, author, company, when it was opened, its status, the time to the first reply and to the merge or how long it has been open. A list shows 50 rows and a "Show more" button, can be sorted by Opened, First reply or the last column, and has the same count as the number you clicked. The slowest-tenth lists start with the slowest PR.
 
 **Open PRs now:** the PRs still open when the data was fetched (not limited to the window), by how long they have been open (under 7 days, 7 to 30, 30 to 90, over 90) and by who opened them, with the oldest open external PRs listed (title, repository, author, age, and whether anyone has replied).
 
-PRs closed without a merge count as opened and resolved, not as merged. Time to close is not here: it needs the close time of PRs and issues, which is not stored. Times come from when the data was collected, so a comment added later shows up after the next run.
+PRs closed without a merge count as opened, not as merged. Time to close is not here: it needs the close time of PRs and issues, which is not stored. Times come from when the data was collected, so a comment added later shows up after the next run.
 
 ## Countries
 

@@ -48,6 +48,7 @@
   #resptable thead .v, #opentable thead .v { min-width:0; width:48px; direction:rtl; white-space:nowrap; }  /* a header longer than the number slot spills to the left, so its right edge stays over the numbers */
   #resptable, #opentable { table-layout:fixed; } #resptable th:first-child, #opentable th:first-child { width:30%; }  /* the two tables share their columns */
 
+  #resptable .extcol, #opentable .extcol { background:color-mix(in srgb, var(--ext) 6%, transparent); } #resptable td.thin .cellpick, #resptable th.thin .v { opacity:.6; }  /* External is the headline; a column with few PRs is muted */
   .members { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; } .members a { padding:2px 10px; border:1px solid var(--line); border-radius:999px; background:var(--bg); color:var(--fg); text-decoration:none; font-size:13px; } .members a:hover { background:var(--hover); }
   tr.member td { background:color-mix(in srgb, var(--ext) 12%, transparent); font-weight:600; } tr.member td:first-child { box-shadow:inset 4px 0 0 var(--ext); }
   tr.member + tr.dim td { border-top:2px solid var(--ext); }
@@ -516,33 +517,44 @@ fetch("data.json").then(r => r.json()).then(d => {
       const KINDS = [["nv", "NVIDIA"], ["ext", "External"], ["una", "Unaffiliated"], ["all", "All"]], W = RP.window, P = RP.previous;
       document.getElementById("resplede").textContent = "PRs opened in the selected window, by who opened them. Percentages are of the PRs opened. A reply is a comment from someone other than the author; bots do not count.";
       // a cell is [number, unit, muted text beside it]: three fixed columns, so the digits line up down a column whatever the unit
-      const dash = why => ["–", "", "", why], NONE = dash("No PRs opened in this group"), cell = (g, f) => g.opened ? f(g) : NONE, was = (k, key) => P && P[k][key] != null ? `was ${dur(P[k][key])}` : "";
-      const durParts = m => m < 60 ? [Math.round(m), "min"] : m < 2880 ? [+(m / 60).toFixed(1), "h"] : [+(m / 1440).toFixed(1), "days"];
+      const dash = why => ["–", "", "", why], NONE = dash("No PRs opened in this group"), cell = (g, f) => g.opened ? f(g) : NONE;
+      // one unit across a row, so the four columns compare at a glance: minutes if all are under an hour, hours up to about 4 days, else days
+      const unitFor = vals => { const m = Math.max(0, ...vals.filter(v => v != null)); return m < 60 ? "min" : m < 6000 ? "h" : "days"; };
+      const inUnit = (m, u) => u === "min" ? [Math.round(m), "min"] : u === "h" ? [+(m / 60).toFixed(1), "h"] : [+(m / 1440).toFixed(1), "days"];
+      const timeRow = key => { const u = unitFor(KINDS.map(([k]) => W[k][key])); return k => W[k][key] == null ? null : inUnit(W[k][key], u); };
+      const was = (k, key, u) => P && P[k][key] != null ? `was ${inUnit(P[k][key], u).join(" ")}` : "";
       const pctParts = (n, t) => { const l = DevStats.pctLabel(n, t); return [l.slice(0, -1), "%"]; };
+      const ageText = days => `${+days.toFixed(days < 10 ? 1 : 0)} d`;
       const pick = (k, w, v) => v[0] === "–" ? `<span class="v"${v[3] ? ` title="${esc(v[3])}"` : ""}>–</span><span class="u"></span><span class="s"></span>` : v[0] === "0" ? `<span class="v">0</span><span class="u"></span><span class="s"${v[3] ? ` title="${esc(v[3])}"` : ""}>${v[2] || ""}</span>` : `<button type="button" class="cellpick" data-k="${k}" data-w="${w}" title="List these PRs"><span class="v">${v[0]}</span><span class="u">${v[1]}</span></button><span class="s"${v[3] ? ` title="${esc(v[3])}"` : ""}>${v[2]}</span>`;
       const minTip = ` Shown when there are at least ${DevStats.MIN_FOR_SLOW} PRs to judge by.`;
-      const replyTip = "Of the PRs that got a reply, 9 in 10 were answered within this time. The slowest 1 in 10 waited longer." + minTip, mergeTip = "Of the merged PRs, 9 in 10 were merged within this time. The slowest 1 in 10 took longer." + minTip;
-      const share = (n, g) => n ? [n.toLocaleString(), "", DevStats.pctLabel(n, g.opened), `${DevStats.pctLabel(n, g.opened)} of the ${g.opened.toLocaleString()} PRs opened`] : ["0", "", "0%", `None of the ${g.opened.toLocaleString()} PRs opened`];  // a real zero is shown as 0, not as a dash  // a count and its share of the PRs opened
+      const replyTip = "Of the PRs that got a reply, 9 in 10 got it within this time; the slowest 1 in 10 waited longer. PRs with no reply are not in this number." + minTip, mergeTip = "Of the merged PRs, 9 in 10 were merged within this time; the slowest 1 in 10 took longer." + minTip;
+      const share = (n, g) => n ? [n.toLocaleString(), "", DevStats.pctLabel(n, g.opened), `${DevStats.pctLabel(n, g.opened)} of the ${g.opened.toLocaleString()} PRs opened`] : ["0", "", "0%", `None of the ${g.opened.toLocaleString()} PRs opened`];  // a count and its share of the PRs opened; a real zero is shown as 0, not as a dash
+      // a time row: the same unit in every column, with the earlier window's figure in that unit
+      const timed = (key, none, few) => { const f = timeRow(key), u = unitFor(KINDS.map(([k]) => W[k][key])); return k => cell(W[k], g => g[key] == null ? dash(g.opened && key.startsWith("slow") ? few : none) : [...f(k), was(k, key, u)]); };
       const rows = !W ? [] : [
         { group: "Volume" },
         ["PRs opened", "opened", k => cell(W[k], g => [g.opened.toLocaleString(), "", ""])],
-        [`<span title="Merged or closed. The rest are still open.">PRs resolved</span>`, "resolved", k => cell(W[k], g => share(g.resolved, g))],
-        ["PRs merged", "merged", k => cell(W[k], g => { const r = share(g.merged, g); return g.resolved ? [r[0], r[1], r[2], `${r[2]} of the ${g.opened.toLocaleString()} PRs opened. Of the ${g.resolved.toLocaleString()} that are resolved (merged or closed), ${DevStats.pctLabel(g.merged, g.resolved)} were merged.`] : r; })],
+        ["PRs merged", "merged", k => cell(W[k], g => share(g.merged, g))],
+        [`<span title="Closed and not merged">Closed without a merge</span>`, "closed", k => cell(W[k], g => share(g.closed, g))],
+        [`<span title="Opened in the window and not yet merged or closed. All open PRs, whenever opened, are in the table below.">Still open</span>`, "stillopen", k => cell(W[k], g => share(g.stillOpen, g))],
         { group: "Responsiveness" },
-        [`<span title="Time to first reply (TTFR): the middle PR, half were answered faster, half slower">Typical time to first reply</span>`, "replied", k => cell(W[k], g => g.medianReply == null ? dash("No PR got a reply") : [...durParts(g.medianReply), was(k, "medianReply")])],
-        [`<span title="${replyTip}">9 in 10 get a first reply within</span>`, "slowreply", k => cell(W[k], g => g.slowReply == null ? dash(`Fewer than ${DevStats.MIN_FOR_SLOW} PRs that got a reply to judge by`) : [...durParts(g.slowReply), was(k, "slowReply")])],
-        [`<span title="Closed without a merge, and nobody but the author commented">Closed without a response</span>`, "closednoreply", k => cell(W[k], g => share(g.closedNoReply, g))],
-        [`<span title="Opened in the window, still open, and nobody but the author has commented. All open PRs are in the table below.">Open with no reply yet</span>`, "opennoreply", k => cell(W[k], g => share(g.openNoReply, g))],
+        [`<span title="Time to first reply (TTFR) among the PRs that got a reply: the middle one, half were answered faster, half slower">Typical time to first reply</span>`, "replied", timed("medianReply", "No PR got a reply", "")],
+        [`<span title="${replyTip}">9 in 10 first replies come within</span>`, "slowreply", timed("slowReply", "No PR got a reply", `Fewer than ${DevStats.MIN_FOR_SLOW} PRs that got a reply to judge by`)],
+        [`<span title="Closed without a merge, and nobody but the author commented. Merged PRs with no comment are not counted here.">Closed unmerged, no reply</span>`, "closednoreply", k => cell(W[k], g => share(g.closedNoReply, g))],
+        [`<span title="Opened in the window, still open, and nobody but the author has commented. The note is how long the longest has waited. All open PRs are in the table below.">Open with no reply yet</span>`, "opennoreply", k => cell(W[k], g => { const r = share(g.openNoReply, g); return g.openNoReply ? [r[0], "", `oldest ${ageText(g.oldestNoReply)}`, `${r[2]} of the ${g.opened.toLocaleString()} PRs opened. The longest has waited ${ageText(g.oldestNoReply)}.`] : r; })],
         { group: "Throughput" },
-        [`<span title="The middle PR: half were merged faster, half slower">Typical time to merge</span>`, "merged", k => cell(W[k], g => g.medianMerge == null ? dash("No PR has been merged") : [...durParts(g.medianMerge), was(k, "medianMerge")])],
-        [`<span title="${mergeTip}">9 in 10 are merged within</span>`, "slowmerge", k => cell(W[k], g => g.slowMerge == null ? dash(`Fewer than ${DevStats.MIN_FOR_SLOW} merged PRs to judge by`) : [...durParts(g.slowMerge), was(k, "slowMerge")])],
+        [`<span title="Among the merged PRs: the middle one, half were merged faster, half slower">Typical time to merge</span>`, "merged", timed("medianMerge", "No PR has been merged", "")],
+        [`<span title="${mergeTip}">9 in 10 merged PRs were merged within</span>`, "slowmerge", timed("slowMerge", "No PR has been merged", `Fewer than ${DevStats.MIN_FOR_SLOW} merged PRs to judge by`)],
       ];
-      document.getElementById("resptable").innerHTML = W ? `<thead><tr><th></th>${KINDS.map(([, n]) => `<th class="n"><span class="v">${n}</span><span class="u"></span><span class="s"></span></th>`).join("")}</tr></thead><tbody>${rows.map(r => r.group ? `<tr class="grp"><th colspan="${KINDS.length + 1}">${r.group}${r.sub ? ` <span class="sub">(${r.sub})</span>` : ""}</th></tr>` : `<tr><td>${r[0]}</td>${KINDS.map(([k]) => `<td class="n">${pick(k, r[1], r[2](k))}</td>`).join("")}</tr>`).join("")}</tbody>` : "";
+      // a group with few PRs is shown muted, with a note on its heading: its numbers move with each PR
+      const thin = k => W && W[k].opened > 0 && W[k].opened < DevStats.MIN_FOR_SLOW, tint = k => k === "ext" ? " extcol" : "";
+      const head = ([k, n]) => `<th class="n${tint(k)}${thin(k) ? " thin" : ""}"${thin(k) ? ` title="Only ${W[k].opened} PRs in this group: read it with care"` : ""}><span class="v">${n}</span><span class="u"></span><span class="s"></span></th>`;
+      document.getElementById("resptable").innerHTML = W ? `<thead><tr><th></th>${KINDS.map(head).join("")}</tr></thead><tbody>${rows.map(r => r.group ? `<tr class="grp"><th colspan="${KINDS.length + 1}">${r.group}</th></tr>` : `<tr><td>${r[0]}</td>${KINDS.map(([k]) => `<td class="n${tint(k)}${thin(k) ? " thin" : ""}">${pick(k, r[1], r[2](k))}</td>`).join("")}</tr>`).join("")}</tbody>` : "";
       const O = RP.open;
       document.getElementById("openlede").textContent = `${O.total.toLocaleString()} open PRs as of ${tsText(AS_OF)} UTC, by how long they have been open. Click a number to list its PRs.`;
-      document.getElementById("opentable").innerHTML = `<thead><tr><th>Open for</th>${KINDS.map(([, n]) => `<th class="n"><span class="v">${n}</span><span class="u"></span><span class="s"></span></th>`).join("")}</tr></thead><tbody>${O.bands.map((b, i) => `<tr><td>${b.label}</td>${KINDS.map(([k]) => `<td class="n">${pick(k, "open" + i, b[k] ? [b[k].toLocaleString(), "", ""] : ["0", "", ""])}</td>`).join("")}</tr>`).join("")}</tbody>`;
+      document.getElementById("opentable").innerHTML = `<thead><tr><th>Open for</th>${KINDS.map(([k, n]) => `<th class="n${tint(k)}"><span class="v">${n}</span><span class="u"></span><span class="s"></span></th>`).join("")}</tr></thead><tbody>${O.bands.map((b, i) => `<tr><td>${b.label}</td>${KINDS.map(([k]) => `<td class="n${tint(k)}">${pick(k, "open" + i, b[k] ? [b[k].toLocaleString(), "", ""] : ["0", "", ""])}</td>`).join("")}</tr>`).join("")}</tbody>`;
       // the PRs behind the number that was clicked
-      const WHAT = { opened: "opened in the window", replied: "that got a reply", merged: "merged", resolved: "merged or closed", closednoreply: "closed without a response", opennoreply: "open with no reply yet", slowreply: "past the 9 in 10 mark for a first reply", slowmerge: "past the 9 in 10 mark for merging" };
+      const WHAT = { opened: "opened in the window", replied: "that got a reply", merged: "merged", closed: "closed without a merge", stillopen: "still open", closednoreply: "closed unmerged with no reply", opennoreply: "open with no reply yet", slowreply: "past the 9 in 10 mark for a first reply", slowmerge: "past the 9 in 10 mark for merging" };
       const box = document.getElementById("rlist");
       box.hidden = !rSel;
       if (rSel) {
