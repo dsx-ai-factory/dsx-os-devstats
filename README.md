@@ -23,10 +23,8 @@ split **NVIDIA / External / Unaffiliated**.
   - **by repository and group:** with bus and elephant factor for each
   - **by country:** a table or a world map
 
-Also:
+## Using the dashboard
 
-- Each person's company shows how it was decided (commit email, sign-off, org, GitHub profile, a hand-made entry and more;
-  see [docs/affiliation.md](docs/affiliation.md)).
 - A "?" beside each section explains its terms.
 - The dates, repository, group and view are in the page address, so a link opens the same slice. Clicking the title in the
   top bar resets everything.
@@ -39,7 +37,8 @@ alongside, for slides and status updates.
 ## Keeping it accurate
 
 - **Repositories** are listed in [config/repos.yml](config/repos.yml), with the groups they belong to.
-- **Companies:** is a company missing or wrong? Open an
+- **Companies:** each person's company shows how it was decided (commit email, sign-off, org, GitHub profile, a hand-made
+  entry and more; see [docs/affiliation.md](docs/affiliation.md)). Is one missing or wrong? Open an
   [Affiliation request](https://github.com/dsx-ai-factory/dsx-os-devstats/issues/new?template=affiliation.yml); one person
   can list a whole team, and a workflow turns it into a pull request for a maintainer to review.
 - **What is counted** is defined in [docs/metrics.md](docs/metrics.md).
