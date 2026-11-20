@@ -504,14 +504,16 @@ fetch("data.json").then(r => r.json()).then(d => {
 
     // how quickly PRs are answered, and the PRs still open: follows the window (not "the last 24 hours") and the selected repository or group
     (() => {
-      const RP = DevStats.responsiveness(d, win.hours ? null : win, repoSel), bar = document.getElementById("hviewbar");
+      // 24 hours is too short to measure how long PRs take, so that window shows the last 30 days instead, and says so
+      const rWin = win.hours ? DevStats.days(d).windows.last_30_days : win;
+      const RP = DevStats.responsiveness(d, rWin, repoSel), bar = document.getElementById("hviewbar");
       bar.hidden = !RP;  // the Response time view only exists when the data has PR times
       if (!RP) { document.querySelector("input[name=hview][value=summary]").checked = true; hvSync(); return; }
       hvSync();
       const focusCell = sel => sel && document.querySelector(`#hresp .cellpick[data-k="${sel.k}"][data-w="${sel.w}"]`)?.focus();  // back to the number that opened the list
       const dur = m => m == null ? "–" : m < 60 ? `${Math.round(m)} min` : m < 2880 ? `${+(m / 60).toFixed(1)} h` : `${+(m / 1440).toFixed(1)} days`;
       const KINDS = [["nv", "NVIDIA"], ["ext", "External"], ["una", "Unaffiliated"], ["all", "All"]], W = RP.window, P = RP.previous;
-      document.getElementById("resplede").textContent = W ? `PRs opened in the selected dates, by who opened them. Percentages are of the PRs opened. A reply is a comment from someone other than the author; bots do not count.` : "Reply and merge times are for a range of dates, not the last 24 hours. Pick a date range to see them.";
+      document.getElementById("resplede").textContent = W ? `${win.hours ? `The last 24 hours is too short to measure response times, so this shows the last 30 days (${rWin.from} to ${rWin.to}). ` : ""}PRs opened in ${win.hours ? "that period" : "the selected dates"}, by who opened them. Percentages are of the PRs opened. A reply is a comment from someone other than the author; bots do not count.` : "Reply and merge times are for a range of dates, not the last 24 hours. Pick a date range to see them.";
       // a cell is [number, unit, muted text beside it]: three fixed columns, so the digits line up down a column whatever the unit
       const dash = why => ["–", "", "", why], NONE = dash("No PRs opened in this group"), cell = (g, f) => g.opened ? f(g) : NONE, was = (k, key) => P && P[k][key] != null ? `was ${dur(P[k][key])}` : "";
       const durParts = m => m < 60 ? [Math.round(m), "min"] : m < 2880 ? [+(m / 60).toFixed(1), "h"] : [+(m / 1440).toFixed(1), "days"];
@@ -543,7 +545,7 @@ fetch("data.json").then(r => r.json()).then(d => {
       const box = document.getElementById("rlist");
       box.hidden = !rSel;
       if (rSel) {
-        const L = DevStats.prList(d, win.hours ? null : win, repoSel, rSel.k, rSel.w), mark = W && W[rSel.k], slowWhat = mark && mark.slowReply != null && rSel.w === "slowreply" ? `that waited ${dur(mark.slowReply)} or more for a first reply` : mark && mark.slowMerge != null && rSel.w === "slowmerge" ? `that took ${dur(mark.slowMerge)} or more to merge` : "", kn = KINDS.find(([k]) => k === rSel.k)[1], band = /^open\d$/.test(rSel.w) ? O.bands[+rSel.w.slice(4)].label : "";
+        const L = DevStats.prList(d, rWin, repoSel, rSel.k, rSel.w), mark = W && W[rSel.k], slowWhat = mark && mark.slowReply != null && rSel.w === "slowreply" ? `that waited ${dur(mark.slowReply)} or more for a first reply` : mark && mark.slowMerge != null && rSel.w === "slowmerge" ? `that took ${dur(mark.slowMerge)} or more to merge` : "", kn = KINDS.find(([k]) => k === rSel.k)[1], band = /^open\d$/.test(rSel.w) ? O.bands[+rSel.w.slice(4)].label : "";
         const key = rSort && rSort.key, val = r => key === "reply" ? r.reply : key === "merge" ? (r.status === "open" ? r.days * 1440 : r.merge) : key === "opened" ? r.t : 0;
         const rowsL = key ? [...L.rows].sort((a, b) => (rSort.desc ? -1 : 1) * (val(a) - val(b))) : L.rows, shown = rowsL.slice(0, rShown);
         const th = (k, text, n) => `<th${n ? ' class="n"' : ""}><button type="button" class="cellpick sortbtn" data-sort="${k}" title="Sort by this column">${text}${key === k ? (rSort.desc ? " ▼" : " ▲") : ""}</button></th>`;
