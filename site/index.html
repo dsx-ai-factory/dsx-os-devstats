@@ -44,7 +44,9 @@
   tr.member td { background:color-mix(in srgb, var(--ext) 12%, transparent); font-weight:600; } tr.member td:first-child { box-shadow:inset 4px 0 0 var(--ext); }
   tr.member + tr.dim td { border-top:2px solid var(--ext); }
   tr.dim td { opacity:.3; } tr.dim:hover td { opacity:.8; }
-  th.corepo, td.corepo { width:40%; }  /* the Repositories column of the companies table, wide enough for a few names on one line */
+  /* the companies table: fixed widths so the Repositories column takes what the others do not need */
+  #companies { table-layout:fixed; } #companies th.corank { width:44px; } #companies.withrepos th.coname { width:22%; } #companies th.cocnt { width:104px; } #companies th.cocon { width:24%; }
+  #companies td.corepo { overflow-wrap:anywhere; }
   tr.co { cursor:pointer; } tr.co:hover { background:var(--hover); } tr.sub-row td { background:var(--hover); padding-left:28px; }
   .caret { display:inline-block; width:14px; color:var(--muted); } .barcell { width:30%; } .bar { height:12px; border-radius:3px; min-width:2px; } .dot { display:inline-block; width:10px; height:10px; border-radius:2px; } .ctl { display:inline-block; min-width:44px; font-size:12px; color:var(--muted); font-weight:600; text-transform:uppercase; }
   .stack { display:flex; height:14px; border-radius:3px; overflow:hidden; } .stack i { display:block; height:100%; }
@@ -553,7 +555,8 @@ fetch("data.json").then(r => r.json()).then(d => {
     }).join("");
     const cc = document.getElementById("cocount");
     cc.innerHTML = `${ext.length.toLocaleString()} ${ext.length === 1 ? "company" : "companies"}` + (cq ? ` (matching, out of ${R.companies.filter(c => showNv || !c.internal).length.toLocaleString()})` : "") + (cq && !incNv ? " (NVIDIA included while searching)" : "");
-    document.getElementById("companies").innerHTML = `<thead><tr><th class="n">#</th><th>Company</th><th class="n">Contributors</th>${showRepos ? '<th class="corepo">Repositories</th>' : ""}<th>Contributions</th></tr></thead><tbody>${rows || '<tr><td colspan="' + ncol + '" class="sub">' + (cq ? "No company or person matches." : "No contributors in this window.") + '</td></tr>'}</tbody>`;
+    document.getElementById("companies").classList.toggle("withrepos", showRepos);
+    document.getElementById("companies").innerHTML = `<thead><tr><th class="n corank">#</th><th class="coname">Company</th><th class="n cocnt">Contributors</th>${showRepos ? '<th class="corepo">Repositories</th>' : ""}<th class="cocon">Contributions</th></tr></thead><tbody>${rows || '<tr><td colspan="' + ncol + '" class="sub">' + (cq ? "No company or person matches." : "No contributors in this window.") + '</td></tr>'}</tbody>`;
     document.querySelectorAll("#companies tr.co").forEach(tr => tr.onclick = () => { const c = tr.dataset.co; open.has(c) ? open.delete(c) : open.add(c); render(); });
 
     // heatmap
