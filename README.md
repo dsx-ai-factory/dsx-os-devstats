@@ -4,22 +4,46 @@
 
 A dashboard for the DSX OS open source repositories. It shows who contributes, which companies they work for, and how
 healthy the community is, with NVIDIA shown separately from external companies so growth in outside contribution is
-easy to see.
+easy to see. It is rebuilt every night at midnight Pacific, and the top bar shows when the data was last collected.
 
-- **How much is happening:** contributions over time, for any date range or repository.
-- **Who contributes:** people, tiers and companies, split NVIDIA / external / unaffiliated.
-- **How healthy it is:** how concentrated the work is across people and companies, and who is new or returning.
-- **How we know:** every person's company shows how it was determined.
+## What the dashboard shows
 
-Rebuilt every night at midnight Pacific; the banner shows when the data was last collected. A
-[summary card](https://automatic-adventure-2my4nez.pages.github.io/pulse.svg) of the last 30 days is published
-alongside, for slides and status updates.
+Four sections. Pick the dates and the repositories (all, one, or a group) and every section follows. Most numbers are
+split **NVIDIA / External / Unaffiliated**.
 
-The repositories are listed in [config/repos.yml](config/repos.yml). Is a company missing or wrong? Open an
-[Affiliation request](https://github.com/dsx-ai-factory/dsx-os-devstats/issues/new?template=affiliation.yml).
+- **Overview:** headline numbers: contributions, merged PRs, contributors, new contributors, companies, and how quickly
+  External PRs get a first reply.
+- **Activity:** how contributions grow over time, and how many people are active each month, new or returning.
+- **Health:**
+  - how dependent the work is on a few people or companies: **bus factor**, **elephant factor**, concentration
+  - **PR handling:** time to first reply and to merge, PRs with no reply, open PRs by age; click a number to list the PRs
+- **Contributions:** the same people, four ways:
+  - **by contributor:** tiers and a searchable table
+  - **by company:** people and repositories per company, and a company-by-month heatmap
+  - **by repository and group:** with bus and elephant factor for each
+  - **by country:** a table or a world map
+
+## Using the dashboard
+
+- A "?" beside each section explains its terms.
+- The dates, the repository or group, and the open Contributions and Health view are in the page address, so a link opens
+  the same slice (a choice such as Table or Map, and the search boxes, are not). Clicking the title in the top bar resets
+  everything.
+- Bots and service accounts are left out and listed.
+- A [summary card](https://automatic-adventure-2my4nez.pages.github.io/pulse.svg) of the last 30 days is published
+  alongside, for slides and status updates.
+
+## Keeping it accurate
+
+- **Repositories** are listed in [config/repos.yml](config/repos.yml), with the groups they belong to.
+- **Companies:** each person's company shows how it was decided (commit email, sign-off, org, GitHub profile, a hand-made
+  entry and more; see [docs/affiliation.md](docs/affiliation.md)). Is one missing or wrong? Open an
+  [Affiliation request](https://github.com/dsx-ai-factory/dsx-os-devstats/issues/new?template=affiliation.yml); one person
+  can list a whole team, and a workflow turns it into a pull request for a maintainer to review. Someone already attributed to
+  another company is left as they are and flagged in a comment on the issue, for a maintainer to decide.
+- **What is counted** is defined in [docs/metrics.md](docs/metrics.md).
 
 Inspired by [CNCF DevStats](https://devstats.cncf.io/); affiliations also use [cncf/gitdm](https://github.com/cncf/gitdm).
-What is counted is defined in [docs/metrics.md](docs/metrics.md).
 
 ## Quick start
 
