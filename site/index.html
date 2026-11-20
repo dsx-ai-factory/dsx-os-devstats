@@ -48,7 +48,7 @@
   #resptable thead .v, #opentable thead .v { min-width:0; width:48px; direction:rtl; white-space:nowrap; }  /* a header longer than the number slot spills to the left, so its right edge stays over the numbers */
   #resptable, #opentable { table-layout:fixed; } #resptable th:first-child, #opentable th:first-child { width:30%; }  /* the two tables share their columns */
 
-  #resptable .extcol, #opentable .extcol { background:color-mix(in srgb, var(--ext) 6%, transparent); } #resptable td.thin .cellpick, #resptable th.thin .v { opacity:.6; }  /* External is the headline; a column with few PRs is muted */
+  #resptable td.thin .cellpick, #resptable th.thin .v { opacity:.6; }  /* a column with few PRs is muted */
   .members { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; } .members a { padding:2px 10px; border:1px solid var(--line); border-radius:999px; background:var(--bg); color:var(--fg); text-decoration:none; font-size:13px; } .members a:hover { background:var(--hover); }
   tr.member td { background:color-mix(in srgb, var(--ext) 12%, transparent); font-weight:600; } tr.member td:first-child { box-shadow:inset 4px 0 0 var(--ext); }
   tr.member + tr.dim td { border-top:2px solid var(--ext); }
@@ -547,12 +547,12 @@ fetch("data.json").then(r => r.json()).then(d => {
         [`<span title="${mergeTip}">9 in 10 merged PRs were merged within</span>`, "slowmerge", timed("slowMerge", "No PR has been merged", `Fewer than ${DevStats.MIN_FOR_SLOW} merged PRs to judge by`)],
       ];
       // a group with few PRs is shown muted, with a note on its heading: its numbers move with each PR
-      const thin = k => W && W[k].opened > 0 && W[k].opened < DevStats.MIN_FOR_SLOW, tint = k => k === "ext" ? " extcol" : "";
-      const head = ([k, n]) => `<th class="n${tint(k)}${thin(k) ? " thin" : ""}"${thin(k) ? ` title="Only ${W[k].opened} PRs in this group: read it with care"` : ""}><span class="v">${n}</span><span class="u"></span><span class="s"></span></th>`;
-      document.getElementById("resptable").innerHTML = W ? `<thead><tr><th></th>${KINDS.map(head).join("")}</tr></thead><tbody>${rows.map(r => r.group ? `<tr class="grp"><th colspan="${KINDS.length + 1}">${r.group}</th></tr>` : `<tr><td>${r[0]}</td>${KINDS.map(([k]) => `<td class="n${tint(k)}${thin(k) ? " thin" : ""}">${pick(k, r[1], r[2](k))}</td>`).join("")}</tr>`).join("")}</tbody>` : "";
+      const thin = k => W && W[k].opened > 0 && W[k].opened < DevStats.MIN_FOR_SLOW;
+      const head = ([k, n]) => `<th class="n${thin(k) ? " thin" : ""}"${thin(k) ? ` title="Only ${W[k].opened} PRs in this group: read it with care"` : ""}><span class="v">${n}</span><span class="u"></span><span class="s"></span></th>`;
+      document.getElementById("resptable").innerHTML = W ? `<thead><tr><th></th>${KINDS.map(head).join("")}</tr></thead><tbody>${rows.map(r => r.group ? `<tr class="grp"><th colspan="${KINDS.length + 1}">${r.group}</th></tr>` : `<tr><td>${r[0]}</td>${KINDS.map(([k]) => `<td class="n${thin(k) ? " thin" : ""}">${pick(k, r[1], r[2](k))}</td>`).join("")}</tr>`).join("")}</tbody>` : "";
       const O = RP.open;
       document.getElementById("openlede").textContent = `${O.total.toLocaleString()} open PRs as of ${tsText(AS_OF)} UTC, by how long they have been open. Click a number to list its PRs.`;
-      document.getElementById("opentable").innerHTML = `<thead><tr><th>Open for</th>${KINDS.map(([k, n]) => `<th class="n${tint(k)}"><span class="v">${n}</span><span class="u"></span><span class="s"></span></th>`).join("")}</tr></thead><tbody>${O.bands.map((b, i) => `<tr><td>${b.label}</td>${KINDS.map(([k]) => `<td class="n${tint(k)}">${pick(k, "open" + i, b[k] ? [b[k].toLocaleString(), "", ""] : ["0", "", ""])}</td>`).join("")}</tr>`).join("")}</tbody>`;
+      document.getElementById("opentable").innerHTML = `<thead><tr><th>Open for</th>${KINDS.map(([, n]) => `<th class="n"><span class="v">${n}</span><span class="u"></span><span class="s"></span></th>`).join("")}</tr></thead><tbody>${O.bands.map((b, i) => `<tr><td>${b.label}</td>${KINDS.map(([k]) => `<td class="n">${pick(k, "open" + i, b[k] ? [b[k].toLocaleString(), "", ""] : ["0", "", ""])}</td>`).join("")}</tr>`).join("")}</tbody>`;
       // the PRs behind the number that was clicked
       const WHAT = { opened: "opened in the window", replied: "that got a reply", merged: "merged", closed: "closed without a merge", stillopen: "still open", closednoreply: "closed unmerged with no reply", opennoreply: "open with no reply yet", slowreply: "past the 9 in 10 mark for a first reply", slowmerge: "past the 9 in 10 mark for merging" };
       const box = document.getElementById("rlist");

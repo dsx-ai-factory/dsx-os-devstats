@@ -103,7 +103,7 @@ The Response time view of Community health. It follows the selected repository (
 *Throughput*
 - **Typical time to merge** and **9 in 10 merged PRs were merged within:** from opening to the merge, among merged PRs: the median and the 90th percentile, with the same 20-PR rule and "was" figure.
 
-Each timing row uses one unit across its four columns, so they compare at a glance: minutes if all are under an hour, hours up to about four days, otherwise days. The External column has a light tint, since it is the one the program is about. A column with fewer than 20 PRs (usually Unaffiliated) is shown muted, and its heading says how many PRs it has.
+Each timing row uses one unit across its four columns, so they compare at a glance: minutes if all are under an hour, hours up to about four days, otherwise days. A column with fewer than 20 PRs (usually Unaffiliated) is shown muted, and its heading says how many PRs it has.
 
 A **dash** means there is nothing to show, and the hover says why (no PRs in the group, or fewer than 20 to judge a 9-in-10 time by). A real zero shows as **0**.
 
