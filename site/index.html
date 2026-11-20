@@ -164,7 +164,7 @@
   <div class="card" id="repolist"><details open id="rdetails"><summary><h2>Repositories</h2></summary><p class="lede">Contributors per repo, split by NVIDIA, other companies and no company identified. Click a repository or a group to filter the page to it.</p><div class="legend"><span><i class="nv"></i>NVIDIA</span><span><i class="ext"></i>From other companies</span><span><i class="una"></i>No company identified</span></div><div id="groupsbox"><h3>Groups</h3><table id="groups"></table><h3>Repositories</h3></div><table id="repos"></table></details></div>
 
   <div class="card" id="health"><details open id="hdetails"><summary><h2>Community health</h2></summary>
-    <div class="controls" id="hviewbar" hidden><b class="ctl">View</b><label><input type="radio" name="hview" value="summary" checked autocomplete="off"> Summary</label><label><input type="radio" name="hview" value="responsiveness" autocomplete="off"> Responsiveness</label></div>
+    <div class="controls" id="hviewbar" hidden><b class="ctl">View</b><label><input type="radio" name="hview" value="summary" checked autocomplete="off"> Summary</label><label><input type="radio" name="hview" value="responsiveness" autocomplete="off"> Response time</label></div>
     <div id="hsummary">
     <p class="lede">How the work is spread across people and companies, and who is new, for the selected window and repository.</p>
     <div class="kpis" id="healthkpis"></div>
@@ -181,6 +181,7 @@
       <p>Percentages are shares of the contributions in the window (for the elephant factor, of what identified companies contributed). Both use the <a href="#definition">contributions</a> defined below. They are a rough health signal, not a score: a small project will always have a low bus factor.</p></details>
     </div>
     <div id="hresp" hidden>
+      <h3>How fast are PRs answered?</h3>
       <p class="lede" id="resplede"></p>
       <div class="scroll"><table id="resptable"></table></div>
       <h3>Open PRs now</h3>
@@ -489,7 +490,7 @@ fetch("data.json").then(r => r.json()).then(d => {
     // how quickly PRs are answered, and the PRs still open: follows the window (not "the last 24 hours") and the selected repository or group
     (() => {
       const RP = DevStats.responsiveness(d, win.hours ? null : win, repoSel), bar = document.getElementById("hviewbar");
-      bar.hidden = !RP;  // the Responsiveness view only exists when the data has PR times
+      bar.hidden = !RP;  // the Response time view only exists when the data has PR times
       if (!RP) { document.querySelector("input[name=hview][value=summary]").checked = true; hvSync(); return; }
       hvSync();
       const dur = m => m == null ? "–" : m < 60 ? `${Math.round(m)} min` : m < 2880 ? `${+(m / 60).toFixed(1)} h` : `${+(m / 1440).toFixed(1)} days`;
@@ -502,9 +503,9 @@ fetch("data.json").then(r => r.json()).then(d => {
         ["Got a reply", k => cell(W[k], g => DevStats.pctLabel(g.replied, g.opened))],
         [`<span title="A comment from someone other than the author, or a merge. Internal PRs are often merged without a comment.">Replied or merged</span>`, k => cell(W[k], g => DevStats.pctLabel(g.handled, g.opened))],
         [`Answered within ${F} days`, k => W[k].mature ? `${DevStats.pctLabel(W[k].fast, W[k].mature)} <span class="sub">of ${W[k].mature.toLocaleString()}</span>` : "–"],
-        ["Median first reply", k => cell(W[k], g => dur(g.medianReply) + was(k, "medianReply"))],
+        [`<span title="The middle PR: half were answered faster, half slower">Typical wait for a first reply</span>`, k => cell(W[k], g => dur(g.medianReply) + was(k, "medianReply"))],
         ["Merged", k => cell(W[k], g => DevStats.pctLabel(g.merged, g.opened))],
-        ["Median time to merge", k => cell(W[k], g => dur(g.medianMerge) + was(k, "medianMerge"))],
+        [`<span title="The middle PR: half were merged faster, half slower">Typical time to merge</span>`, k => cell(W[k], g => dur(g.medianMerge) + was(k, "medianMerge"))],
       ];
       document.getElementById("resptable").innerHTML = W ? `<thead><tr><th></th>${KINDS.map(([, n]) => `<th class="n">${n}</th>`).join("")}</tr></thead><tbody>${rows.map(([label, f]) => `<tr><td>${label}</td>${KINDS.map(([k]) => `<td class="n">${f(k)}</td>`).join("")}</tr>`).join("")}</tbody>` : "";
       const O = RP.open;

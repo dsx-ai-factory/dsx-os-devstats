@@ -84,15 +84,15 @@ All of these follow the selected window and repository (or group of repositories
   - **Retention**: the share of people active in the month before who were active again, for the latest complete month. It uses both whole months, not just the days in the window.
   - **From** limits the view to NVIDIA, external companies or unaffiliated people. Retention follows it.
 
-## PR responsiveness
+## PR response time
 
-The Responsiveness view of Community health. It follows the selected repository (or group of repositories). It has two parts.
+The Response time view of Community health. It follows the selected repository (or group of repositories). It has two parts.
 
 **PRs opened in the window**, by who opened them (NVIDIA, external, unaffiliated, and all together). It needs a range of dates; for "the last 24 hours" the card shows only the open PRs.
 - **Got a reply:** the share of PRs with a **reply**: the first comment on the PR from someone other than its author, not counting bots and the accounts under "Excluded accounts". A bare approval or a merge with no comment leaves no comment, so neither is a reply.
 - **Replied or merged:** a reply, or the PR was merged. Internal PRs are often merged without a comment, so this is the fairer way to compare NVIDIA with others; the author can merge their own PR, so it can still flatter internal numbers.
 - **Answered within 2 days:** of the PRs opened at least 2 days before the data was fetched (younger ones have had no time), the share whose first reply came within 2 days.
-- **Median first reply** and **median time to merge**, from opening: the median of the PRs that got one. A "was" figure beside it is the same median for the window of the same length before, when the data reaches back that far.
+- **Typical wait for a first reply** and **typical time to merge**, from opening: the median, the middle PR (half were faster, half slower), among the PRs that got one. A "was" figure beside it is the same for the window of the same length before, when the data reaches back that far.
 - **Merged:** the share of the PRs opened in the window that have been merged since. Recent PRs have had less time.
 
 **Open PRs now:** the PRs still open when the data was fetched (not limited to the window), by how long they have been open (under 7 days, 7 to 30, 30 to 90, over 90) and by who opened them, with the oldest open external PRs listed (title, repository, author, age, and whether anyone has replied).
