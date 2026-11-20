@@ -46,7 +46,7 @@
   tr.dim td { opacity:.3; } tr.dim:hover td { opacity:.8; }
   /* the companies table: fixed widths so the Repositories column takes what the others do not need */
   #companies { table-layout:fixed; } #companies th.corank { width:44px; } #companies.withrepos th.coname { width:22%; } #companies th.cocnt { width:104px; } #companies th.cocon { width:24%; }
-  #companies td.corepo { overflow-wrap:anywhere; }
+  #companies td.corepo, #companies tr.sub-row td.sub { overflow-wrap:anywhere; }
   tr.co { cursor:pointer; } tr.co:hover { background:var(--hover); } tr.sub-row td { background:var(--hover); padding-left:28px; }
   .caret { display:inline-block; width:14px; color:var(--muted); } .barcell { width:30%; } .bar { height:12px; border-radius:3px; min-width:2px; } .dot { display:inline-block; width:10px; height:10px; border-radius:2px; } .ctl { display:inline-block; min-width:44px; font-size:12px; color:var(--muted); font-weight:600; text-transform:uppercase; }
   .stack { display:flex; height:14px; border-radius:3px; overflow:hidden; } .stack i { display:block; height:100%; }
