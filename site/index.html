@@ -106,7 +106,7 @@
     <div class="sub">Contributors across <a href="repos.yml">DSX OS repos</a> · <a href="pulse.svg">Summary card</a> · <span id="gen"></span></div>
   </div>
   <nav id="secnav" aria-label="Sections"><a href="#overview">Overview</a><a href="#overtime">Activity</a><a href="#health">Health</a><a href="#pcard">Contributions</a></nav>
-  <div id="scopebar" aria-live="polite"><span id="scopetext"></span> <a href="#overview">change</a></div>
+  <div id="scopebar" aria-live="polite"><span id="scopetext"></span></div>
 </header>
 <main>
   <h2 id="overview">Overview <a class="help" href="#definition" data-help="overview" title="About this section">?</a></h2>
@@ -564,7 +564,7 @@ fetch("data.json").then(r => r.json()).then(d => {
       <div class="members">${[...gp.repos].sort((a, b) => a.toLowerCase().localeCompare(b.toLowerCase())).map(n => `<a href="#" class="pick" data-repo="${esc(n)}" title="Show only this repository">${esc(n)}</a>`).join("")}</div>`;
     // the scope line pinned under the top bar: what every number below is about
     const winText = win.hours ? "the last 24 hours" : win.from === firstDay && win.to === lastDay ? `all time (${win.from} to ${win.to})` : `${win.from} to ${win.to}`;
-    document.getElementById("scopetext").innerHTML = `Showing <b>${esc(winText)}</b> · <b>${gp ? esc(gp.name) + " group" : rp ? esc(rp.name) : "all " + d.repos.length + " repositories"}</b>${rp || gp ? ' · <a href="#" id="scopeclear">show all</a>' : ""}`;
+    document.getElementById("scopetext").innerHTML = `Showing <b>${esc(winText)}</b> <a href="#windowcard" title="Change the dates">change</a> · <b>${gp ? esc(gp.name) + " group" : rp ? esc(rp.name) : "all " + d.repos.length + " repositories"}</b> <a href="#repolist" title="Pick a group or a repository">change</a>${rp || gp ? ' · <a href="#" id="scopeclear">show all</a>' : ""}`;
     const sc = document.getElementById("scopeclear"); if (sc) sc.onclick = e => { e.preventDefault(); setRepo(repoSel); };
     if (rp || gp) document.getElementById("clearrepo").onclick = e => { e.preventDefault(); setRepo(repoSel); };
     bar.querySelectorAll(".members a.pick").forEach(a => a.onclick = e => { e.preventDefault(); setRepo(a.dataset.repo); });
