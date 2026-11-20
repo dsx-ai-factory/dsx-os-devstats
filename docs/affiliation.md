@@ -5,7 +5,7 @@ Each contributor gets a company **and the signal that decided it** (shown as "Ba
 
 1. `manual`: `login_overrides`, a hand-curated fix for a specific GitHub login
 2. `dated`: an entry under `dated_affiliations` in `config/affiliations.yml` ([employers over time](#employers-over-time)); today's employer is used
-3. `email`: author email domain (`email_domains`, e.g. `suse.com` -> SUSE); the most recent mapped email wins, so job changes are handled
+3. `email`: author email domain (`email_domains`, e.g. `suse.com` -> SUSE); the most recent mapped email wins, so job changes are handled; a host under a mapped domain counts as that domain (`a.colossus.nvidia.com` is NVIDIA) and an exact entry beats its parent
 4. `signoff`: domain of a `Signed-off-by:` (DCO) trailer, which is often corporate even when the author email is a `noreply` one
 5. `event_email`: emails the user authored in their other public pushes (GitHub public events API, recent activity only)
 6. `profile_email`: the public email shown on their GitHub profile, if its domain is in `email_domains`
