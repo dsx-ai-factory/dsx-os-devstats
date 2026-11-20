@@ -106,6 +106,8 @@ Because neglect is counted directly, a PR that was merged without a comment is n
 *Throughput*
 - **Typical time to merge** and **9 in 10 are merged within:** from opening to the merge, among merged PRs: the median and the 90th percentile, with the same 20-PR rule and "was" figure.
 
+A **dash** means there is nothing to show, and the hover says why (no PRs in the group, or fewer than 20 PRs to judge a 9-in-10 time by). A real zero shows as **0**.
+
 **Click a number** to list the PRs behind it, under the tables: the PR (linked; the title is known only for PRs still open, the others show as `#123`), repository, author, company, when it was opened, its status, the time to the first reply and to the merge or how long it has been open. A list shows 50 rows and a "Show more" button, can be sorted by Opened, First reply or the last column, and has the same count as the number you clicked. The slowest-tenth lists start with the slowest PR.
 
 **Open PRs now:** the PRs still open when the data was fetched (not limited to the window), by how long they have been open (under 7 days, 7 to 30, 30 to 90, over 90) and by who opened them, with the oldest open external PRs listed (title, repository, author, age, and whether anyone has replied).
