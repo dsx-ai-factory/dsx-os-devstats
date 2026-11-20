@@ -20,14 +20,18 @@
   .sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
   #gen svg { vertical-align:-1px; } #gen.stale { color:var(--una); font-weight:600; }
   #secnav { display:flex; gap:18px; padding:6px 24px 8px; font-size:13px; overflow-x:auto; white-space:nowrap; }
+  #scopebar { max-width:1200px; margin:0 auto; padding:3px 16px 5px; text-align:center; font-size:12px; color:var(--muted); border-top:1px solid var(--line); white-space:normal; } #scopebar b { color:var(--fg); font-weight:600; }
+  #repobar { margin-top:10px; padding-top:10px; border-top:1px solid var(--line); }
   #secnav a:first-child { margin-left:auto; } #secnav a:last-child { margin-right:auto; }  /* centred, and still scrollable from the left on a narrow screen */
-  .card, .kpis, .pair, #overview { scroll-margin-top:var(--banner-h, 110px); }  /* so a jump to a section is not hidden under the banner */ #overview { margin:14px 2px 8px; }
+  .card, .kpis, .pair, #overview, #ppeople, #cocard, #pcountries, #repolist, #hresp, #hsummary { scroll-margin-top:var(--banner-h, 110px); }  /* so a jump to a section is not hidden under the banner */ #overview { margin:14px 2px 8px; }
   .pair { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:12px; } .pair .card { margin:0; min-width:0; }
   @media (max-width:1000px) { .pair { grid-template-columns:1fr; } }
   main { padding:12px 24px 40px; max-width:1200px; margin:0 auto; }
   .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin:12px 0; }
   .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px 16px; margin-bottom:12px; overflow-x:auto; }
-  #excluded { margin-top:14px; } #tiers { margin:8px 0 14px; } #tiers h3 { font-size:14px; margin:0 0 4px; } .tierrow { border-radius:6px; padding:4px 8px; margin:0 -8px; cursor:pointer; } .tierrow:hover { background:var(--bg); } .tierrow.on { outline:2px solid var(--ext); } .tierrow .lens { margin:6px 0 8px; }
+  #excluded { margin-top:14px; } #tiers { margin:8px 0 14px; } #tiers h3 { font-size:14px; margin:0 0 4px; } .tierrow, .tierhead { display:grid; grid-template-columns:150px 92px minmax(120px, 1fr) 96px 96px 108px; column-gap:12px; align-items:center; padding:5px 8px; margin:0 -8px; } .tierrow { border-radius:6px; cursor:pointer; } .tierrow:hover { background:var(--bg); } .tierrow.on { outline:2px solid var(--ext); }
+  .tierhead { color:var(--muted); font-size:12px; padding-bottom:0; } .tnum { text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums; } .tppl { color:var(--muted); font-size:12px; white-space:nowrap; } .tbar { margin:0; min-width:2px; } .sw { display:inline-block; width:9px; height:9px; border-radius:2px; margin-right:5px; } .sw.nv { background:var(--nv); } .sw.ext { background:var(--ext); } .sw.una { background:var(--una); }
+  @media (max-width:760px) { .tierhead { display:none; } .tierrow { grid-template-columns:repeat(3, minmax(0, 1fr)); row-gap:4px; column-gap:8px; } .tierrow .tname { grid-column:1 / 3; } .tierrow .tppl { text-align:right; } .tierrow .tbar { grid-column:1 / -1; } .tierrow .tnum { text-align:left; white-space:normal; font-size:12px; } .tierrow .tnum::before { content:attr(data-label); display:block; color:var(--muted); font-size:11px; } }
   .lens { margin:10px 0 16px; } .lens .legend { margin:6px 0 0; } .lens b { font-size:14px; }
   .kpis .card { margin:0; } .kpi table { margin-top:6px; font-size:12px; } .kpi th, .kpi td { padding:3px 6px; } .kpi th { color:var(--muted); font-weight:500; } .kpi td.n, .kpi th.n { text-align:right; } .kpi td span { display:inline; color:inherit; font-size:inherit; } .kpi b { display:block; font-size:26px; line-height:1.2; } .kpi em { font-style:normal; font-size:13px; display:block; } .kpi span { color:var(--muted); font-size:12px; display:block; }
   h2 { font-size:15px; margin:0 0 4px; } .lede { color:var(--muted); font-size:12px; margin:0 0 10px; }
@@ -50,6 +54,10 @@
 
   #resptable td.thin .cellpick, #resptable th.thin .v { opacity:.6; }  /* a column with few PRs is muted */
   #resptable .indent { padding-left:16px; }
+  .help { display:inline-flex; align-items:center; justify-content:center; width:16px; height:16px; margin-left:6px; border:1px solid var(--line); border-radius:50%; font-size:11px; font-weight:600; color:var(--muted); vertical-align:2px; } .help:hover { color:var(--ext); border-color:var(--ext); }
+  /* a label with a definition on hover is marked, so the hover can be found */
+  th button span[title], #resptable td:first-child > span[title], #opentable td:first-child > span[title] { border-bottom:1px dotted var(--muted); cursor:help; }
+  .hl { color:var(--muted); font-size:12px; margin-left:2px; } .kpilink { display:block; margin-top:6px; font-size:12px; }
   .members { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; } .members a { padding:2px 10px; border:1px solid var(--line); border-radius:999px; background:var(--bg); color:var(--fg); text-decoration:none; font-size:13px; } .members a:hover { background:var(--hover); }
   tr.member td { background:color-mix(in srgb, var(--ext) 12%, transparent); font-weight:600; } tr.member td:first-child { box-shadow:inset 4px 0 0 var(--ext); }
   tr.member + tr.dim td { border-top:2px solid var(--ext); }
@@ -64,6 +72,10 @@
   .tag.ext { background:transparent; color:var(--ext); border-color:var(--ext); } .tag.nv { background:transparent; color:var(--nv); border-color:var(--nv); }
   .tag.una { background:transparent; color:var(--una); border-color:var(--una); }
   .controls { display:flex; gap:12px; align-items:center; margin-bottom:8px; flex-wrap:wrap; font-size:13px; }
+  /* a View choice shown as tabs: the radio buttons stay (they carry the state and the keyboard), the labels look like pills */
+  .seg { gap:6px; } .seg > .ctl { margin-right:4px; } .seg label:has(input[type=radio]) { position:relative; display:inline-flex; align-items:center; gap:5px; padding:5px 13px; border:1px solid var(--line); border-radius:999px; background:var(--card); cursor:pointer; } .seg label:has(input[type=radio]):hover { background:var(--hover); }
+  .seg input[type=radio] { position:absolute; opacity:0; width:1px; height:1px; margin:0; pointer-events:none; } .seg label:has(input[type=radio]:checked) { background:var(--ext); border-color:var(--ext); color:#fff; font-weight:600; } .seg label:has(input[type=radio]:checked) .hl { color:#fff; opacity:.85; } .seg label:has(input[type=radio]:focus-visible) { outline:2px solid var(--ext); outline-offset:2px; }
+  .seg.sm label:has(input[type=radio]) { padding:3px 11px; font-size:12px; }
   input[type=search] { padding:5px 8px; border:1px solid var(--line); border-radius:6px; background:var(--card); color:var(--fg); }
   a { color:var(--ext); text-decoration:none; } details { font-size:13px; } summary { cursor:pointer; color:var(--muted); } #codetails > summary, #pdetails > summary, #adetails > summary, #rdetails > summary, #hdetails > summary { color:inherit; } #codetails > summary h2, #pdetails > summary h2, #adetails > summary h2, #rdetails > summary h2, #hdetails > summary h2 { display:inline; }
   .heat { width:auto; border-collapse:separate; border-spacing:2px; } .heat td,.heat th { border:0; padding:0; text-align:center; }
@@ -86,10 +98,11 @@
     <a class="gh" href="https://github.com/dsx-ai-factory/dsx-os-devstats" title="dsx-os-devstats on GitHub" aria-label="dsx-os-devstats on GitHub"><svg viewBox="0 0 16 16" width="22" height="22" aria-hidden="true" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
     <div class="sub">Contributors across <a href="repos.yml">DSX OS repos</a> · <a href="pulse.svg">Summary card</a> · <span id="gen"></span></div>
   </div>
-  <nav id="secnav" aria-label="Sections"><a href="#overview">Overview</a><a href="#overtime">Activity</a><a href="#pcard">Contributors</a><a href="#cocard">Companies</a><a href="#repolist">Repositories</a><a href="#health">Health</a></nav>
+  <nav id="secnav" aria-label="Sections"><a href="#overview">Overview</a><a href="#overtime">Activity</a><a href="#health">Health</a><a href="#pcard">Contributions</a></nav>
+  <div id="scopebar" aria-live="polite"><span id="scopetext"></span> <a href="#overview">change</a></div>
 </header>
 <main>
-  <h2 id="overview">Overview</h2>
+  <h2 id="overview">Overview <a class="help" href="#definition" title="What counts as a contribution, and what External and Unaffiliated mean">?</a></h2>
   <div class="card" id="windowcard">
     <p class="winlabel" id="winlabel"></p>
     <p class="lede" id="winnote"></p>
@@ -99,14 +112,13 @@
       <label>End date<input type="date" id="to"></label>
       <span class="err" id="winerr"></span>
     </div>
+    <div id="repobar"></div>
   </div>
-  <div class="card" id="repobar"></div>
   <div class="kpis" id="kpis"></div>
-  <p class="sub" id="kpinote"><b>External</b> is a company other than NVIDIA. <b>Unaffiliated</b> means no company was identified, so it is not counted as external. Contributions are <a href="#definition">defined below</a>.</p>
 
-  <div class="card" id="overtime"><details open id="adetails"><summary><h2>Activity</h2></summary>
+  <div class="card" id="overtime"><details open id="adetails"><summary><h2>Activity <a class="help" href="#definition" title="What counts as a contribution">?</a></h2></summary>
+    <div class="controls seg" id="tview"></div>
     <p class="lede" id="tlede"></p>
-    <div class="controls" id="tview"></div>
     <details id="gcustom"><summary id="gsum"></summary>
       <div class="controls" id="gtypes"></div>
       <div class="controls" id="gsers"></div>
@@ -115,7 +127,7 @@
     <div class="legend" id="glegend"></div>
     <div id="growth"></div>
     <div id="permonth" hidden>
-      <div class="legend"><span><i class="nv"></i>NVIDIA</span><span><i class="ext"></i>External company</span><span><i class="una"></i>Unaffiliated (no company identified)</span></div>
+      <div class="legend"><span title="NVIDIA and other internal companies"><i class="nv"></i>NVIDIA</span><span title="A company other than NVIDIA was identified"><i class="ext"></i>External</span><span title="No company identified, so not counted as external"><i class="una"></i>Unaffiliated</span></div>
       <div id="trend"></div>
     </div>
     <div id="peoplebox" hidden>
@@ -126,55 +138,8 @@
       <p class="sub" id="pnote"></p>
     </div></details></div>
 
-  <div class="card" id="pcard"><details open id="pdetails"><summary><h2>Contributors</h2></summary>
-    <div class="controls" id="pviewbar" hidden><b class="ctl">View</b><label><input type="radio" name="pview" value="people" checked autocomplete="off"> People</label><label><input type="radio" name="pview" value="countries" autocomplete="off"> Countries</label></div>
-    <div id="ppeople">
-    <div id="tiers"></div>
-    <div class="legend"><span><i style="background:var(--t-pr)"></i>PRs</span><span><i style="background:var(--t-issue)"></i>Issues</span><span><i style="background:var(--t-prc)"></i>PR comments</span><span><i style="background:var(--t-ic)"></i>Issue comments</span></div>
-    <div class="controls"><input type="search" id="q" placeholder="Filter by name, login, company"></div>
-    <div class="controls" id="ptype"><b class="ctl">Show</b> <label><input type="checkbox" value="nv" checked> NVIDIA</label> <label><input type="checkbox" value="ext" checked> External</label> <label><input type="checkbox" value="una" checked> Unaffiliated</label></div>
-    <div class="controls" id="pkinds"></div>
-    <p class="sub" id="pplnote"></p>
-    <div class="scroll" id="pscroll"><table id="people"></table></div>
-    <details id="excluded" hidden><summary id="exsum">Excluded accounts</summary>
-    <p class="lede">Accounts that are not people, left out of every number on this page. These are all-time totals: they do not follow the selected dates or the tier filter. A <b>bot</b> is an app such as dependabot, a <b>service account</b> is a CI account with an ordinary name, and a <b>deleted account</b> is GitHub's placeholder (<code>ghost</code>): real people did that work, but we cannot tell who.</p>
-    <table id="extable"></table></details>
-    </div>
-    <div id="pcountries" hidden>
-    <p class="lede">Where contributors are, from the location on their GitHub profile, for the people active in the selected dates. Counts only: no person's location is shown. The location is free text, so it is read as best it can be and the rest is counted as Unknown.</p>
-    <div class="controls"><b class="ctl">Show</b><label><input type="radio" name="ctview" value="table" checked autocomplete="off"> Table</label><label><input type="radio" name="ctview" value="map" autocomplete="off"> Map</label>
-      <span id="ctshade" hidden><b class="ctl">Shade by</b><label><input type="radio" name="ctshade" value="contributors" checked autocomplete="off"> Contributors</label><label><input type="radio" name="ctshade" value="contributions" autocomplete="off"> Contributions</label></span></div>
-    <p class="sub" id="ctcount"></p>
-    <div id="cttable">
-    <div class="controls"><input type="search" id="ctq" placeholder="Search countries"></div>
-    <div class="legend"><span><i class="nv"></i>NVIDIA</span><span><i class="ext"></i>From other companies</span><span><i class="una"></i>No company identified</span></div>
-    <table id="countries"></table>
-    </div>
-    <div id="ctmap" hidden></div>
-    </div>
-    </details></div>
-
-  <div class="card" id="cocard"><details open id="codetails"><summary><h2>Companies</h2></summary>
-    <div class="controls"><b class="ctl">View</b><label><input type="radio" name="coview" value="table" checked autocomplete="off"> Table</label><label><input type="radio" name="coview" value="month" autocomplete="off"> By month</label><label><input type="checkbox" id="conv"> Include NVIDIA</label></div>
-    <div id="cotable">
-    <div class="controls"><input type="search" id="coq" placeholder="Search companies or people"><label><input type="checkbox" id="corepos" checked> Show repositories</label></div>
-    <p class="lede" id="coLede"></p>
-    <div class="legend groups">
-      <span class="lg"><b class="ctl">Contribution type</b><span><i style="background:var(--t-commit)"></i>Direct commits</span><span><i style="background:var(--t-pr)"></i>PRs</span><span><i style="background:var(--t-issue)"></i>Issues</span><span><i style="background:var(--t-comment)"></i>Comments</span></span>
-      <span class="lg"><b class="ctl">Company type</b><span><i class="nv"></i>NVIDIA</span><span><i class="ext"></i>External company</span><span><i class="una"></i>Unaffiliated (no company identified)</span></span>
-    </div>
-    <p class="sub" id="cocount"></p>
-    <div class="scroll"><table id="companies"></table></div>
-    </div>
-    <div id="comonth" hidden>
-    <p class="lede">Contributions per company per month; darker is more.</p>
-    <div id="heat"></div>
-    </div></details></div>
-
-  <div class="card" id="repolist"><details open id="rdetails"><summary><h2>Repositories</h2></summary><p class="lede">Contributors per repo, split by NVIDIA, other companies and no company identified. Click a repository or a group to filter the page to it.</p><div class="legend"><span><i class="nv"></i>NVIDIA</span><span><i class="ext"></i>From other companies</span><span><i class="una"></i>No company identified</span></div><div id="groupsbox"><h3>Groups</h3><table id="groups"></table><h3>Repositories</h3></div><table id="repos"></table></details></div>
-
-  <div class="card" id="health"><details open id="hdetails"><summary><h2>Community health</h2></summary>
-    <div class="controls" id="hviewbar" hidden><b class="ctl">View</b><label><input type="radio" name="hview" value="summary" checked autocomplete="off"> Summary</label><label><input type="radio" name="hview" value="responsiveness" autocomplete="off"> PR handling</label></div>
+  <div class="card" id="health"><details open id="hdetails"><summary><h2>Health <a class="help" href="#definition" title="What counts as a contribution">?</a></h2></summary>
+    <div class="controls seg" id="hviewbar" hidden><b class="ctl">View</b><label><input type="radio" name="hview" value="summary" checked autocomplete="off"> Summary</label><label><input type="radio" name="hview" value="handling" autocomplete="off"> PR handling</label></div>
     <div id="hsummary">
     <p class="lede">How the work is spread across people and companies, and who is new, for the selected window and repository.</p>
     <div class="kpis" id="healthkpis"></div>
@@ -204,6 +169,56 @@
     </div>
     </details></div>
 
+  <div class="card" id="pcard"><details open id="pdetails"><summary><h2>Contributions <a class="help" href="#definition" title="What counts as a contribution, and what External and Unaffiliated mean">?</a></h2></summary>
+    <div class="controls seg" id="cviewbar"><b class="ctl">View</b>
+      <label><input type="radio" name="cview" value="contributors" checked autocomplete="off"> By contributor <span class="hl" id="hl-contributors"></span></label>
+      <label><input type="radio" name="cview" value="companies" autocomplete="off"> By company <span class="hl" id="hl-companies"></span></label>
+      <label><input type="radio" name="cview" value="repositories" autocomplete="off"> By repository <span class="hl" id="hl-repositories"></span></label>
+      <label id="cview-countries"><input type="radio" name="cview" value="countries" autocomplete="off"> By country <span class="hl" id="hl-countries"></span></label></div>
+    <div id="ppeople">
+    <p class="lede">Everyone who contributed in the selected window, with their company, tier and what they did.</p>
+    <div id="tiers"></div>
+    <div class="controls"><input type="search" id="q" placeholder="Filter by name, login, company"></div>
+    <div class="controls" id="ptype"><b class="ctl">Show</b> <label><input type="checkbox" value="nv" checked> NVIDIA</label> <label><input type="checkbox" value="ext" checked> External</label> <label><input type="checkbox" value="una" checked> Unaffiliated</label></div>
+    <div class="controls" id="pkinds"></div>
+    <p class="sub" id="pplnote"></p>
+    <div class="legend"><span><i style="background:var(--t-commit)"></i>Direct commits</span><span><i style="background:var(--t-pr)"></i>PRs</span><span><i style="background:var(--t-issue)"></i>Issues</span><span><i style="background:var(--t-prc)"></i>PR comments</span><span><i style="background:var(--t-ic)"></i>Issue comments</span></div>
+    <div class="scroll" id="pscroll"><table id="people"></table></div>
+    <details id="excluded" hidden><summary id="exsum">Excluded accounts</summary>
+    <p class="lede">Accounts that are not people, left out of every number on this page. These are all-time totals: they do not follow the selected dates or the tier filter. A <b>bot</b> is an app such as dependabot, a <b>service account</b> is a CI account with an ordinary name, and a <b>deleted account</b> is GitHub's placeholder (<code>ghost</code>): real people did that work, but we cannot tell who.</p>
+    <table id="extable"></table></details>
+    </div>
+    <div id="cocard" hidden>
+    <div class="controls seg sm"><b class="ctl">Display</b><label><input type="radio" name="coview" value="table" checked autocomplete="off"> Table</label><label><input type="radio" name="coview" value="month" autocomplete="off"> By month</label><label><input type="checkbox" id="conv"> Include NVIDIA</label></div>
+    <div id="cotable">
+    <div class="controls"><input type="search" id="coq" placeholder="Search companies or people"><label><input type="checkbox" id="corepos" checked> Show repositories</label></div>
+    <p class="lede" id="coLede"></p>
+    <div class="legend groups">
+      <span class="lg"><b class="ctl">Contribution type</b><span><i style="background:var(--t-commit)"></i>Direct commits</span><span><i style="background:var(--t-pr)"></i>PRs</span><span><i style="background:var(--t-issue)"></i>Issues</span><span><i style="background:var(--t-comment)"></i>Comments</span></span>
+      <span class="lg"><b class="ctl">Company type</b><span title="NVIDIA and other internal companies"><i class="nv"></i>NVIDIA</span><span title="A company other than NVIDIA was identified"><i class="ext"></i>External</span><span title="No company identified, so not counted as external"><i class="una"></i>Unaffiliated</span></span>
+    </div>
+    <p class="sub" id="cocount"></p>
+    <div class="scroll"><table id="companies"></table></div>
+    </div>
+    <div id="comonth" hidden>
+    <p class="lede">Contributions per company per month; darker is more.</p>
+    <div id="heat"></div>
+    </div>    </div>
+    <div id="pcountries" hidden>
+    <p class="lede">Where contributors are, from the location on their GitHub profile, for the people active in the selected dates. Counts only: no person's location is shown. The location is free text, so it is read as best it can be and the rest is counted as Unknown.</p>
+    <div class="controls seg sm"><b class="ctl">Display</b><label><input type="radio" name="ctview" value="table" checked autocomplete="off"> Table</label><label><input type="radio" name="ctview" value="map" autocomplete="off"> Map</label>
+      <span id="ctshade" hidden><b class="ctl">Shade by</b><label><input type="radio" name="ctshade" value="contributors" checked autocomplete="off"> Contributors</label><label><input type="radio" name="ctshade" value="contributions" autocomplete="off"> Contributions</label></span></div>
+    <p class="sub" id="ctcount"></p>
+    <div id="cttable">
+    <div class="controls"><input type="search" id="ctq" placeholder="Search countries"></div>
+    <div class="legend"><span title="NVIDIA and other internal companies"><i class="nv"></i>NVIDIA</span><span title="A company other than NVIDIA was identified"><i class="ext"></i>External</span><span title="No company identified, so not counted as external"><i class="una"></i>Unaffiliated</span></div>
+    <table id="countries"></table>
+    </div>
+    <div id="ctmap" hidden></div>
+    </div>
+    <div id="repolist" hidden><p class="lede">Contributors per repo, split by NVIDIA, external and unaffiliated. Click a repository or a group to filter the page to it. <b>Bus factor</b> is the fewest people who account for half of a repository's contributions, and <b>elephant factor</b> is the same for companies; <b>external companies</b> are companies other than NVIDIA.</p><div class="legend"><span title="NVIDIA and other internal companies"><i class="nv"></i>NVIDIA</span><span title="A company other than NVIDIA was identified"><i class="ext"></i>External</span><span title="No company identified, so not counted as external"><i class="una"></i>Unaffiliated</span></div><div id="groupsbox"><h3>Groups</h3><table id="groups"></table><h3>Repositories</h3></div><table id="repos"></table></div>
+    </details></div>
+
   <div class="card" id="definition"><details><summary>What counts as a contribution</summary>
     <p id="defn"></p>
     <p>Bots are excluded, and comment text is never stored. A <b>direct commit</b> is one that is not the squash or merge commit of a pull request, so a PR is never counted twice (once as the PR and once as its commit). Merge commits are not counted. Review approvals without a comment are not counted.</p>
@@ -229,8 +244,12 @@ function freshness(collectedIso, builtIso, now = Date.now()) {
   const apart = (b - c) / 36e5 > 6, stale = hours > 36;
   return { stale, label: `Data collected from GitHub ${when(c, FULL)}; site built ${when(b, FULL)}${stale ? "; the data may be stale" : ""}`,  // for screen readers: always both times
            text: `${when(c, DAY)}${apart ? " · built " + when(b, HM) : ""}${stale ? " · may be stale" : ""}`,
-           title: `Data collected from GitHub: ${when(c, FULL)} (${ago})\nSite built: ${when(b, FULL)}` };
+           title: `Data collected from GitHub: ${when(c, FULL)} (${ago}; ${c.toISOString().slice(0, 16).replace("T", " ")} UTC)\nSite built: ${when(b, FULL)} (${b.toISOString().slice(0, 16).replace("T", " ")} UTC)` };
 }
+
+// Times are shown in Pacific time, like the banner. The days in the data are UTC days, so the dates in the windows are dates, not times.
+const PT_ZONE = "America/Los_Angeles";
+const ptOf = s => new Date(s.length > 10 ? s + "Z" : s + "T00:00:00Z").toLocaleString("en-US", { timeZone: PT_ZONE, month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", timeZoneName: "short" });
 // Headings keep a scroll offset equal to the banner's height, measured here (not after the data loads) and again whenever the banner's size
 // changes: a window resize, larger text, the freshness line filling in. A banner that is not sticky (short screens) needs no offset.
 const banner = document.getElementById("banner");
@@ -289,7 +308,7 @@ fetch("data.json").then(r => r.json()).then(d => {
   const fromEl = document.getElementById("from"), toEl = document.getElementById("to"), errEl = document.getElementById("winerr");
   fromEl.min = toEl.min = firstDay; fromEl.max = toEl.max = lastDay;
   const PRESETS = [["All time", firstDay, lastDay],
-    ...(HAS_RECENT ? [["Last 24 hours", H24_FROM, AS_OF, "The 24 hours before the data was refreshed, down to the minute (UTC)", true]] : []),
+    ...(HAS_RECENT ? [["Last 24 hours", H24_FROM, AS_OF, "The 24 hours before the data was refreshed, down to the minute", true]] : []),
     ["Last 7 days", addDays(lastDay, -6), lastDay], ["Last 30 days", addDays(lastDay, -29), lastDay], ["Last 90 days", addDays(lastDay, -89), lastDay], ["Last 12 months", addDays(lastDay, -364), lastDay]];
   const setWindow = (from, to) => {
     if (!valid(from) || !valid(to)) { errEl.textContent = "Enter both dates."; return; }
@@ -322,7 +341,7 @@ fetch("data.json").then(r => r.json()).then(d => {
     if (rowCls) r = [...r.filter(x => rowCls(x) === "member"), ...r.filter(x => rowCls(x) !== "member")];  // members of the selected group first, in the chosen order
     const total = r.length; r = r.slice(0, limit);  // the limit applies after sorting, so the rows shown are the top ones
     el.innerHTML = "<thead><tr>" + cols.map(c => `<th class="${c.n ? "n" : ""}" data-k="${c.k}"${st.key === c.k ? ` aria-sort="${st.desc ? "descending" : "ascending"}"` : ""}><button type="button">${c.h}</button></th>`).join("") + "</tr></thead><tbody>" +
-      (r.map((x, i) => `<tr${rowCls && rowCls(x) ? ` class="${rowCls(x)}"` : ""}>` + cols.map(c => `<td class="${c.n ? "n" : ""}">${c.f ? c.f(x, i) : esc(x[c.k])}</td>`).join("") + "</tr>").join("") || `<tr><td colspan="${cols.length}" class="sub">${emptyMsg}</td></tr>`) + "</tbody>";
+      (r.map((x, i) => `<tr${rowCls && rowCls(x) ? ` class="${rowCls(x)}"` : ""}>` + cols.map(c => `<td class="${c.n ? "n" : ""}">${c.f ? c.f(x, i) : typeof x[c.k] === "number" ? x[c.k].toLocaleString() : esc(x[c.k])}</td>`).join("") + "</tr>").join("") || `<tr><td colspan="${cols.length}" class="sub">${emptyMsg}</td></tr>`) + "</tbody>";
     // Each header holds a native button, so it keeps its header role and works from the keyboard. A click anywhere in the cell sorts;
     // render() rebuilds the headers, so a keyboard sort (a click with detail 0) puts focus back on its button.
     el.querySelectorAll("th").forEach(th => th.onclick = e => {
@@ -334,7 +353,7 @@ fetch("data.json").then(r => r.json()).then(d => {
   const GTYPES = [["commit", "Direct commits", 0], ["pr", "PRs", 1], ["issue", "Issues", 2], ["pr_comment", "PR comments", 3], ["issue_comment", "Issue comments", 4]];
   const gOn = new Set(GTYPES.map(t => t[0]).filter(k => counted.has(k)));
   const gbox = document.getElementById("gtypes");
-  gbox.innerHTML = '<b class="ctl">Count</b>' + GTYPES.map(([k, n]) => `<label><input type="checkbox" data-k="${k}"${gOn.has(k) ? " checked" : ""}> ${n}</label>`).join("");
+  gbox.innerHTML = '<b class="ctl" title="Changes this chart only; the rest of the page follows config/metrics.yml">Count</b>' + GTYPES.map(([k, n]) => `<label><input type="checkbox" data-k="${k}"${gOn.has(k) ? " checked" : ""}> ${n}</label>`).join("");
   gbox.querySelectorAll("input").forEach(i => i.onchange = () => { i.checked ? gOn.add(i.dataset.k) : gOn.delete(i.dataset.k); render(); });
   const GSER = [["nv", "NVIDIA"], ["ext", "External companies"], ["una", "Unaffiliated"]], gS = new Set(GSER.map(x => x[0]));
   const gsBox = document.getElementById("gsers");
@@ -391,7 +410,7 @@ fetch("data.json").then(r => r.json()).then(d => {
     const X = day => L + (W - L - R) * (ms(day) - t0) / (t1 - t0), Y = v => T + (H - T - B) * (1 - v / top);
     let svg = `<svg viewBox="0 0 ${W} ${H}" width="100%" style="max-height:300px">`;
     for (let i = 0; i <= 4; i++) { const v = Math.round(top * i / 4), y = Y(v); svg += `<line x1="${L}" x2="${W - R}" y1="${y}" y2="${y}" stroke="var(--line)"/><text x="${L - 6}" y="${y + 4}" text-anchor="end">${v}</text>`; }
-    [[start < win.from ? win.from : start, "start"], [new Date((t0 + t1) / 2).toISOString().slice(0, win.hours ? 16 : 10), "middle"], [win.to, "end"]].forEach(([day, a]) => svg += `<text x="${X(day)}" y="${H - 5}" text-anchor="${a}">${tsText(day)}</text>`);
+    [[start < win.from ? win.from : start, "start"], [new Date((t0 + t1) / 2).toISOString().slice(0, win.hours ? 16 : 10), "middle"], [win.to, "end"]].forEach(([day, a]) => svg += `<text x="${X(day)}" y="${H - 5}" text-anchor="${a}">${win.hours ? ptOf(day) : tsText(day)}</text>`);
     for (const [c, n] of SER) {
       const line = pts.map((p, i) => `${i ? "L" : "M"}${X(p.day).toFixed(1)},${Y(p[c]).toFixed(1)}`).join(" ");
       svg += `<path d="${line}" fill="none" stroke="${lineColor(c)}" stroke-width="${c === "all" ? 2.5 : 2}" ${c === "all" ? 'stroke-dasharray="6 3"' : ""}><title>${n}: ${pts[pts.length - 1][c]}</title></path>`;
@@ -406,7 +425,7 @@ fetch("data.json").then(r => r.json()).then(d => {
   const pShow = () => new Set([...ex.querySelectorAll("input:checked")].map(i => i.value));  // which kinds of people the contributor table shows
   const PK = [["commit", "commits", "Direct commits"], ["pr", "prs", "PRs"], ["issue", "issues", "Issues"], ["pr_comment", "pr_comments", "PR comments"], ["issue_comment", "issue_comments", "Issue comments"]].filter(k => counted.has(k[0]));
   const pkBox = document.getElementById("pkinds");  // which kinds of contribution the contributor table counts; the rest of the page follows config/metrics.yml
-  pkBox.innerHTML = '<b class="ctl">Count</b> ' + PK.map(([k, f, n]) => `<label><input type="checkbox" value="${f}" checked> ${n}</label>`).join(" ");
+  pkBox.innerHTML = '<b class="ctl" title="Changes this table only; the rest of the page follows config/metrics.yml">Count</b> ' + PK.map(([k, f, n]) => `<label><input type="checkbox" value="${f}" checked> ${n}</label>`).join(" ");
   pkBox.querySelectorAll("input").forEach(i => i.onchange = () => render());
   q.oninput = () => render();
   const concPct = document.getElementById("concpct"), concModes = document.querySelectorAll('input[name="concmode"]');
@@ -416,22 +435,41 @@ fetch("data.json").then(r => r.json()).then(d => {
   const drawMap = (CT, shade) => {
     const by = new Map(CT.map(r => [r.country, r])), max = Math.max(1, ...CT.filter(r => r.country !== DevStats.UNKNOWN_COUNTRY).map(r => r[shade]));
     const fill = v => v ? `color-mix(in srgb, var(--ext) ${Math.round(15 + 85 * Math.log(1 + v) / Math.log(1 + max))}%, var(--card))` : "var(--hover)";
-    const tip = (n, r) => `${n}${r ? `: ${r.contributors.toLocaleString()} contributors (${r.nvidia} NVIDIA, ${r.other_company} other companies, ${r.no_company} no company), ${r.contributions.toLocaleString()} contributions` : ""}`;
+    const tip = (n, r) => `${n}${r ? `: ${r.contributors.toLocaleString()} contributors (${r.nvidia} NVIDIA, ${r.other_company} external, ${r.no_company} unaffiliated), ${r.contributions.toLocaleString()} contributions` : ""}`;
     const label = shade === "contributors" ? "contributors" : "contributions", unknown = by.get(DevStats.UNKNOWN_COUNTRY);
     document.getElementById("ctmap").innerHTML = `<svg viewBox="0 0 ${world.width} ${world.height}" role="img" aria-label="World map shaded by ${label} per country" style="width:100%;height:auto;display:block">
       ${world.shapes.map(sh => { const r = by.get(sh.name); return `<path d="${sh.d}" style="fill:${fill(r && r[shade])};stroke:var(--card);stroke-width:.5"><title>${esc(tip(sh.name, r))}</title></path>`; }).join("")}
       ${world.markers.map(m => { const r = by.get(m.name); return `<circle cx="${m.x}" cy="${m.y}" r="4" style="fill:${fill(r && r[shade])};stroke:var(--muted);stroke-width:.7"><title>${esc(tip(m.name, r))}</title></circle>`; }).join("")}</svg>
       <div class="legend"><span>Fewer ${label}</span><span style="width:160px;height:10px;border-radius:5px;border:1px solid var(--line);background:linear-gradient(to right,${fill(1)},${fill(max)})"></span><span>${max.toLocaleString()} ${label} in the busiest country</span>${unknown ? `<span>· Unknown: ${unknown.contributors.toLocaleString()} contributors, not on the map</span>` : ""}</div>`;
   };
-  // a link into the Summary view (such as #conc) has to show it first: fragment navigation does not reveal hidden content
-  const showTarget = el => { if (el && el.closest("#hsummary") && document.getElementById("hsummary").hidden) { document.querySelector("input[name=hview][value=summary]").checked = true; hvSync(); el.scrollIntoView(); } };
+  // ---- cards with a View choice show one pane at a time. The choice is kept in the URL (?param=value, nothing for the first view),
+  // and a link to something inside a hidden pane shows that pane first: fragment navigation does not reveal hidden content.
+  const VIEWS = [];
+  const makeViews = (name, param, panes) => {  // panes: { view value: id of its element }, the first is the default
+    const radios = [...document.querySelectorAll(`input[name=${name}]`)], first = Object.keys(panes)[0];
+    const v = {
+      panes, get: () => (radios.find(r => r.checked) || radios[0]).value,
+      paint: () => { const cur = v.get(); for (const [val, id] of Object.entries(panes)) document.getElementById(id).hidden = val !== cur; },
+      sync: () => { v.paint(); const url = new URL(location); v.get() === first ? url.searchParams.delete(param) : url.searchParams.set(param, v.get()); history.replaceState(null, "", url); },
+      set: value => { const r = radios.find(x => x.value === value && !x.closest("label").hidden); if (!r) return false; r.checked = true; v.sync(); return true; },
+    };
+    // a view chosen by hand drops a fragment that points into a pane it just hid, or a reload would open that pane again
+    radios.forEach(r => r.onchange = () => {
+      v.sync();
+      const el = hashTarget();
+      if (el && Object.values(panes).some(id => { const p = document.getElementById(id); return p.contains(el) && p.hidden; })) { const url = new URL(location); url.hash = ""; history.replaceState(null, "", url); }
+    });
+    if (qs.get(param)) v.set(qs.get(param)); else v.paint();  // a link to a view opens it
+    VIEWS.push(v); return v;
+  };
+  // show the pane that holds a link's target; a view that is not available (its radio is hidden) is not shown and the page does not scroll
+  const revealTarget = el => { if (el) for (const v of VIEWS) for (const [val, id] of Object.entries(v.panes)) { const pane = document.getElementById(id); if (pane.contains(el) && pane.hidden) { if (v.set(val)) el.scrollIntoView(); return; } } };
   const hashTarget = () => location.hash.length > 1 ? document.getElementById(decodeURIComponent(location.hash.slice(1))) : null;
-  window.addEventListener("hashchange", () => showTarget(hashTarget()));
-  document.addEventListener("click", e => { const a = e.target.closest && e.target.closest('a[href^="#"]'); if (a && a.getAttribute("href").length > 1) showTarget(document.getElementById(decodeURIComponent(a.getAttribute("href").slice(1)))); });
-  const hvSync = () => { const r = document.querySelector("input[name=hview]:checked").value === "responsiveness"; document.getElementById("hsummary").hidden = r; document.getElementById("hresp").hidden = !r; };
-  document.querySelectorAll("input[name=hview]").forEach(r => r.onchange = hvSync);
-  const pvSync = () => { const c = document.querySelector("input[name=pview]:checked").value === "countries"; document.getElementById("ppeople").hidden = c; document.getElementById("pcountries").hidden = !c; };
-  document.querySelectorAll("input[name=pview]").forEach(r => r.onchange = pvSync);
+  window.addEventListener("hashchange", () => revealTarget(hashTarget()));
+  document.addEventListener("click", e => { const a = e.target.closest && e.target.closest('a[href^="#"]'); if (a && a.getAttribute("href").length > 1) revealTarget(document.getElementById(decodeURIComponent(a.getAttribute("href").slice(1)))); });
+  const cViews = makeViews("cview", "contributions", { contributors: "ppeople", companies: "cocard", repositories: "repolist", countries: "pcountries" });
+  const hViews = makeViews("hview", "health", { summary: "hsummary", handling: "hresp" });
+  revealTarget(hashTarget());
   const ctSync = () => { const m = document.querySelector("input[name=ctview]:checked").value === "map"; document.getElementById("cttable").hidden = m; document.getElementById("ctmap").hidden = !m; document.getElementById("ctshade").hidden = !m; };
   document.querySelectorAll("input[name=ctview], input[name=ctshade]").forEach(r => r.onchange = () => { ctSync(); render(); });
   const ctq = document.getElementById("ctq"); ctq.oninput = () => render();
@@ -443,8 +481,9 @@ fetch("data.json").then(r => r.json()).then(d => {
   const render = () => {
     const R = compute(), days = win.hours ? 1 : daysBetween(win.from, win.to);
     fromEl.value = win.from.slice(0, 10); toEl.value = win.to.slice(0, 10);
-    document.getElementById("winlabel").textContent = win.hours ? `Contributions in the last 24 hours (${tsText(win.from)} to ${tsText(win.to)} UTC)` : `Contributions from ${win.from} to ${win.to} (${days} day${days === 1 ? "" : "s"})`;
-    document.getElementById("winnote").textContent = win.hours ? `Everything below covers the 24 hours before the data was refreshed (${tsText(AS_OF)} UTC), by the minute.` : `Everything below follows this window. Data starts ${firstDay}, the earliest date you can pick.`;
+    document.getElementById("winlabel").textContent = win.hours ? `Contributions in the last 24 hours (${ptOf(win.from)} to ${ptOf(win.to)})` : `Contributions from ${win.from} to ${win.to} (${days} day${days === 1 ? "" : "s"})`;
+    document.getElementById("winlabel").title = "The days in the data are UTC days, so these are dates; times elsewhere on the page are in Pacific time.";
+    document.getElementById("winnote").textContent = win.hours ? `Everything below covers the 24 hours before the data was refreshed (${ptOf(AS_OF)}), by the minute.` : `Everything below follows this window. Data starts ${firstDay}, the earliest date you can pick.`;
     const pr = document.getElementById("presets"); pr.innerHTML = "";
     PRESETS.forEach(([name, f, t, tip, hrs]) => { const b = document.createElement("button"); b.textContent = name; if (tip) b.title = tip; b.className = hrs ? (win.hours ? "on" : "") : (!win.hours && f === win.from && t === win.to ? "on" : ""); b.onclick = () => hrs ? setHours() : setWindow(f, t); pr.appendChild(b); });
 
@@ -454,25 +493,31 @@ fetch("data.json").then(r => r.json()).then(d => {
     if (rp) bar.innerHTML = `Showing only <b>${esc(rp.name)}</b> <span class="sub">${esc(rp.description || "")}</span> · <a href="${esc(rp.url)}">View on GitHub ↗</a> · <a href="#" id="clearrepo">Show all repositories</a>`;
     if (gp) bar.innerHTML = `Showing only the <b>${esc(gp.name)}</b> group (${gp.repos.length} ${gp.repos.length === 1 ? "repository" : "repositories"}) · <a href="#" id="clearrepo">Show all repositories</a>
       <div class="members">${[...gp.repos].sort((a, b) => a.toLowerCase().localeCompare(b.toLowerCase())).map(n => `<a href="#" class="pick" data-repo="${esc(n)}" title="Show only this repository">${esc(n)}</a>`).join("")}</div>`;
+    // the scope line pinned under the top bar: what every number below is about
+    const winText = win.hours ? "the last 24 hours" : win.from === firstDay && win.to === lastDay ? `all time (${win.from} to ${win.to})` : `${win.from} to ${win.to}`;
+    document.getElementById("scopetext").innerHTML = `Showing <b>${esc(winText)}</b> · <b>${gp ? esc(gp.name) + " group" : rp ? esc(rp.name) : "all " + d.repos.length + " repositories"}</b>${rp || gp ? ' · <a href="#" id="scopeclear">show all</a>' : ""}`;
+    const sc = document.getElementById("scopeclear"); if (sc) sc.onclick = e => { e.preventDefault(); setRepo(repoSel); };
     if (rp || gp) document.getElementById("clearrepo").onclick = e => { e.preventDefault(); setRepo(repoSel); };
     bar.querySelectorAll(".members a.pick").forEach(a => a.onclick = e => { e.preventDefault(); setRepo(a.dataset.repo); });
+
+    // the PR handling numbers, for the Overview card and for the PR handling view. 24 hours is too short to measure how long PRs take, so with that window they use the last date range chosen (all dates if none)
+    const rWin = win.hours ? rangeWin : win, RP = DevStats.responsiveness(d, rWin, repoSel);
+    const dur = m => m == null ? "–" : m < 60 ? `${Math.round(m)} min` : m < 2880 ? `${+(m / 60).toFixed(1)} h` : `${+(m / 1440).toFixed(1)} days`;
 
     // KPIs
     const ppl = R.people, K = DevStats.kpis(d, R, repoSel), M = K.merged_prs, C = K.contributors, n0 = v => v.toLocaleString();
     // each bar splits NVIDIA / external (company identified) / unaffiliated
     const SPLIT = [["nvidia", "NVIDIA", "nv"], ["external", "External", "ext"], ["unaffiliated", "Unaffiliated", "una"]];
-    const lens = (label, note, g, scale = 100) => `<div class="lens"><b>${label}</b> <span class="sub">${note}</span>
-      <div class="stack" style="width:${scale}%;margin-top:6px">${SPLIT.map(([k, n, c]) => g[k] ? `<i class="${c}" title="${n}: ${n0(g[k])}" style="flex:${g[k]}"></i>` : "").join("")}</div>
-      <div class="legend">${SPLIT.map(([k, n, c]) => `<span><i class="${c}"></i>${n} ${g[k + "_label"]} (${n0(g[k])})</span>`).join("")}</div></div>`;
     const splitText = g => SPLIT.map(([k, n]) => `${g[k + "_label"]} ${n === "NVIDIA" ? n : n.toLowerCase()}`).join(" · ");  // 62% NVIDIA · 30% external · 8% unaffiliated
     const splitBar = g => `<div class="stack" style="margin:8px 0 6px">${SPLIT.map(([k, n, c]) => g[k] ? `<i class="${c}" title="${n}: ${n0(g[k])} (${g[k + "_label"]})" style="flex:${g[k]}"></i>` : "").join("")}</div>`;
     document.getElementById("kpis").innerHTML = [
-      [K.repositories, K.repositories === 1 ? "repository" : "repositories", gp ? `${esc(gp.name)} group` : repoSel || '<a href="#repolist">see the list below ↓</a>'],
-      [n0(K.contributions.total), "contributions", splitText(K.contributions), K.contributions],
-      [n0(M.total), "merged PRs", splitText(M), M],
-      [n0(C.total), "contributors", splitText(C), C],
-      [K.external_companies, "external companies", "employing the " + n0(C.external) + " external contributors; unaffiliated people are not included"],
-    ].map(([v, l, sub, g]) => `<div class="card kpi"><b>${v}</b><em>${l}</em>${g ? splitBar(g) : ""}${sub ? `<span>${sub}</span>` : ""}</div>`).join("");
+      [K.repositories, K.repositories === 1 ? "repository" : "repositories", gp ? `${esc(gp.name)} group` : repoSel || "", null, ["#repolist", "by repository"]],
+      [n0(K.contributions.total), "contributions", splitText(K.contributions), K.contributions, ["#overtime", "over time"]],
+      [n0(M.total), "merged PRs", splitText(M), M, RP ? ["#hresp", "PR handling"] : ["#health", "health"]],
+      ...(RP && RP.window ? [[dur(RP.window.ext.medianReply), "typical first reply, External PRs", `NVIDIA ${dur(RP.window.nv.medianReply)} · ${RP.window.ext.opened ? DevStats.pctLabel(RP.window.ext.closedNoReply + RP.window.ext.openNoReply, RP.window.ext.opened) : "–"} of External PRs had no response`, null, ["#hresp", "PR handling"]]] : []),
+      [n0(C.total), "contributors", splitText(C), C, ["#ppeople", "by contributor"]],
+      [K.external_companies, "external companies", "employing the " + n0(C.external) + " external contributors; unaffiliated people are not included", null, ["#cocard", "by company"]],
+    ].map(([v, l, sub, g, link]) => `<div class="card kpi"><b>${v}</b><em>${l}</em>${g ? splitBar(g) : ""}${sub ? `<span>${sub}</span>` : ""}<a class="kpilink" href="${link[0]}">see ${link[1]} ↓</a></div>`).join("");
 
     // community health
     const reposOf = r => `<span title="${esc(r.join(", "))}">${esc(r.slice(0, 3).join(", "))}${r.length > 3 ? ` +${r.length - 3}` : ""}</span>`;
@@ -496,7 +541,7 @@ fetch("data.json").then(r => r.json()).then(d => {
     document.getElementById("healthkpis").innerHTML = [
       [HL.bus, "bus factor", whoList(HL.bus, "person", "people", ["Contributor", "Company"], p => [p.login ? `<a href="https://github.com/${esc(p.login)}">${esc(p.name || p.login)}</a>` : esc(p.name), esc(label(p.company))])],
       [HL.elephant, "elephant factor", whoList(HL.elephant, "company", "companies", ["Company"], c => [esc(label(c.name))], false, "no contributions attributed to identified companies in this window")],
-    ].map(([g, l, sub]) => `<div class="card kpi"><b>${g.count}</b><em>${l}</em>${sub}</div>`).join("") + (() => {
+    ].map(([g, l, sub]) => `<div class="card kpi"><b>${g.count.toLocaleString()}</b><em>${l}</em>${sub}</div>`).join("") + (() => {
       const M = DevStats.momentum(d, rowsNow(), win, repoSel, (win.hours ? A.merged_recent : A.merged) || [], R);
       return `<div class="card kpi"><b>${M.now.toLocaleString()}</b><em>active contributors</em><span>${M.change == null ? "people with a contribution in this window" : (M.change > 0 ? "▲ " : M.change < 0 ? "▼ " : "") + Math.abs(M.change) + "% vs the previous " + M.days + " days (" + M.previous.toLocaleString() + ")"}</span></div>`;
     })() + (() => {
@@ -508,16 +553,13 @@ fetch("data.json").then(r => r.json()).then(d => {
 
     // how quickly PRs are answered, and the PRs still open: follows the window (not "the last 24 hours") and the selected repository or group
     (() => {
-      // 24 hours is too short to measure how long PRs take, so with that window the view uses the last date range chosen (all dates if none), and says so
-      const rWin = win.hours ? rangeWin : win;
-      const RP = DevStats.responsiveness(d, rWin, repoSel), bar = document.getElementById("hviewbar");
+      const bar = document.getElementById("hviewbar");
       bar.hidden = !RP;  // the PR handling view only exists when the data has PR times
-      if (!RP) { document.querySelector("input[name=hview][value=summary]").checked = true; hvSync(); return; }
-      hvSync();
+      document.querySelector("input[name=hview][value=handling]").closest("label").hidden = !RP;  // so a link or ?health=handling cannot select it without the data
+      if (!RP) { hViews.set("summary"); return; }
       const focusCell = sel => sel && document.querySelector(`#hresp .cellpick[data-k="${sel.k}"][data-w="${sel.w}"]`)?.focus();  // back to the number that opened the list
-      const dur = m => m == null ? "–" : m < 60 ? `${Math.round(m)} min` : m < 2880 ? `${+(m / 60).toFixed(1)} h` : `${+(m / 1440).toFixed(1)} days`;
       const KINDS = [["nv", "NVIDIA"], ["ext", "External"], ["una", "Unaffiliated"], ["all", "All"]], W = RP.window, P = RP.previous;
-      document.getElementById("resplede").textContent = "PRs opened in the selected window, by who opened them. Percentages are of the PRs opened. A reply is a comment from someone other than the author; bots do not count.";
+      document.getElementById("resplede").textContent = "PRs opened in the selected window, by who opened them. Percentages are of the PRs opened. A reply is a comment from someone other than the author; bots do not count. Hover a row label to see what it counts.";
       // a cell is [number, unit, muted text beside it]: three fixed columns, so the digits line up down a column whatever the unit
       const dash = why => ["–", "", "", why], NONE = dash("No PRs opened in this group"), cell = (g, f) => g.opened ? f(g) : NONE;
       // one unit across a row, so the four columns compare at a glance: minutes if all are under an hour, hours up to about 4 days, else days
@@ -558,7 +600,7 @@ fetch("data.json").then(r => r.json()).then(d => {
       document.getElementById("thinnote").textContent = few.length ? `${few.map(([k, n]) => `${n} has only ${W[k].opened} PR${W[k].opened === 1 ? "" : "s"}`).join(" and ")}, so ${few.length === 1 ? "its figures are" : "their figures are"} muted: read them with care.` : "";
       document.getElementById("resptable").innerHTML = W ? `<thead><tr><th></th>${KINDS.map(head).join("")}</tr></thead><tbody>${rows.map(r => r.group ? `<tr class="grp"><th colspan="${KINDS.length + 1}">${r.group}</th></tr>` : `<tr><td>${r[0]}</td>${KINDS.map(([k]) => `<td class="n${thin(k) ? " thin" : ""}">${pick(k, r[1], r[2](k))}</td>`).join("")}</tr>`).join("")}</tbody>` : "";
       const O = RP.open;
-      document.getElementById("openlede").textContent = `${O.total.toLocaleString()} open PRs as of ${tsText(AS_OF)} UTC, by how long they have been open. Click a number to list its PRs.`;
+      document.getElementById("openlede").textContent = `${O.total.toLocaleString()} open PRs as of ${ptOf(AS_OF)}, by how long they have been open. Click a number to list its PRs.`;
       document.getElementById("opentable").innerHTML = `<thead><tr><th>Open for</th>${KINDS.map(([, n]) => `<th class="n"><span class="v">${n}</span><span class="u"></span><span class="s"></span></th>`).join("")}</tr></thead><tbody>${O.bands.map((b, i) => `<tr><td>${b.label}</td>${KINDS.map(([k]) => `<td class="n">${pick(k, "open" + i, b[k] ? [b[k].toLocaleString(), "", ""] : ["0", "", ""])}</td>`).join("")}</tr>`).join("")}</tbody>`;
       // the PRs behind the number that was clicked
       const WHAT = { opened: "opened in the window", replied: "that got a reply", merged: "merged", closed: "closed without a merge", stillopen: "still open", noresponse: "with no response", closednoreply: "closed unmerged with no reply", opennoreply: "open with no reply yet", slowreply: "past the 9 in 10 mark for a first reply", slowmerge: "past the 9 in 10 mark for merging" };
@@ -589,9 +631,15 @@ fetch("data.json").then(r => r.json()).then(d => {
     if (tierSel != null && !K.tiers.some(t => t.name === tierSel)) tierSel = null;  // the tier is gone in this window
     const tierOf = c => K.tiers.find(t => c.contributions >= t.min && (t.max == null || c.contributions <= t.max));
     document.getElementById("tiers").hidden = !K.tiers.length;
+    // one row per tier; the three colours are named once, in the heading row, and each tier has its split as numbers
+    const tierRow = t => `<div class="tierrow${t.name === tierSel ? " on" : ""}" role="button" tabindex="0" aria-pressed="${t.name === tierSel}" data-tier="${esc(t.name)}" title="${t.name === tierSel ? "Show everyone again" : "Show only this tier in the table"}">
+        <span class="tname"><b>${esc(t.name)}</b> <span class="sub">(${range(t)})</span></span><span class="tppl">${n0(t.total)} people</span>
+        <div class="stack tbar" style="width:${100 * t.total / maxTier}%">${SPLIT.map(([k, n, c]) => t[k] ? `<i class="${c}" title="${n}: ${n0(t[k])}" style="flex:${t[k]}"></i>` : "").join("")}</div>
+        ${SPLIT.map(([k, n]) => `<span class="tnum" data-label="${n}">${n0(t[k])} <span class="sub">${t[k + "_label"]}</span></span>`).join("")}</div>`;
     document.getElementById("tiers").innerHTML = `<h3>Contributor tiers</h3>
-      <p class="lede">People by contributions in this window: ${K.tiers.filter(t => t.min > 0).map(t => `<b>${esc(t.name)}</b> (${range(t)})`).join(", ")}. ${K.tiers.some(t => t.min === 0) ? "Rows add up to all contributors. " : ""}Bars are scaled to the biggest tier. Click a tier to filter the table below. <a href="#conc">How concentrated is the work?</a></p>
-      ${K.tiers.map(t => `<div class="tierrow${t.name === tierSel ? " on" : ""}" role="button" tabindex="0" aria-pressed="${t.name === tierSel}" data-tier="${esc(t.name)}" title="${t.name === tierSel ? "Show everyone again" : "Show only this tier in the table"}">${lens(esc(t.name) + " (" + range(t) + ")", n0(t.total) + " people", t, 100 * t.total / maxTier)}</div>`).join("")}`;
+      <p class="lede">People by contributions in this window. ${K.tiers.some(t => t.min === 0) ? "Rows add up to all contributors. " : ""}Bars are scaled to the biggest tier. Click a tier to filter the table below. <a href="#conc">How concentrated is the work?</a></p>
+      <div class="tierhead"><span></span><span></span><span></span>${SPLIT.map(([k, n, c]) => `<span class="tnum"><i class="sw ${c}"></i>${n}</span>`).join("")}</div>
+      ${K.tiers.map(tierRow).join("")}`;
     document.querySelectorAll("#tiers .tierrow").forEach(el => {
       const pick = () => { tierSel = tierSel === el.dataset.tier ? null : el.dataset.tier; render(); document.querySelector(`#tiers .tierrow[data-tier="${CSS.escape(el.dataset.tier)}"]`)?.focus(); };
       el.onclick = pick; el.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(); } };
@@ -599,15 +647,15 @@ fetch("data.json").then(r => r.json()).then(d => {
 
     // repositories
     const maxRepo = Math.max(1, ...R.repos.map(r => r.contributors));
-    const stackCell = (r, max) => `<div style="display:flex;align-items:center;gap:8px"><div class="stack" style="width:${100 * r.contributors / max}%;min-width:4px">${[["NVIDIA", r.nvidia, "nv"], ["From other companies", r.other_company, "ext"], ["No company identified", r.no_company, "una"]].map(([n, v, c]) => v ? `<i title="${n}: ${v}" style="flex:${v};background:var(--${c})"></i>` : "").join("")}</div><b>${r.contributors}</b></div>`;  // contributors as a bar split NVIDIA / other companies / none, sized against `max`
+    const stackCell = (r, max) => `<div style="display:flex;align-items:center;gap:8px"><div class="stack" style="width:${100 * r.contributors / max}%;min-width:4px">${[["NVIDIA", r.nvidia, "nv"], ["External", r.other_company, "ext"], ["Unaffiliated", r.no_company, "una"]].map(([n, v, c]) => v ? `<i title="${n}: ${v}" style="flex:${v};background:var(--${c})"></i>` : "").join("")}</div><b>${r.contributors.toLocaleString()}</b></div>`;  // contributors as a bar split NVIDIA / other companies / none, sized against `max`
     document.getElementById("groupsbox").hidden = !R.groups.length;
     if (R.groups.length) {
       const maxGroup = Math.max(1, ...R.groups.map(g => g.contributors));
       table("groups", [
         { k: "name", h: "Group", f: g => `<a href="#" class="pick" data-group="${esc(g.name)}" title="Show only this group"${GROUP + g.name === repoSel ? ' style="font-weight:700"' : ""}>${esc(g.name)}</a>` },
-        { k: "repos", h: "Repos", n: 1 },
+        { k: "repos", h: "Repositories", n: 1 },
         { k: "contributors", h: "Contributors", f: g => stackCell(g, maxGroup) },
-        { k: "external_companies", h: "<span title='Distinct companies other than NVIDIA'>Companies</span>", n: 1 },
+        { k: "external_companies", h: "<span title='Distinct companies other than NVIDIA'>External companies</span>", n: 1 },
         { k: "bus_factor", h: "<span title='People who account for half of this group&#39;s contributions'>Bus factor</span>", n: 1 },
         { k: "elephant_factor", h: "<span title='Companies who account for half of this group&#39;s contributions'>Elephant factor</span>", n: 1 },
       ], () => R.groups, null);  // in the order of the config until a column is clicked
@@ -617,16 +665,20 @@ fetch("data.json").then(r => r.json()).then(d => {
       { k: "name", h: "Repository", f: r => `<a href="#" class="pick" data-repo="${esc(r.name)}" title="Show only this repository"${r.name === repoSel ? ' style="font-weight:700"' : ""}>${esc(r.name)}</a> <a href="${esc(r.url)}" class="sub" title="Open on GitHub">↗</a>` },
       ...(d.groups && d.groups.length ? [{ k: "group", h: "Group", f: r => r.group ? `<a href="#" class="pick gpick" data-group="${esc(r.group)}" title="Show only this group">${esc(r.group)}</a>` : "" }] : []),
       { k: "contributors", h: "Contributors", f: r => stackCell(r, maxRepo) },
-      { k: "external_companies", h: "<span title='Distinct companies other than NVIDIA'>Companies</span>", n: 1 },
+      { k: "external_companies", h: "<span title='Distinct companies other than NVIDIA'>External companies</span>", n: 1 },
       { k: "bus_factor", h: "<span title='People who account for half of this repository&#39;s contributions'>Bus factor</span>", n: 1 },
       { k: "elephant_factor", h: "<span title='Companies who account for half of this repository&#39;s contributions'>Elephant factor</span>", n: 1 },
     ], () => R.repos, "name", Infinity, r => !gp ? "" : gp.repos.includes(r.name) ? "member" : "dim");  // with a group selected, its repositories come first and stand out, the rest are dimmed
 
-    // countries, a view of the Contributors card: follows the window and the selected repo or group like the rest of the page
+    // countries, a view of the Contributions card: follows the window and the selected repo or group like the rest of the page
     const CT = R.countries, hasCt = CT.length > 0;
-    document.getElementById("pviewbar").hidden = !hasCt;  // the view only exists when the data has countries
-    if (!hasCt) document.querySelector("input[name=pview][value=people]").checked = true;
-    pvSync();
+    document.getElementById("cview-countries").hidden = !hasCt;  // the view only exists when the data has countries
+    if (!hasCt && cViews.get() === "countries") cViews.set("contributors");
+    // a headline number on each view, so it can be read without opening it
+    document.getElementById("hl-repositories").textContent = `(${d.repos.length.toLocaleString()})`;
+    document.getElementById("hl-contributors").textContent = `(${R.people.length.toLocaleString()})`;
+    document.getElementById("hl-companies").textContent = `(${R.companies.filter(c => c.company !== UNKNOWN).length.toLocaleString()})`;
+    document.getElementById("hl-countries").textContent = hasCt ? `(${CT.filter(r => r.country !== DevStats.UNKNOWN_COUNTRY).length.toLocaleString()})` : "";
     if (hasCt) {
       const total = CT.reduce((a, r) => a + r.contributors, 0), known = CT.filter(r => r.country !== DevStats.UNKNOWN_COUNTRY);
       const knownN = known.reduce((a, r) => a + r.contributors, 0), maxCt = Math.max(1, ...CT.map(r => r.contributors));
@@ -665,7 +717,7 @@ fetch("data.json").then(r => r.json()).then(d => {
         ${p.login ? `<a href="https://github.com/${esc(p.login)}">${esc(p.name || p.login)}</a> <span class="sub">@${esc(p.login)}</span>` : esc(p.name)}</td><td></td>${showRepos ? `<td class="sub">${p.repos.map(r => `${esc(r.name)} ${r.contributions}`).join(" · ")}</td>` : ""}
         <td class="barcell"><span class="sub">${p.contributions} · ${p.commits} commits, ${p.prs} PRs, ${p.issues} issues, ${cm(p)} comments · ${esc(BASIS[p.source] || p.source)}</span></td></tr>`).join("") : "");
       return `<tr class="co" data-co="${esc(c.company)}"><td class="n"><span class="sub">${rankView.get(c.company) ?? rankAll.get(c.company)}</span></td><td><span class="caret">${open.has(c.company) ? "▾" : "▸"}</span><span class="tag ${kind(c.company)}">${esc(label(c.company))}</span></td>
-        <td class="n">${c.people}</td>${!showRepos ? "" : `<td class="sub corepo" title="${esc(c.repos.map(r => r.name).join(", "))}">${c.repos.length} ${c.repos.length === 1 ? "repo" : "repos"}: ${esc(c.repos.slice(0, 3).map(r => r.name).join(", "))}${c.repos.length > 3 ? ` +${c.repos.length - 3}` : ""}</td>`}<td class="barcell"><div style="display:flex;align-items:center;gap:8px"><div class="stack" style="width:${100 * c.contributions / maxExt}%">${[...(counted.has("commit") ? [["Direct commits", c.commits, "commit"]] : []), ["PRs", c.prs, "pr"], ["Issues", c.issues, "issue"], ["Comments", cm(c), "comment"]].map(([n, v, t]) => v ? `<i title="${n}: ${v}" style="flex:${v};background:var(--t-${t})"></i>` : "").join("")}</div><b>${c.contributions}</b></div></td></tr>${kids}`;
+        <td class="n">${c.people.toLocaleString()}</td>${!showRepos ? "" : `<td class="sub corepo" title="${esc(c.repos.map(r => r.name).join(", "))}">${c.repos.length} ${c.repos.length === 1 ? "repo" : "repos"}: ${esc(c.repos.slice(0, 3).map(r => r.name).join(", "))}${c.repos.length > 3 ? ` +${c.repos.length - 3}` : ""}</td>`}<td class="barcell"><div style="display:flex;align-items:center;gap:8px"><div class="stack" style="width:${100 * c.contributions / maxExt}%">${[...(counted.has("commit") ? [["Direct commits", c.commits, "commit"]] : []), ["PRs", c.prs, "pr"], ["Issues", c.issues, "issue"], ["Comments", cm(c), "comment"]].map(([n, v, t]) => v ? `<i title="${n}: ${v}" style="flex:${v};background:var(--t-${t})"></i>` : "").join("")}</div><b>${c.contributions.toLocaleString()}</b></div></td></tr>${kids}`;
     }).join("");
     const cc = document.getElementById("cocount");
     cc.innerHTML = `${ext.length.toLocaleString()} ${ext.length === 1 ? "company" : "companies"}` + (cq ? ` (matching, out of ${R.companies.filter(c => showNv || !c.internal).length.toLocaleString()})` : "") + (cq && !incNv ? " (NVIDIA included while searching)" : "");
@@ -697,7 +749,7 @@ fetch("data.json").then(r => r.json()).then(d => {
 
     // active contributors per month
     const PM = DevStats.peopleByMonth(d, rowsNow(), win, repoSel, pG), PW = 1000, PH = 160, pbw = PW / Math.max(PM.length, 1), ptop = Math.max(1, ...PM.map(m => m.total));
-    const byWho = pStack === "who", SEG = byWho ? [["nv", "NVIDIA", color("nv")], ["ext", "External company", color("ext")], ["una", "Unaffiliated", color("una")]] : [["fresh", "New", "var(--t-pr)"], ["returning", "Returning", "var(--t-comment)"]];
+    const byWho = pStack === "who", SEG = byWho ? [["nv", "NVIDIA", color("nv")], ["ext", "External", color("ext")], ["una", "Unaffiliated", color("una")]] : [["fresh", "New", "var(--t-pr)"], ["returning", "Returning", "var(--t-comment)"]];
     document.getElementById("plegend").innerHTML = SEG.map(([, n, c]) => `<span><i style="background:${c}"></i>${n}</span>`).join("") + (byWho ? "" : '<span><i style="background:var(--line)"></i>First month of data</span>');
     let psvg = `<svg viewBox="0 0 ${PW} ${PH + 18}" width="100%" preserveAspectRatio="none" style="max-height:220px">`;
     PM.forEach((m, i) => { let y = PH;
@@ -717,11 +769,11 @@ fetch("data.json").then(r => r.json()).then(d => {
     const pq = q.value.trim().toLowerCase(), pf = ppl.filter(c => pShow().has(kind(c.company)) && (tierSel == null || c.tier === tierSel) && (pkAll || c.shown > 0) && (!pq || [c.name, c.login, label(c.company)].join(" ").toLowerCase().includes(pq)));
     [...ppl].sort((a, b) => b.shown - a.shown).forEach((c, i, all) => c.rank = i && c.shown === all[i - 1].shown ? all[i - 1].rank : i + 1);  // overall rank in the window, whatever the filters or the sort; ties share a rank
     const shownPeople = table("people", [
-      { k: "rank", n: true, h: "<span title='Rank by contributions; it stays with the person when you sort by another column'>#</span>", f: c => `<span class="sub">${c.rank}</span>` },
+      { k: "rank", n: true, h: "<span title='Rank by contributions; it stays with the person when you sort by another column'>#</span>", f: c => `<span class="sub">${c.rank.toLocaleString()}</span>` },
       { k: "login", h: "Contributor", f: c => c.login ? `<a href="https://github.com/${esc(c.login)}">${esc(c.name || c.login)}</a> <span class="sub">@${esc(c.login)}</span>` : esc(c.name) },
       { k: "company", h: "Company", f: c => `<span class="tag ${cls(c)}">${esc(label(c.company))}</span>` },
       { k: "tiermin", h: "Tier", f: c => esc(c.tier) },
-      { k: "shown", h: "<span title='Bar length uses a square-root scale so smaller contributors stay visible'>Contributions</span>", f: c => `<div style="display:flex;align-items:center;gap:8px;min-width:200px"><div class="stack" style="width:${Math.max(3, 80 * Math.sqrt(c.shown / maxPerson))}%;min-width:4px">${[["Direct commits", "commits", "commit"], ["PRs", "prs", "pr"], ["Issues", "issues", "issue"], ["PR comments", "pr_comments", "prc"], ["Issue comments", "issue_comments", "ic"]].filter(([, f]) => pkOn.includes(f)).map(([n, f, t]) => [n, c[f], t]).map(([n, v, t]) => v ? `<i title="${n}: ${v}" style="flex:${v};background:var(--t-${t})"></i>` : "").join("")}</div><b>${c.shown}</b></div>` },
+      { k: "shown", h: "<span title='Bar length uses a square-root scale so smaller contributors stay visible'>Contributions</span>", f: c => `<div style="display:flex;align-items:center;gap:8px;min-width:200px"><div class="stack" style="width:${Math.max(3, 80 * Math.sqrt(c.shown / maxPerson))}%;min-width:4px">${[["Direct commits", "commits", "commit"], ["PRs", "prs", "pr"], ["Issues", "issues", "issue"], ["PR comments", "pr_comments", "prc"], ["Issue comments", "issue_comments", "ic"]].filter(([, f]) => pkOn.includes(f)).map(([n, f, t]) => [n, c[f], t]).map(([n, v, t]) => v ? `<i title="${n}: ${v}" style="flex:${v};background:var(--t-${t})"></i>` : "").join("")}</div><b>${c.shown.toLocaleString()}</b></div>` },
       { k: "toprepo", h: "<span title='The repository where this person contributes most in this window'>Top repo</span>", f: c => esc(c.toprepo) + (c.nrepos > 1 ? ` <span class="sub">+${c.nrepos - 1} more</span>` : "") },
       { k: "last", h: "Last active", f: c => `<span style="white-space:nowrap">${esc(tsText(c.last))}</span>` },
       { k: "source", h: "Basis", f: c => `<span class="sub">${esc(BASIS[c.source] || c.source)}</span>` },

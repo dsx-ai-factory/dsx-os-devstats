@@ -67,9 +67,9 @@ One row per company, for the selected window and repository (or group of reposit
 People are grouped by their contributions in the selected window: **Drive-by** (1 to 2), **Regular** (3 to 10) and
 **Core** (11 or more). People with activity but no counted contribution are shown as a separate
 **No counted contribution** row (it appears only when someone is in it), so the rows always add up to all contributors. The cut-offs are in `config/metrics.yml`; they are
-thresholds, not weights. Clicking a tier in the Contributors card limits the contributor table to it; the tier bars always follow the window and repository, not the table's search or the NVIDIA / External / Unaffiliated filter.
+thresholds, not weights. Clicking a tier in the Contributions card (By contributor) limits the contributor table to it; the tier bars always follow the window and repository, not the table's search or the NVIDIA / External / Unaffiliated filter.
 
-## Community health
+## Health
 
 All of these follow the selected window and repository (or group of repositories), and use the contributions defined above.
 
@@ -86,7 +86,7 @@ All of these follow the selected window and repository (or group of repositories
 
 ## PR handling
 
-The PR handling view of Community health. It follows the selected repository (or group of repositories). It has two parts.
+The PR handling view of Health. It follows the selected repository (or group of repositories). The Overview card "typical first reply, External PRs" shows two figures from it for the same window: the External typical time to first reply (with NVIDIA's beside it) and the External share with no response. It has two parts.
 
 **PRs opened in the window**, by who opened them (NVIDIA, external, unaffiliated, and all together), in three groups. When "the last 24 hours" is selected the view uses the date range chosen before it (all dates if none), since a day is too short to measure how long PRs take, and says so. Every row is about the PRs opened in the window, as they stand now, and counts show their share of the PRs opened.
 
@@ -160,5 +160,6 @@ from the cached data. The dashboard's definition panel reads the list from the d
 
 Everything else is counted by calendar day (UTC). "Last 24 hours" is exact: it covers the 24 hours before the data was
 refreshed (`activity.as_of` in `data.json`), down to the minute. To support it, the aggregator keeps a timestamp for every
-event in the last 48 hours (`activity.recent` and `activity.merged_recent`, a few kilobytes); older events keep only their date. The preset is stored
+event in the last 48 hours (`activity.recent` and `activity.merged_recent`, a few kilobytes); older events keep only their date. The window's start and end are shown in Pacific time, like the
+top bar; the dates of every other window are UTC days. The preset is stored
 in the URL as `?last=24h`. The window is relative to the refresh time, not to when you open the page.

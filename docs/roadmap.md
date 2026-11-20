@@ -11,14 +11,12 @@ kata-containers, ovn-kubernetes and our fork of ovn-kubernetes. Runs locally and
 **Attributes** people to companies, with a recorded basis for each (see [affiliation](affiliation.md)). Coverage is 56.7%
 of 3,216 contributors; the 1,391 unaffiliated hold under 4% of contributions.
 
-**Shows**, in six sections:
+**Shows**, in four sections:
 
-- **Overview**: the date window and headline cards, with the NVIDIA / external / unaffiliated split for contributions, merged PRs and contributors
+- **Overview**: the date window and repository scope (also pinned under the top bar) and headline cards, with the NVIDIA / external / unaffiliated split for contributions, merged PRs and contributors, and the typical first reply to External PRs
 - **Activity**: running total, per month, and active contributors (new vs returning, with monthly retention)
-- **Contributors**: contributor tiers and a filterable contributor table
-- **Companies**: contributing companies with drilldown, and a company-by-month heatmap
-- **Repositories**: contributors per repository, with bus factor and elephant factor
-- **Community health**: bus factor, elephant factor, active-contributor momentum, new contributors, and how concentrated the work is (the top X% of contributions or contributors, with the NVIDIA / external / unaffiliated split and named companies); a PR handling view shows how quickly PRs are answered and the open PRs by age
+- **Health**: bus factor, elephant factor, active-contributor momentum, new contributors, and how concentrated the work is (the top X% of contributions or contributors, with the NVIDIA / external / unaffiliated split and named companies); a PR handling view shows how quickly PRs are answered and the open PRs by age
+- **Contributions**: one card read four ways: by contributor (tiers and a filterable table), by company (contributing companies with drilldown, and a company-by-month heatmap), by repository (contributors, bus factor and elephant factor per repository, with a roll-up per group) and by country (a table or a world map)
 
 Contributions are defined in [metrics](metrics.md).
 
@@ -39,7 +37,7 @@ Contributions are defined in [metrics](metrics.md).
 ## Phase 2: Trends and growth signals
 
 - ✅ **Date window**: presets and start/end dates, applied to the whole dashboard and kept in the URL
-- ✅ **Repository groups**: a Group filter and a roll-up per group on the Repositories section, using the DSX stack layers
+- ✅ **Repository groups**: a Group filter and a roll-up per group in the By repository view, using the DSX stack layers
 - **Draggable window**: set the dates by dragging on the Activity chart (the trend by kind of contribution already exists there)
 - ✅ **New vs returning**: first-time contributor trend, new vs returning contributors per month in the Activity view, with a From filter to show only external contributors
 - ✅ **First-timer comparison**: first-time contributors in the selected window, split NVIDIA / external / unaffiliated, compared with the previous window (the New contributors card)
@@ -48,7 +46,7 @@ Contributions are defined in [metrics](metrics.md).
 - **Stars and forks**: current counts and the 30-day change as headline numbers, plus a history. GitHub only returns current counts, so store a daily snapshot (in a data branch, since CI
   artifacts expire)
 - **Event annotations**: annotate the trend with events (workshops, KubeCon, GTC) from a small `config/events.json`, to show their effect
-- **Page grouping**: keep the page from growing a card per measure: each new measure becomes a view in the section it belongs to (Overview, Activity, Contributions, Repositories, Health). Contributions would hold Contributors (people and countries) and Companies as views inside it, so the same contributions are read by who did them and by which company, and a new section needs a reason. Activity keeps its name. First step, as one small change: URL-backed views (`?view=`) next to the existing window and repo parameters, a headline number per view, the rule written in [architecture](architecture.md), and the same view controls in every card. Merging cards waits until an item forces it
+- ✅ **Page grouping**: each new measure becomes a view in the section it belongs to, and a new section needs a reason; Activity keeps its name. Done: the page is four sections in this order (Overview, Activity, Health, Contributions); Contributors, Companies, Repositories and Countries are the four views of one Contributions card, each with a headline count; every view has a URL (`?contributions=`, `?health=`) and a link into a hidden view opens it; the Overview cards link into the views and one gives the External first reply; the scope is one card and a line pinned under the top bar; View choices are drawn as tabs; a "?" by each section title opens the definitions; and the rule is in [architecture](architecture.md#what-the-dashboard-shows)
 
 ## Phase 3: Health and the contributor funnel
 
@@ -71,7 +69,7 @@ Contributions are defined in [metrics](metrics.md).
 - **Response trend**: how first-reply time and the share with no response change over time, External against NVIDIA, as quarterly or rolling three-month points (External has only 10 to 30 PRs a month, so monthly points are noisy). Points with too few PRs are left out, and the last weeks are held back, since their unanswered PRs are not yet counted. A third view in the Health card
 - ✅ **PR handling**: time to first response and time to merge, external vs internal PRs, and the share merged (see [metrics](metrics.md#pr-handling))
 - ✅ **Health factors**: bus factor, elephant factor, active-contributor momentum, new vs returning and monthly retention (see
-  [metrics](metrics.md#community-health))
+  [metrics](metrics.md#health))
 - ✅ **Concentration view**: how concentrated the work is, the top X% of contributions (or contributors) and who they are
 - **External retention**: retention for first-time *external* contributors only (the monthly retention today covers everyone)
 - ✅ **New contributors card**: first-time contributors in the window, with their first day and repository (merged status is not shown)
