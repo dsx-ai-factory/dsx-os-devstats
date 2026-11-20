@@ -27,7 +27,7 @@ const COLOR = { nv: "#76b900", ext: "#2563eb", una: "#d97706", commits: "#475569
 const UP = "#1a7f37", DOWN = "#cf222e";
 const n0 = v => v.toLocaleString("en-US");
 const dur = m => m == null ? "–" : m < 60 ? `${Math.round(m)} min` : m < 2880 ? `${+(m / 60).toFixed(1)} h` : `${+(m / 1440).toFixed(1)} days`;  // the same wording as the page's dur() in site/index.html
-const pacific = iso => new Date(iso).toLocaleString("en-US", { timeZone: "America/Los_Angeles", month: "short", day: "numeric", year: "numeric", hour: "2-digit", minute: "2-digit", timeZoneName: "short" });  // times are Pacific, like the page's top bar
+const pacific = iso => new Date(iso).toLocaleString("en-US", { timeZone: "America/Los_Angeles", month: "short", day: "numeric", year: "numeric", hour: "2-digit", minute: "2-digit", timeZoneName: "short" }).replace(/\s+/g, " ");  // times are Pacific, like the page's top bar; newer ICU puts a no-break space before AM/PM, so plain spaces keep the card the same on every Node
 
 // Repo names as up to two lines of text, ending in "+N more" when they do not all fit.
 function repoLines(names, perLine = Math.floor(BAR / 6.6)) {

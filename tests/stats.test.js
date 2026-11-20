@@ -185,6 +185,12 @@ test("the summary card shows the typical first reply to External PRs, and the re
   assert.ok(svg.includes("10 h"));
   assert.ok(svg.includes("NVIDIA 1 h · 50% of External PRs had no response"));
   assert.ok(svg.includes("refreshed Mar 31, 2026, 08:30 PM PDT"));
+  // some ICU versions put a narrow no-break space before PM: the card still has plain spaces
+  const real = Date.prototype.toLocaleString;
+  Date.prototype.toLocaleString = function (...a) { return real.apply(this, a).replace(" PM", " PM"); };
+  let odd;
+  try { odd = pulse.card(p, "all"); } finally { Date.prototype.toLocaleString = real; }
+  assert.ok(odd.includes("refreshed Mar 31, 2026, 08:30 PM PDT") && !odd.includes(" "));
   assert.ok(!svg.includes("refreshed 2026-04-01"));
   const none = pulse.pulse({ ...d, prs: { base: null, rows: [], open: [] } });   // data without PR times: no row and no pr_handling
   assert.strictEqual(none.windows.all.pr_handling, undefined);
