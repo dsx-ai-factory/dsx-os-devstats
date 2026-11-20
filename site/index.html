@@ -189,7 +189,7 @@
       <p>Percentages are shares of the contributions in the window (for the elephant factor, of what identified companies contributed). Both use the <a href="#definition">contributions</a> defined below. They are a rough health signal, not a score: a small project will always have a low bus factor.</p></details>
     </div>
     <div id="hresp" hidden>
-      <h3>How fast are PRs answered?</h3>
+      <h3>How quickly are PRs handled?</h3>
       <p class="lede" id="resplede"></p>
       <div style="overflow-x:auto"><table id="resptable"></table></div>
       <h3>Open PRs now</h3>
@@ -511,8 +511,7 @@ fetch("data.json").then(r => r.json()).then(d => {
       const focusCell = sel => sel && document.querySelector(`#hresp .cellpick[data-k="${sel.k}"][data-w="${sel.w}"]`)?.focus();  // back to the number that opened the list
       const dur = m => m == null ? "–" : m < 60 ? `${Math.round(m)} min` : m < 2880 ? `${+(m / 60).toFixed(1)} h` : `${+(m / 1440).toFixed(1)} days`;
       const KINDS = [["nv", "NVIDIA"], ["ext", "External"], ["una", "Unaffiliated"], ["all", "All"]], W = RP.window, P = RP.previous;
-      const days = win.hours ? 0 : daysBetween(win.from, win.to);
-      document.getElementById("resplede").textContent = W ? `PRs opened in the ${days} days of the window, by who opened them. Percentages are of the PRs opened. A reply is a comment from someone other than the author; bots are left out.` : "Reply and merge times are for a range of dates, not the last 24 hours. Pick a date range to see them.";
+      document.getElementById("resplede").textContent = W ? `PRs opened in the selected dates, by who opened them. Percentages are of the PRs opened. A reply is a comment from someone other than the author; bots do not count.` : "Reply and merge times are for a range of dates, not the last 24 hours. Pick a date range to see them.";
       // a cell is [number, unit, muted text beside it]: three fixed columns, so the digits line up down a column whatever the unit
       const dash = why => ["–", "", "", why], NONE = dash("No PRs opened in this group"), cell = (g, f) => g.opened ? f(g) : NONE, was = (k, key) => P && P[k][key] != null ? `was ${dur(P[k][key])}` : "";
       const durParts = m => m < 60 ? [Math.round(m), "min"] : m < 2880 ? [+(m / 60).toFixed(1), "h"] : [+(m / 1440).toFixed(1), "days"];
