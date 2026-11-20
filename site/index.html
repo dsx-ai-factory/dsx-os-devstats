@@ -41,6 +41,7 @@
   th button { font:inherit; color:inherit; cursor:pointer; padding:0; margin:0; border:0; background:none; text-align:inherit; }
   th { color:var(--muted); font-weight:600; cursor:pointer; user-select:none; white-space:nowrap; } td.n,th.n { text-align:right; font-variant-numeric:tabular-nums; }
   .cellpick { font:inherit; color:var(--ext); background:none; border:0; padding:0; cursor:pointer; text-decoration:none; } .cellpick:hover, .cellpick.on { text-decoration:underline; } .cellpick.on { font-weight:700; } .sortbtn { color:inherit; font-weight:inherit; text-decoration:none; } .sortbtn:hover { text-decoration:underline; }
+  #resptable tr.grp th { text-align:left; padding-top:12px; font-size:12px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); border-bottom:0; }
   .members { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; } .members a { padding:2px 10px; border:1px solid var(--line); border-radius:999px; background:var(--bg); color:var(--fg); text-decoration:none; font-size:13px; } .members a:hover { background:var(--hover); }
   tr.member td { background:color-mix(in srgb, var(--ext) 12%, transparent); font-weight:600; } tr.member td:first-child { box-shadow:inset 4px 0 0 var(--ext); }
   tr.member + tr.dim td { border-top:2px solid var(--ext); }
@@ -184,7 +185,7 @@
     <div id="hresp" hidden>
       <h3>How fast are PRs answered?</h3>
       <p class="lede" id="resplede"></p>
-      <div class="scroll"><table id="resptable"></table></div>
+      <div style="overflow-x:auto"><table id="resptable"></table></div>
       <h3>Open PRs now</h3>
       <p class="lede" id="openlede"></p>
       <div class="scroll"><table id="opentable"></table></div>
@@ -504,24 +505,28 @@ fetch("data.json").then(r => r.json()).then(d => {
       // a number that opens the list of its PRs; "–" has none
       const pick = (k, w, html) => html === "–" ? html : `<button type="button" class="cellpick${rSel && rSel.k === k && rSel.w === w ? " on" : ""}" data-k="${k}" data-w="${w}" title="List these PRs">${html}</button>`;
       const slowTip = "9 in 10 PRs were faster than this. Shown when there are at least " + DevStats.MIN_FOR_SLOW + " PRs to judge by.";
+      const share = (n, g) => n ? `${n.toLocaleString()} <span class="sub">${DevStats.pctLabel(n, g.opened)}</span>` : "–";  // a count with its share of the PRs opened
       const rows = !W ? [] : [
+        { group: "Volume", sub: "context" },
         ["PRs opened", "opened", k => cell(W[k], g => g.opened.toLocaleString())],
-        ["Got a reply", "replied", k => cell(W[k], g => DevStats.pctLabel(g.replied, g.opened))],
-        ["No reply yet", "noreply", k => cell(W[k], g => g.opened - g.replied ? `${(g.opened - g.replied).toLocaleString()} <span class="sub">${DevStats.pctLabel(g.opened - g.replied, g.opened)}</span>` : "–")],
-        [`<span title="A comment from someone other than the author, or a merge. Internal PRs are often merged without a comment.">Replied or merged</span>`, "handled", k => cell(W[k], g => DevStats.pctLabel(g.handled, g.opened))],
-        [`Answered within ${F} days`, "mature", k => W[k].mature ? `${DevStats.pctLabel(W[k].fast, W[k].mature)} <span class="sub">of ${W[k].mature.toLocaleString()}</span>` : "–"],
+        ["PRs merged", "merged", k => cell(W[k], g => share(g.merged, g))],
+        { group: "Responsiveness" },
         [`<span title="The middle PR: half were answered faster, half slower">Typical wait for a first reply</span>`, "replied", k => cell(W[k], g => dur(g.medianReply) + was(k, "medianReply"))],
         [`<span title="${slowTip}">Slowest 1 in 10 for a first reply</span>`, "slowreply", k => cell(W[k], g => g.slowReply == null ? "–" : dur(g.slowReply) + was(k, "slowReply"))],
-        ["Merged", "merged", k => cell(W[k], g => DevStats.pctLabel(g.merged, g.opened))],
+        [`Answered within ${F} days`, "mature", k => W[k].mature ? `${DevStats.pctLabel(W[k].fast, W[k].mature)} <span class="sub">of ${W[k].mature.toLocaleString()}</span>` : "–"],
+        [`<span title="Closed without a merge, and nobody but the author commented">Closed without a response</span>`, "closednoreply", k => cell(W[k], g => share(g.closedNoReply, g))],
+        [`<span title="Opened in the window, still open, and nobody but the author has commented. All open PRs are in the table below.">Open with no reply yet</span>`, "opennoreply", k => cell(W[k], g => share(g.openNoReply, g))],
+        { group: "Throughput" },
+        [`<span title="Merged out of resolved (merged or closed). PRs still open are left out.">Merge rate</span>`, "resolved", k => W[k].resolved ? `${DevStats.pctLabel(W[k].merged, W[k].resolved)} <span class="sub">of ${W[k].resolved.toLocaleString()}</span>` : "–"],
         [`<span title="The middle PR: half were merged faster, half slower">Typical time to merge</span>`, "merged", k => cell(W[k], g => dur(g.medianMerge) + was(k, "medianMerge"))],
         [`<span title="${slowTip}">Slowest 1 in 10 to merge</span>`, "slowmerge", k => cell(W[k], g => g.slowMerge == null ? "–" : dur(g.slowMerge) + was(k, "slowMerge"))],
       ];
-      document.getElementById("resptable").innerHTML = W ? `<thead><tr><th></th>${KINDS.map(([, n]) => `<th class="n">${n}</th>`).join("")}</tr></thead><tbody>${rows.map(([label, w, f]) => `<tr><td>${label}</td>${KINDS.map(([k]) => `<td class="n">${pick(k, w, f(k))}</td>`).join("")}</tr>`).join("")}</tbody>` : "";
+      document.getElementById("resptable").innerHTML = W ? `<thead><tr><th></th>${KINDS.map(([, n]) => `<th class="n">${n}</th>`).join("")}</tr></thead><tbody>${rows.map(r => r.group ? `<tr class="grp"><th colspan="${KINDS.length + 1}">${r.group}${r.sub ? ` <span class="sub">(${r.sub})</span>` : ""}</th></tr>` : `<tr><td>${r[0]}</td>${KINDS.map(([k]) => `<td class="n">${pick(k, r[1], r[2](k))}</td>`).join("")}</tr>`).join("")}</tbody>` : "";
       const O = RP.open;
       document.getElementById("openlede").textContent = `${O.total.toLocaleString()} open PRs as of ${tsText(AS_OF)} UTC, by how long they have been open. Click a number to list its PRs.`;
       document.getElementById("opentable").innerHTML = `<thead><tr><th>Open for</th>${KINDS.map(([, n]) => `<th class="n">${n}</th>`).join("")}</tr></thead><tbody>${O.bands.map((b, i) => `<tr><td>${b.label}</td>${KINDS.map(([k]) => `<td class="n">${b[k] ? pick(k, "open" + i, b[k].toLocaleString()) : "–"}</td>`).join("")}</tr>`).join("")}</tbody>`;
       // the PRs behind the number that was clicked
-      const WHAT = { opened: "opened in the window", replied: "that got a reply", noreply: "with no reply yet", handled: "replied to or merged", mature: `opened at least ${F} days before the data`, merged: "merged", slowreply: "slowest 1 in 10 for a first reply", slowmerge: "slowest 1 in 10 to merge" };
+      const WHAT = { opened: "opened in the window", replied: "that got a reply", mature: `opened at least ${F} days before the data`, merged: "merged", resolved: "merged or closed", closednoreply: "closed without a response", opennoreply: "open with no reply yet", slowreply: "slowest 1 in 10 for a first reply", slowmerge: "slowest 1 in 10 to merge" };
       const box = document.getElementById("rlist");
       box.hidden = !rSel;
       if (rSel) {
@@ -541,7 +546,7 @@ fetch("data.json").then(r => r.json()).then(d => {
       document.getElementById("oldest").hidden = !old.length;
       document.getElementById("oldestsum").textContent = `Oldest open external PRs (${old.length} of ${O.oldestExternal.length})`;
       document.getElementById("oldesttable").innerHTML = `<thead><tr><th>PR</th><th>Repository</th><th>Author</th><th>Company</th><th class="n">Open for</th><th>Replied</th></tr></thead><tbody>${old.map(p => `<tr><td>${p.url ? `<a href="${esc(p.url)}">${esc(p.title || "#" + p.number)}</a>` : esc(p.title || "#" + p.number)}</td><td>${esc(p.repo)}</td><td>${p.login ? `<a href="https://github.com/${esc(p.login)}">${esc(p.author || p.login)}</a>` : esc(p.author)}</td><td>${esc(label(p.company))}</td><td class="n">${dur(p.days * 1440)}</td><td>${p.replied ? "yes" : "no"}</td></tr>`).join("")}</tbody>`;
-      document.getElementById("respnote").textContent = `A bare approval leaves no comment, so it is not a reply. The ${F}-day rate leaves out PRs opened less than ${F} days before the data was fetched, which have had no time yet. Merged counts PRs opened in the window that have been merged since. The comparison is with the window of the same length before.`;
+      document.getElementById("respnote").textContent = `Every row is about the PRs opened in the window, as they stand now. A bare approval leaves no comment, so it is not a reply. The ${F}-day rate leaves out PRs opened less than ${F} days before the data was fetched, which have had no time yet. The merge rate leaves out PRs still open. Counts show their share of the PRs opened. "was" is the same figure for the window of the same length before.`;
     })();
 
     const range = t => t.max == null ? `${t.min}+` : t.min === t.max ? `${t.min}` : `${t.min}–${t.max}`, maxTier = Math.max(1, ...K.tiers.map(t => t.total));
