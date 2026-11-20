@@ -551,6 +551,8 @@ class ExcludedAccountsTest(unittest.TestCase):
         self.assertTrue(all(c["login"] not in by for c in out["contributors"]))     # excluded accounts are not contributors
         self.assertEqual(aggregate.excluded_kind("circleci-runai", cfg), "service account")
         self.assertEqual(aggregate.excluded_kind("ghost", cfg), "deleted account")
+        for robot in ("k8s-ci-robot", "K8s-Triage-Robot", "k8s-infra-cherrypick-robot"):  # Kubernetes automation is not a company or a person
+            self.assertEqual(aggregate.excluded_kind(robot, cfg), "service account", robot)
         self.assertTrue(aggregate.is_bot("circleci-runai", None, cfg) and aggregate.is_bot("ghost", None, cfg))
 
 

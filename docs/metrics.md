@@ -37,7 +37,7 @@ Company attribution does not depend on the window.
   In the first full run about a third of human PR comments were of this kind, and individual PRs had 100+ comments.
   Set `exclude_self_comments` to `false` to count them.
 - **Review approvals** that carry no comment, edits to comments, reactions, and stars.
-- **Bots, service accounts and deleted accounts** (`dependabot`, `renovate`, `[bot]` accounts, CI accounts such as `circleci-runai`, and `ghost`, GitHub's placeholder for deleted users). They are listed under "Excluded accounts" at the bottom of the dashboard with all-time counts, so it is visible what was left out. Lists are in `config/affiliations.yml` (`bots`, `service_accounts`, `deleted_accounts`).
+- **Bots, service accounts and deleted accounts** (`dependabot`, `renovate`, `[bot]` accounts, CI accounts and project robots such as `circleci-runai` and `k8s-ci-robot`, and `ghost`, GitHub's placeholder for deleted users). They are listed under "Excluded accounts" at the bottom of the dashboard with all-time counts, so it is visible what was left out. Lists are in `config/affiliations.yml` (`bots`, `service_accounts`, `deleted_accounts`).
 - Comment text is never stored, only who commented, where and when.
 
 ## Merged PRs
