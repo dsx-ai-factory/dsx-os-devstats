@@ -193,6 +193,7 @@
       <h3>How quickly are PRs handled?</h3>
       <p class="lede" id="resplede"></p>
       <div style="overflow-x:auto"><table id="resptable"></table></div>
+      <p class="sub" id="thinnote" hidden></p>
       <h3>Open PRs now</h3>
       <p class="lede" id="openlede"></p>
       <div class="scroll"><table id="opentable"></table></div>
@@ -519,9 +520,9 @@ fetch("data.json").then(r => r.json()).then(d => {
       // a cell is [number, unit, muted text beside it]: three fixed columns, so the digits line up down a column whatever the unit
       const dash = why => ["–", "", "", why], NONE = dash("No PRs opened in this group"), cell = (g, f) => g.opened ? f(g) : NONE;
       // one unit across a row, so the four columns compare at a glance: minutes if all are under an hour, hours up to about 4 days, else days
-      const unitFor = vals => { const m = Math.max(0, ...vals.filter(v => v != null)); return m < 60 ? "min" : m < 6000 ? "h" : "days"; };
+      const unitFor = vals => { const m = Math.max(0, ...vals.filter(v => v != null)); return m < 60 ? "min" : m < 24000 ? "h" : "days"; };  // hours up to about 16 days
+      const pairUnit = keys => unitFor(keys.flatMap(key => KINDS.map(([k]) => W[k][key])));  // the typical and the 9 in 10 row of a pair share a unit
       const inUnit = (m, u) => u === "min" ? [Math.round(m), "min"] : u === "h" ? [+(m / 60).toFixed(1), "h"] : [+(m / 1440).toFixed(1), "days"];
-      const timeRow = key => { const u = unitFor(KINDS.map(([k]) => W[k][key])); return k => W[k][key] == null ? null : inUnit(W[k][key], u); };
       const was = (k, key, u) => P && P[k][key] != null ? `was ${inUnit(P[k][key], u).join(" ")}` : "";
       const pctParts = (n, t) => { const l = DevStats.pctLabel(n, t); return [l.slice(0, -1), "%"]; };
       const ageText = days => `${+days.toFixed(days < 10 ? 1 : 0)} d`;
@@ -530,7 +531,8 @@ fetch("data.json").then(r => r.json()).then(d => {
       const replyTip = "Of the PRs that got a reply, 9 in 10 got it within this time; the slowest 1 in 10 waited longer. PRs with no reply are not in this number." + minTip, mergeTip = "Of the merged PRs, 9 in 10 were merged within this time; the slowest 1 in 10 took longer." + minTip;
       const share = (n, g) => n ? [n.toLocaleString(), "", DevStats.pctLabel(n, g.opened), `${DevStats.pctLabel(n, g.opened)} of the ${g.opened.toLocaleString()} PRs opened`] : ["0", "", "0%", `None of the ${g.opened.toLocaleString()} PRs opened`];  // a count and its share of the PRs opened; a real zero is shown as 0, not as a dash
       // a time row: the same unit in every column, with the earlier window's figure in that unit
-      const timed = (key, none, few) => { const f = timeRow(key), u = unitFor(KINDS.map(([k]) => W[k][key])); return k => cell(W[k], g => g[key] == null ? dash(g.opened && key.startsWith("slow") ? few : none) : [...f(k), was(k, key, u)]); };
+      const timed = (pair, key, none, few) => { const u = pairUnit(pair); return k => cell(W[k], g => g[key] == null ? dash(g.opened && key.startsWith("slow") ? few : none) : [...inUnit(g[key], u), was(k, key, u)]); };
+      const REPLY = ["medianReply", "slowReply"], MERGE = ["medianMerge", "slowMerge"];
       const rows = !W ? [] : [
         { group: "Volume" },
         ["PRs opened", "opened", k => cell(W[k], g => [g.opened.toLocaleString(), "", ""])],
@@ -538,17 +540,20 @@ fetch("data.json").then(r => r.json()).then(d => {
         [`<span title="Closed and not merged">Closed without a merge</span>`, "closed", k => cell(W[k], g => share(g.closed, g))],
         [`<span title="Opened in the window and not yet merged or closed. All open PRs, whenever opened, are in the table below.">Still open</span>`, "stillopen", k => cell(W[k], g => share(g.stillOpen, g))],
         { group: "Responsiveness" },
-        [`<span title="Time to first reply (TTFR) among the PRs that got a reply: the middle one, half were answered faster, half slower">Typical time to first reply</span>`, "replied", timed("medianReply", "No PR got a reply", "")],
-        [`<span title="${replyTip}">9 in 10 first replies come within</span>`, "slowreply", timed("slowReply", "No PR got a reply", `Fewer than ${DevStats.MIN_FOR_SLOW} PRs that got a reply to judge by`)],
+        [`<span title="Time to first reply (TTFR) among the PRs that got a reply: the middle one, half were answered faster, half slower">Typical time to first reply</span>`, "replied", timed(REPLY, "medianReply", "No PR got a reply", "")],
+        [`<span title="${replyTip}">9 in 10 first replies come within</span>`, "slowreply", timed(REPLY, "slowReply", "No PR got a reply", `Fewer than ${DevStats.MIN_FOR_SLOW} PRs that got a reply to judge by`)],
         [`<span title="Closed without a merge, and nobody but the author commented. Merged PRs with no comment are not counted here.">Closed unmerged, no reply</span>`, "closednoreply", k => cell(W[k], g => share(g.closedNoReply, g))],
         [`<span title="Opened in the window, still open, and nobody but the author has commented. The note is how long the longest has waited. All open PRs are in the table below.">Open with no reply yet</span>`, "opennoreply", k => cell(W[k], g => { const r = share(g.openNoReply, g); return g.openNoReply ? [r[0], "", `oldest ${ageText(g.oldestNoReply)}`, `${r[2]} of the ${g.opened.toLocaleString()} PRs opened. The longest has waited ${ageText(g.oldestNoReply)}.`] : r; })],
         { group: "Throughput" },
-        [`<span title="Among the merged PRs: the middle one, half were merged faster, half slower">Typical time to merge</span>`, "merged", timed("medianMerge", "No PR has been merged", "")],
-        [`<span title="${mergeTip}">9 in 10 merged PRs were merged within</span>`, "slowmerge", timed("slowMerge", "No PR has been merged", `Fewer than ${DevStats.MIN_FOR_SLOW} merged PRs to judge by`)],
+        [`<span title="Among the merged PRs: the middle one, half were merged faster, half slower">Typical time to merge</span>`, "merged", timed(MERGE, "medianMerge", "No PR has been merged", "")],
+        [`<span title="${mergeTip}">9 in 10 merged PRs were merged within</span>`, "slowmerge", timed(MERGE, "slowMerge", "No PR has been merged", `Fewer than ${DevStats.MIN_FOR_SLOW} merged PRs to judge by`)],
       ];
       // a group with few PRs is shown muted, with a note on its heading: its numbers move with each PR
       const thin = k => W && W[k].opened > 0 && W[k].opened < DevStats.MIN_FOR_SLOW;
       const head = ([k, n]) => `<th class="n${thin(k) ? " thin" : ""}"${thin(k) ? ` title="Only ${W[k].opened} PRs in this group: read it with care"` : ""}><span class="v">${n}</span><span class="u"></span><span class="s"></span></th>`;
+      const few = W ? KINDS.filter(([k]) => thin(k)) : [];
+      document.getElementById("thinnote").hidden = !few.length;
+      document.getElementById("thinnote").textContent = few.length ? `${few.map(([k, n]) => `${n} has only ${W[k].opened} PR${W[k].opened === 1 ? "" : "s"}`).join(" and ")}, so ${few.length === 1 ? "its figures are" : "their figures are"} muted: read them with care.` : "";
       document.getElementById("resptable").innerHTML = W ? `<thead><tr><th></th>${KINDS.map(head).join("")}</tr></thead><tbody>${rows.map(r => r.group ? `<tr class="grp"><th colspan="${KINDS.length + 1}">${r.group}</th></tr>` : `<tr><td>${r[0]}</td>${KINDS.map(([k]) => `<td class="n${thin(k) ? " thin" : ""}">${pick(k, r[1], r[2](k))}</td>`).join("")}</tr>`).join("")}</tbody>` : "";
       const O = RP.open;
       document.getElementById("openlede").textContent = `${O.total.toLocaleString()} open PRs as of ${tsText(AS_OF)} UTC, by how long they have been open. Click a number to list its PRs.`;
