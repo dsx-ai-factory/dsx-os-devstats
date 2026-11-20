@@ -61,6 +61,13 @@ email_domains:
   ucsd.edu: UC San Diego
   ucla.edu: UC Los Angeles
   eng.ox.ac.uk: University of Oxford
+  sap.com: SAP
+  baseten.co: Baseten
+  bytedance.com: ByteDance
+  heygen.com: HeyGen
+  hcompany.ai: H Company
+  lyceum.technology: Lyceum
+  latitude.sh: Latitude.sh
 company_aliases:
   aws: AWS
   datadog: Datadog
@@ -224,6 +231,22 @@ login_overrides:
   TheVicky1: Birla Institute of Technology and Science, Pilani  # Vicky Patel, confirmed by Arun
   SebTardif: xAI  # Sebastien Tardif, confirmed by Arun
   dundysm: Pilot Company  # Dundy Pasupuleti, confirmed by Arun
+  bugra-gedik-nv: NVIDIA  # NVIDIA marker in the login
+  jianli-NV: NVIDIA  # NVIDIA marker in the login
+  nvda-mesharma: NVIDIA  # Meenakshi Sharma, confirmed by Arun
+  jingyu-nvidia: NVIDIA  # Jingyu Li, NVIDIA marker in the login
+  harshitd-nv: NVIDIA  # NVIDIA marker in the login
+  brusmith-nvidia: NVIDIA  # NVIDIA marker in the login
+  kirill-shoikhet-nvda: NVIDIA  # NVIDIA marker in the login
+  zaclu-nv: NVIDIA  # Zac Lu, NVIDIA marker in the login
+  hollyl-cmyk: NVIDIA  # name shows hollyl-nv, NVIDIA marker
+  moyaz-nvidia: NVIDIA  # NVIDIA marker in the login
+  aherrnvidia: NVIDIA  # NVIDIA marker in the login
+  khushir-nv: NVIDIA  # NVIDIA marker in the login
+  nv-mollys: NVIDIA  # NVIDIA marker in the login
+  rsalagame-nvidia: NVIDIA  # NVIDIA marker in the login
+  ymankad-nvidia: NVIDIA  # NVIDIA marker in the login
+  asivanadi0: Tesla  # Anpoo Sivanadi, confirmed by Arun
 
 bots:
 - dependabot
