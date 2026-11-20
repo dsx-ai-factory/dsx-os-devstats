@@ -266,7 +266,7 @@ const daysBetween = (a, b) => Math.round((new Date(b + "T00:00:00Z") - new Date(
 const note = (intro, terms) => `<p>${intro}</p><ul>${terms.map(([t, x]) => `<li>${t ? `<b>${t}</b>: ` : ""}${x}</li>`).join("")}</ul>`;
 const HELP = {
   overview: ["Overview", () => note("The scope card sets the dates and repositories that every section follows; the cards give the headline numbers for them, and the link on a card opens the view behind the number.", [
-    ["Contribution", document.getElementById("defn").innerHTML.replace(/^A <b>contribution<\/b> is /, "")],
+    ["Contribution", defnText().replace(/^A <b>contribution<\/b> is /, "")],
     ["External", "a company other than NVIDIA was identified."],
     ["Unaffiliated", "no company was found for the person, so they are not counted as external."]])],
   activity: ["Activity", () => note("Contributions over the selected dates.", [
@@ -276,7 +276,7 @@ const HELP = {
     ["Customize", "which kinds of contribution count and which groups of people are included."]])],
   health: ["Health", () => note("How dependent the work is on a few people or companies, and how quickly PRs are handled.", [
     ["Bus factor", "the fewest people who account for half of the contributions."],
-    ["Elephant factor", "the fewest companies who account for half of them."],
+    ["Elephant factor", "the fewest companies who account for half of the contributions from companies we identified."],
     ["PR handling", "how quickly PRs get a first reply and are merged, and which are still open, by who opened them; click any number to list its PRs."],
     ["First reply", "the earliest comment on a PR from someone other than its author who is not a bot."]])],
   contributions: ["Contributions", () => note("The same people, read four ways. Each view follows the selected dates and repositories, and the number beside it is its count.", [
@@ -286,10 +286,13 @@ const HELP = {
     ["By country", "contributors per country, from the location on their GitHub profile."]])],
 };
 const DEF_TITLE = "What counts as a contribution";
-const defHtml = () => [...document.querySelectorAll("#definition > p")].map(p => `<p>${p.innerHTML}</p>`).join("");
-let helpFor = null;
+let defnFailed = false;  // the definition is filled in when data.json has loaded (it lists the kinds that are counted); until then a box says so
+const defnText = () => document.getElementById("defn").innerHTML || (defnFailed ? "<i>Unavailable: the data could not be loaded.</i>" : "<i>Still loading.</i>");
+const defHtml = () => [...document.querySelectorAll("#definition > p")].map(p => `<p>${p === document.getElementById("defn") ? defnText() : p.innerHTML}</p>`).join("");
+let helpFor = null, boxBuild = null;
 const closeHelp = () => { document.getElementById("helppop")?.remove(); helpFor?.setAttribute("aria-expanded", "false"); helpFor = null; };
-const showBox = (anchor, title, html, inPlace) => {
+const showBox = (anchor, build, inPlace) => {
+  boxBuild = build; const [title, html] = build();
   let box = document.getElementById("helppop");
   if (!box) { box = document.createElement("div"); box.id = "helppop"; box.setAttribute("role", "dialog"); document.body.append(box); }
   box.setAttribute("aria-label", title);
@@ -298,16 +301,18 @@ const showBox = (anchor, title, html, inPlace) => {
     const r = anchor.getBoundingClientRect();
     box.style.top = `${scrollY + r.bottom + 6}px`; box.style.left = `${Math.max(16, Math.min(scrollX + r.left - 8, scrollX + document.documentElement.clientWidth - box.offsetWidth - 16))}px`;
     helpFor = anchor; if (anchor.classList.contains("help")) anchor.setAttribute("aria-expanded", "true");
+    box.querySelector(".x").focus({ preventScroll: true });  // a keyboard user lands in the box; Escape or the x returns to the "?"
   }
 };
+const refreshBox = () => { if (boxBuild && document.getElementById("helppop")) showBox(helpFor, boxBuild, true); };  // when data.json arrives while a box is open
 document.addEventListener("click", e => {
   if (e.target.closest("#helppop .x")) { const h = helpFor; closeHelp(); h?.focus(); return; }
   const a = e.target.closest('a[href="#definition"]');
   if (a) {
     e.preventDefault(); e.stopPropagation();  // a "?" sits in a <summary>: do not collapse the section
     const same = helpFor === a; closeHelp(); if (same) return;
-    if (a.classList.contains("help")) { const [t, html] = HELP[a.dataset.help]; showBox(a, t, html()); }
-    else showBox(a, DEF_TITLE, defHtml());
+    if (a.classList.contains("help")) showBox(a, () => { const [t, html] = HELP[a.dataset.help]; return [t, html()]; });
+    else showBox(a, () => [DEF_TITLE, defHtml()]);
     return;
   }
   if (!e.target.closest("#helppop")) closeHelp();
@@ -838,8 +843,9 @@ fetch("data.json").then(r => r.json()).then(d => {
 
   document.getElementById("defn").innerHTML = "A <b>contribution</b> is any one of: " + (d.counted || []).map(k => TYPE_NAMES[k] || k).join("; ") +
     ". Every individual item counts separately, so three comments on one pull request are three contributions. Each is dated when it happened and counted only if that date falls inside the selected window." + (d.exclude_self_comments ? " Comments on your own pull request or issue are not counted." : "");
+  refreshBox();
   render();
-}).catch(e => document.body.insertAdjacentHTML("beforeend", `<p style="padding:24px">Could not load data.json: ${esc(e)}</p>`));
+}).catch(e => { defnFailed = true; refreshBox(); document.body.insertAdjacentHTML("beforeend", `<p style="padding:24px">Could not load data.json: ${esc(e)}</p>`); });
 </script>
 </body>
 </html>
