@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
 // Writes pulse.json (headline numbers) and pulse.svg (a card of them) from site/data.json, using the same
 // calculation as the dashboard (site/stats.js). The card shows the last 30 days unless --window says otherwise.
 // Usage: node tools/pulse.js [data.json] [output dir] [--window all|last_7_days|last_30_days]
