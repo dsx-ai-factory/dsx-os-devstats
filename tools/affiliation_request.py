@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
 """Turn an "Affiliation request" issue (.github/ISSUE_TEMPLATE/affiliation.yml) into edits of config/affiliations.yml.
 
     python3 tools/affiliation_request.py --issue 12 --body-file body.txt --report report.md --changed changed.txt

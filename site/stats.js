@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
 // The calculations behind the dashboard's numbers, shared by index.html and tools/pulse.js so they cannot disagree.
 // Input is the parsed site/data.json. Works in the browser (global DevStats) and in Node (require).
 const DevStats = (() => {

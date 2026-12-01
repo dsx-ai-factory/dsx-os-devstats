@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
 """Country from the free-text location of a GitHub profile, using config/locations.yml. Offline: no text is sent anywhere."""
 import re
 import unicodedata

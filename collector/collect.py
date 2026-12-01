@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
 """Fetch commits, pull requests and user profiles for every public repo in a GitHub org.
 
 Raw API data is written to data/raw/ so aggregation can be re-run offline.

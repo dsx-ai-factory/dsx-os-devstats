@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
 """Read employers over time: from config/affiliations.yml (`dated_affiliations`) and from CNCF gitdm's files, which
 are written like this (parse() reads them):
 

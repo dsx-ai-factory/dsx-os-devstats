@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
 """One command: collect GitHub data, aggregate it, and serve the dashboard.
 
   python3 devstats.py                          # collect + aggregate + serve on :8000
