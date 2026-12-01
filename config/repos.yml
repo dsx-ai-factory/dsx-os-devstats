@@ -32,6 +32,7 @@ repos:
   - NVIDIA/NVSentinel
   - dsx-ai-factory/health-validation
   - dsx-ai-factory/attribution
+  - dsx-ai-factory/remediation-orchestrator
   # Accelerated Kubernetes
   - NVIDIA/gpu-operator
   - kubernetes-sigs/dra-driver-nvidia-gpu
@@ -102,6 +103,7 @@ groups:
       - NVIDIA/NVSentinel
       - dsx-ai-factory/health-validation
       - dsx-ai-factory/attribution
+      - dsx-ai-factory/remediation-orchestrator
       - dsx-ai-factory/NVIDIA-Recovery
   - name: Observability
     repos:
