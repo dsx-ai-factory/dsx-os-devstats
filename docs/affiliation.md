@@ -11,8 +11,7 @@ Each contributor gets a company **and the signal that decided it** (shown as "Ba
 6. `profile_email`: the public email shown on their GitHub profile, if its domain is in `email_domains`
 7. `org`: public GitHub org membership (`org_companies`, e.g. `Rancher` -> SUSE)
 8. `profile`: the free-text company field on their GitHub profile, cleaned up as described under [Company names](#company-names)
-9. `gitdm`: CNCF gitdm's affiliation files, only for people nothing above identified
-10. otherwise `Unaffiliated / Unknown`
+9. otherwise `Unaffiliated / Unknown`
 
 `Co-authored-by:` trailers are intentionally not used: they name other people, so they can't be tied to a login.
 PR-only contributors have no commit email, so they can only be attributed by signals 5-8 or the manual mapping.
@@ -56,8 +55,7 @@ config are made via MR.
 
 ## Employers over time
 
-`dated_affiliations` in `config/affiliations.yml` lists people with their employers and dates. It reads like CNCF
-[gitdm](https://github.com/cncf/gitdm)'s `developers_affiliations` files, which are used the same way (see below):
+`dated_affiliations` in `config/affiliations.yml` lists people with their employers and dates:
 
 ```yaml
 dated_affiliations:
@@ -75,11 +73,3 @@ dated_affiliations:
 - The dashboard shows the employer today. Each contributor in `data.json` also carries a `history` of the periods,
   with the page's company names, so the dates can be used when counting activity by company.
 - An entry beats the email, sign-off, org and profile signals; a `login_overrides` entry still beats it.
-
-### gitdm as a last resort
-
-The publish workflow downloads `developers_affiliations*.txt` from gitdm into `data/gitdm/` (not committed), pinned to the
-commit in `GITDM_REF` in `.github/workflows/pages.yml` so a build does not change when gitdm does. Bump it in an MR to refresh. Those
-entries are read the same way and used only for people none of the other signals identified, because gitdm often
-lags: a person's last employer there can be years out of date. Run `python3 devstats.py` locally with a copy of those
-files in `data/gitdm/` to see the same result.

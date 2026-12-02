@@ -24,7 +24,7 @@ Contributions are defined in [metrics](metrics.md).
 
 - ✅ **Live publishing**: Pages published, nightly schedule, failure alerts (email and Slack), rate-limit handling, `pulse.json` and `pulse.svg`, merged PRs as the headline, external share three ways, contributor tiers
 - ✅ **Repo coverage**: enable the DSX OS repos in `config/repos.yml` (58 of them) and time full runs
-- ✅ **Affiliation sources**: beyond email, all ten `cncf/gitdm` `developers_affiliations` files (pinned to a commit), dated
+- ✅ **Affiliation sources**: beyond email, dated
   affiliations (`from` / `until`) for people who changed employer, org membership, profile email and `login_overrides`
 - **Profile lookups**: keep them running when the repos were collected less than 24 hours ago (today a manual run inside that window
   skips them, which stalled the lookups after the repos were added)
