@@ -28,6 +28,23 @@ approach before you build it.
 See [docs/development.md](docs/development.md) for the requirements, the GitHub
 token, how to run the dashboard locally, and how to run the tests.
 
+## License headers
+
+Every new source file (`.py`, `.js`) starts with these two lines, in the file's own comment syntax. A shebang stays on
+line 1 and the header follows it. Nothing else comes before it, not even a docstring or a blank line.
+
+```python
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+```
+
+```js
+// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+```
+
+`tests/test_license_headers.py` fails the `test` check when a source file (tracked, or new and not ignored) lacks them as its first two lines. Any year is accepted.
+
 ## Making a change
 
 1. Fork the repository and create a branch in your fork.
