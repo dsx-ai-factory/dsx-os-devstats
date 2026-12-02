@@ -290,6 +290,7 @@ login_overrides:
   yshiftanlightricks: Lightricks  # Yonatan Shiftan, Lightricks in the login, accepted by Arun
   mbatuhan-openzeka: OpenZeka  # mbatuhan-openzeka (no public name on GitHub), OpenZeka in the login, accepted by Arun
   avi-airis: Airis Labs  # avi-airis (no public name on GitHub), Airis in the login, accepted by Arun
+  kathleenfrench: NVIDIA  # kathleen french, self-declared in #64
 
 bots:
 - dependabot
