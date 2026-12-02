@@ -38,6 +38,8 @@ Rules for coding agents working in this repository. Detail lives in the docs.
 - **Generated files are not committed:** `data/raw/`, `site/data.json`,
   `site/pulse.json`, `site/pulse.svg`.
 - **Name every manual affiliation** with a comment saying who the person is.
+- **Every new `.py` or `.js` file starts with the SPDX header** (two lines, see CONTRIBUTING.md "License headers"),
+  after a shebang if there is one. `tests/test_license_headers.py` fails without it.
 - **Keep changes small.** Do not reformat or rename unrelated code.
 
 ## Verify
