@@ -1,7 +1,6 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 import sys
-import tempfile
 import unittest
 from pathlib import Path
 
@@ -11,7 +10,7 @@ import affiliation_file as af  # noqa: E402
 import aggregate  # noqa: E402
 
 SAMPLE = """# comment
-alice*: alice!old.com, alice@new.com
+alice: alice!old.com, alice@new.com
 \tIntel until 2023-03-01
 \tNVIDIA from 2023-03-01
 bob: bob@x.org
@@ -27,7 +26,7 @@ class ParseTest(unittest.TestCase):
         self.entries = {e["login"]: e for e in af.parse(SAMPLE)}
 
     def test_entries_emails_and_periods(self):
-        a = self.entries["alice"]  # the * gitdm adds to merged entries is dropped
+        a = self.entries["alice"]
         self.assertEqual(a["emails"], ["alice@old.com", "alice@new.com"])
         self.assertEqual(a["periods"], [{"company": "Intel", "start": None, "end": "2023-03-01"}, {"company": "NVIDIA", "start": "2023-03-01", "end": None}])
         self.assertEqual(self.entries["bob"]["periods"][1]["company"], "Acme Made from Scratch Ltd")  # "from" inside a name is not a date
@@ -56,14 +55,6 @@ class ParseTest(unittest.TestCase):
         self.assertIsNone(idx.find("nobody", ["nobody@example.com"]))
         self.assertIsNone(idx.find("bob2", ["bob@x.org"]))  # a login that is not listed does not borrow someone else's email
 
-    def test_load_dir_reads_every_numbered_file(self):
-        with tempfile.TemporaryDirectory() as d:
-            (Path(d) / "developers_affiliations1.txt").write_text("a: a!x.com\n\tOne\n")
-            (Path(d) / "developers_affiliations10.txt").write_text("b: b!x.com\n\tTwo\n")
-            (Path(d) / "company_developers1.txt").write_text("ignored: x\n\tNo\n")
-            idx = af.load_dir(d)
-        self.assertEqual(sorted(idx.by_login), ["a", "b"])
-        self.assertFalse(af.load_dir(Path(d) / "missing"))
 
 
 class MappingTest(unittest.TestCase):
@@ -91,7 +82,6 @@ class ResolveTest(unittest.TestCase):
         self.cfg = aggregate.load_cfg(ROOT / "config" / "affiliations.yml")
         self.cfg["today"] = "2026-06-01"
         self.cfg["dated"] = af.Affiliations(); self.cfg["dated"].add(af.parse(SAMPLE))  # the YAML form gives the same entries
-        self.cfg["gitdm"] = af.Affiliations(); self.cfg["gitdm"].add(af.parse("dave: dave@x.org\n\tAmazon\n"))
 
     def person(self, emails=()):
         return {"emails": {e: "" for e in emails}, "signoffs": {}}
@@ -115,8 +105,8 @@ class ResolveTest(unittest.TestCase):
     def test_dated_entry_found_by_email_when_there_is_no_login(self):
         self.assertEqual(aggregate.resolve_company(None, self.person(["bob@x.org"]), {}, self.cfg)[1], "dated")
 
-    def test_gitdm_is_the_last_resort(self):
-        self.assertEqual(aggregate.resolve_company("dave", self.person(), {}, self.cfg), ("Amazon", "gitdm"))
+    def test_nobody_identified_is_unknown(self):
+        self.assertEqual(aggregate.resolve_company("dave", self.person(), {}, self.cfg), (aggregate.UNKNOWN, "unknown"))
         self.assertEqual(aggregate.resolve_company("dave", self.person(), {"company": "Acme"}, self.cfg), ("Acme", "profile"))
 
     def test_history_spellings_follow_the_company_name_the_page_lists(self):

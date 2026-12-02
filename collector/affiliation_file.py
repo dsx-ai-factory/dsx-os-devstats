@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
-"""Read employers over time: from config/affiliations.yml (`dated_affiliations`) and from CNCF gitdm's files, which
-are written like this (parse() reads them):
+"""Read employers over time from config/affiliations.yml (`dated_affiliations`, see from_mapping()). parse() reads the same
+entries from a compact text form, written like this:
 
     login: alice!old.com, alice@new.com
     <TAB>Intel from 2018-01-01 until 2023-03-01
@@ -9,14 +9,14 @@ are written like this (parse() reads them):
 
 One entry per person, found by GitHub login (or by one of the listed emails for commits that carry no login). Each
 employer line has an optional `from` date (inclusive) and `until` date (exclusive); a line with neither is always true.
-`!` stands for `@` in emails, as in gitdm. Lines starting with `#` are comments.
+`!` stands for `@` in emails. Lines starting with `#` are comments.
 """
 import re
 from datetime import datetime, timezone
 from pathlib import Path
 
 PERIOD = re.compile(r"^(?P<company>.+?)(?:\s+from\s+(?P<start>\d{4}-\d\d-\d\d))?(?:\s+until\s+(?P<end>\d{4}-\d\d-\d\d))?$")
-NOT_EMPLOYERS = {"", "independent", "notfound", "unknown", "(unknown)", "self", "none"}  # gitdm's words for "no employer"
+NOT_EMPLOYERS = {"", "independent", "notfound", "unknown", "(unknown)", "self", "none"}  # words for "no employer"
 
 
 def parse(text):
@@ -28,7 +28,7 @@ def parse(text):
         if line[0] not in " \t":
             login, _, rest = line.partition(":")
             emails = [e.strip().lower().replace("!", "@") for e in rest.split(",") if e.strip()]
-            cur = {"login": login.strip().rstrip("*"), "emails": emails, "periods": []}
+            cur = {"login": login.strip(), "emails": emails, "periods": []}
             entries.append(cur)
         elif cur is not None:
             m = PERIOD.match(line.strip())
@@ -84,20 +84,6 @@ def from_mapping(raw, where="dated_affiliations"):
             periods.append({"company": str(x["company"]).strip(), "start": dates["from"], "end": dates["until"]})
         entries.append({"login": str(login), "emails": [str(e).strip().lower() for e in v.get("emails") or []], "periods": periods})
     return entries
-
-
-def load(paths):
-    out = Affiliations()
-    for p in paths:
-        if p and Path(p).is_file():
-            out.add(parse(Path(p).read_text(encoding="utf-8", errors="replace")))
-    return out
-
-
-def load_dir(directory):
-    """Every developers_affiliations*.txt in a directory (gitdm splits its data over several files)."""
-    d = Path(directory) if directory else None
-    return load(sorted(d.glob("developers_affiliations*.txt"))) if d and d.is_dir() else Affiliations()
 
 
 def company_on(periods, day):

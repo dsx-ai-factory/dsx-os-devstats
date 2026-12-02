@@ -238,7 +238,7 @@
 const { UNKNOWN, FIELDS, addDays } = DevStats, UNA_LABEL = "Unaffiliated";
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const label = c => c === UNKNOWN ? UNA_LABEL : c;
-const BASIS = {manual:"manual mapping", dated:"dated affiliation entry", email:"author email", signoff:"Signed-off-by email", event_email:"email in other public commits", profile_email:"email on their GitHub profile", org:"public org membership", profile:"GitHub profile (self-declared)", gitdm:"CNCF gitdm affiliations", unknown:"no signal"};
+const BASIS = {manual:"manual mapping", dated:"dated affiliation entry", email:"author email", signoff:"Signed-off-by email", event_email:"email in other public commits", profile_email:"email on their GitHub profile", org:"public org membership", profile:"GitHub profile (self-declared)", unknown:"no signal"};
 const TYPE_NAMES = {commit:"direct commits (commits that are not part of a pull request)", pr:"pull requests opened", issue:"issues opened", pr_comment:"comments on pull requests (conversation and review comments)", issue_comment:"comments on issues"};
 
 // The banner's freshness line: when the GitHub data was collected (what "how fresh is this" means), always in Pacific time.

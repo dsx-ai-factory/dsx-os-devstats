@@ -43,7 +43,7 @@ split **NVIDIA / External / Unaffiliated**.
   another company is left as they are and flagged in a comment on the issue, for a maintainer to decide.
 - **What is counted** is defined in [docs/metrics.md](docs/metrics.md).
 
-Inspired by [CNCF DevStats](https://devstats.cncf.io/); affiliations also use [cncf/gitdm](https://github.com/cncf/gitdm).
+Inspired by [CNCF DevStats](https://devstats.cncf.io/).
 
 ## Quick start
 

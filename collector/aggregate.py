@@ -60,7 +60,6 @@ def load_cfg(path):
     root = Path(path).resolve().parent.parent  # the repository root: paths in the config are relative to it
     cfg["dated"] = affiliation_file.Affiliations()
     cfg["dated"].add(affiliation_file.from_mapping(cfg.get("dated_affiliations")))
-    cfg["gitdm"] = affiliation_file.load_dir(root / cfg["gitdm_dir"] if cfg.get("gitdm_dir") else None)
     # accounts that are not people, by lowercase login: bots, CI/service accounts with ordinary-looking names, deleted accounts
     cfg["excluded"] = {**{b.lower(): "bot" for b in cfg.get("bots", [])},
                        **{b.lower(): "service account" for b in cfg.get("service_accounts", [])},
@@ -147,7 +146,7 @@ def _domain_company(emails, cfg):
 
 
 def resolve_company(login, p, profile, cfg):
-    """Return (company, source). Sources, strongest first: manual, dated, email, signoff, event_email, profile_email, org, profile, gitdm."""
+    """Return (company, source). Sources, strongest first: manual, dated, email, signoff, event_email, profile_email, org, profile."""
     entry = cfg["dated"].find(login, p["emails"])  # a hand-written entry with dates; p["history"] keeps the periods whichever signal wins
     if entry:
         p["history"] = entry["periods"]
@@ -179,11 +178,6 @@ def resolve_company(login, p, profile, cfg):
         name = cfg["company_aliases"].get(c.lower()) or cfg["company_aliases"].get(key) or cfg["canonical"].get(key) or c.lstrip("@").strip()
         if name:
             return name, "profile"
-    entry = cfg["gitdm"].find(login, p["emails"])  # last resort: CNCF gitdm's affiliations, which are often out of date
-    company = entry and affiliation_file.current_company(entry["periods"], cfg.get("today"))
-    if company:
-        p["history"] = entry["periods"]
-        return company, "gitdm"
     return UNKNOWN, "unknown"
 
 
