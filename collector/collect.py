@@ -385,7 +385,6 @@ def main(argv=None):
     global MAX_WAIT
     MAX_WAIT = int(args.max_wait_minutes * 60)
     repo_starts = {n: own_starts[n] for n in names if n in own_starts}
-    own_lower = {n.lower(): d for n, d in repo_starts.items()}  # GitHub may spell a name with other capitals
     cached = None if args.force else fresh_cache(out, names, start, args.max_age_hours, repo_starts=repo_starts)
     if cached:
         print(f"using data collected at {cached} (under {args.max_age_hours:g}h old, same repos); use --force to refetch")
@@ -406,9 +405,9 @@ def main(argv=None):
                 "max_pages": args.max_pages, "skip_users": args.skip_users, "complete": False}
         (out / "meta.json").write_text(json.dumps(meta))  # marked complete only after everything below succeeded
         counts = Counter()
-        for r in repos:
+        for configured, r in zip(names, repos):  # each configured name with its API response; a renamed repo answers under its new name
             name = r["name"]
-            from_day = own_lower.get(r["full_name"].lower(), start)  # this repo's own start, else the default
+            from_day = repo_starts.get(configured, start)  # this repo's own start, else the default
             repo_started = time.strftime(ISO, time.gmtime())
             wm = None if args.force or args.max_pages else watermark(state.get(name), from_day, datetime.now(timezone.utc), args.full_every_days)
             old = None

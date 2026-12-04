@@ -383,6 +383,7 @@ class RepoStartTest(unittest.TestCase):
 
         def fake_get(url, token, retries=4):
             full = url.split("/repos/")[1]
+            full = {"old-owner/a": "new-owner/a"}.get(full, full)  # a renamed or transferred repo answers under its new name
             return {"name": full.split("/")[1], "full_name": full, "description": "", "stargazers_count": 0, "forks_count": 0, "archived": False,
                     "pushed_at": "2026-11-12T00:00:00Z", "html_url": "u"}, {}
 
@@ -390,22 +391,22 @@ class RepoStartTest(unittest.TestCase):
             calls.append((full_name, start, wm is None))
             return {"commits": [], "prs": [], "issues": [], "comments": []}
 
-        names = ["o/a", "o/b"]
+        names = ["old-owner/a", "o/b"]
         saved = (collect.get, collect.collect_repo, collect.load_repos, collect.load_start, collect.load_repo_starts)
         collect.get, collect.collect_repo, collect.load_repos, collect.load_start = fake_get, fake_collect_repo, lambda: names, lambda: "2025-01-01"
         try:
             with tempfile.TemporaryDirectory() as d:
                 args = ["--out", d, "--skip-users", "--max-age-hours", "0"]
-                collect.load_repo_starts = lambda: {"o/a": "2019-01-01"}
+                collect.load_repo_starts = lambda: {"old-owner/a": "2019-01-01"}
                 collect.main(args)
-                self.assertEqual(calls, [("o/a", "2019-01-01", True), ("o/b", "2025-01-01", True)])   # first run: everything, each from its own start
+                self.assertEqual(calls, [("new-owner/a", "2019-01-01", True), ("o/b", "2025-01-01", True)])   # first run: everything, each from its own start
                 calls.clear()
                 collect.main(args)
-                self.assertEqual(calls, [("o/a", "2019-01-01", False), ("o/b", "2025-01-01", False)])  # unchanged: both incremental
+                self.assertEqual(calls, [("new-owner/a", "2019-01-01", False), ("o/b", "2025-01-01", False)])  # unchanged: both incremental
                 calls.clear()
-                collect.load_repo_starts = lambda: {"o/a": "2018-01-01"}
+                collect.load_repo_starts = lambda: {"old-owner/a": "2018-01-01"}
                 collect.main(args)
-                self.assertEqual(calls, [("o/a", "2018-01-01", True), ("o/b", "2025-01-01", False)])   # only o/a is fetched in full
+                self.assertEqual(calls, [("new-owner/a", "2018-01-01", True), ("o/b", "2025-01-01", False)])   # only o/a is fetched in full
         finally:
             collect.get, collect.collect_repo, collect.load_repos, collect.load_start, collect.load_repo_starts = saved
 
