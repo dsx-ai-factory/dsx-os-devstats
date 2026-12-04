@@ -42,6 +42,10 @@ line 1 and the header follows it. Nothing else comes before it, not even a docst
 
 `tests/test_license_headers.py` fails the `test` check when a source file (tracked, or new and not ignored) lacks them as its first two lines. Any year is accepted.
 
+## Notices
+
+A change that adds a third-party dependency or data file adds its license notice to [`NOTICES`](NOTICES) in the same pull request.
+
 ## Making a change
 
 1. Fork the repository and create a branch in your fork.

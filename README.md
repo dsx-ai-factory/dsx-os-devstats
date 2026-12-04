@@ -59,20 +59,6 @@ Requires Python 3.11+ and PyYAML (`requirements.txt`).
 See [docs/](docs/README.md): [architecture](docs/architecture.md), [company affiliation](docs/affiliation.md),
 [development](docs/development.md), [publishing](docs/publishing.md), [roadmap](docs/roadmap.md).
 
-## Notices
+## License and notices
 
-NOTICE AND DISCLAIMER: This software automatically retrieves, accesses or interacts with external materials. Those retrieved materials are not distributed with this software and are governed solely by separate terms, conditions and licenses. You are solely responsible for finding, reviewing and complying with all applicable terms, conditions, and licenses, and for verifying the security, integrity and suitability of any retrieved materials for your specific use case. This software is provided "AS IS", without warranty of any kind. The author makes no representations or warranties regarding any retrieved materials, and assumes no liability for any losses, damages, liabilities or legal consequences from your use or inability to use this software or any retrieved materials. Use this software and the retrieved materials at your own risk.
-
-The country outlines in `site/world.json` are derived from [Natural Earth](https://www.naturalearthdata.com/) data (public domain) through the [world-atlas](https://github.com/topojson/world-atlas) package, built by `tools/build_world.py`.
-
-The world-atlas package is used under the ISC license:
-
-Copyright 2013-2019 Michael Bostock
-
-Permission to use, copy, modify, and/or distribute this software for any purpose with or without fee is hereby granted, provided that the above copyright notice and this permission notice appear in all copies.
-
-THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
-
-PyYAML is used under the MIT license.
-
-Licensed under the Apache License 2.0; see [LICENSE](LICENSE).
+Licensed under the Apache License 2.0; see [LICENSE](LICENSE). Third-party notices and the disclaimer about retrieved materials are in [NOTICES](NOTICES).

@@ -38,6 +38,7 @@ def main():
                     "--metrics", str(ROOT / "config/metrics.yml"),
                     "--out", str(ROOT / "site/data.json")])
     shutil.copyfile(ROOT / "config/repos.yml", ROOT / "site/repos.yml")  # the page links to the repo list it was built from
+    shutil.copyfile(ROOT / "NOTICES", ROOT / "site/NOTICES.txt")  # and to the notices, so the local page and the published one both have them
     if args.no_serve:
         return 0
     if shutil.which("node"):  # the page links to the summary card

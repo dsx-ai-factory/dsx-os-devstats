@@ -40,6 +40,7 @@ Rules for coding agents working in this repository. Detail lives in the docs.
 - **Name every manual affiliation** with a comment saying who the person is.
 - **Every new `.py` or `.js` file starts with the SPDX header** (two lines, see CONTRIBUTING.md "License headers"),
   after a shebang if there is one. `tests/test_license_headers.py` fails without it.
+- **A new third-party dependency or data file adds its license notice to `NOTICES`** in the same change.
 - **Keep changes small.** Do not reformat or rename unrelated code.
 
 ## Verify
