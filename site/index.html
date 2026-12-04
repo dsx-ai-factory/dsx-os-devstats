@@ -378,7 +378,7 @@ fetch("data.json").then(r => r.json()).then(d => {
   };
   const fromEl = document.getElementById("from"), toEl = document.getElementById("to"), errEl = document.getElementById("winerr");
   fromEl.max = toEl.max = lastDay;  // no minimum: any past start date is accepted and clamped to where the data starts (firstDay)
-  const PRESETS = [["All time", firstDay, lastDay],
+  const PRESETS = [
     ...(HAS_RECENT ? [["Last 24 hours", H24_FROM, AS_OF, "The 24 hours before the data was refreshed, down to the minute", true]] : []),
     ["Last 7 days", addDays(lastDay, -6), lastDay], ["Last 30 days", addDays(lastDay, -29), lastDay], ["Last 90 days", addDays(lastDay, -89), lastDay], ["Last 6 months", addDays(lastDay, -181), lastDay], ["Last 12 months", addDays(lastDay, -364), lastDay]];
   const setWindow = (from, to) => {
@@ -568,7 +568,7 @@ fetch("data.json").then(r => r.json()).then(d => {
     if (gp) bar.innerHTML = `Showing only the <b>${esc(gp.name)}</b> group (${gp.repos.length} ${gp.repos.length === 1 ? "repository" : "repositories"}) · <a href="#" id="clearrepo">Show all repositories</a>
       <div class="members">${[...gp.repos].sort((a, b) => a.toLowerCase().localeCompare(b.toLowerCase())).map(n => `<a href="#" class="pick" data-repo="${esc(n)}" title="Show only this repository">${esc(n)}</a>`).join("")}</div>`;
     // the scope line pinned under the top bar: what every number below is about
-    const winText = win.hours ? "the last 24 hours" : win.from === firstDay && win.to === lastDay ? `all time (${win.from} to ${win.to})` : `${win.from} to ${win.to}`;
+    const winText = win.hours ? "the last 24 hours" : win.from === firstDay && win.to === lastDay ? `all the collected data (${win.from} to ${win.to})` : `${win.from} to ${win.to}`;
     document.getElementById("scopetext").innerHTML = `Showing <b>${esc(winText)}</b> <a href="#windowcard" aria-label="Change dates" title="Change the dates">change</a> · <b>${gp ? esc(gp.name) + " group" : rp ? esc(rp.name) : "all " + d.repos.length + " repositories"}</b> <a href="#repolist" aria-label="Change repository or group" title="Pick a group or a repository">change</a>${rp || gp ? ' · <a href="#" id="scopeclear">show all</a>' : ""}`;
     const sc = document.getElementById("scopeclear"); if (sc) sc.onclick = e => { e.preventDefault(); setRepo(repoSel); };
     if (rp || gp) document.getElementById("clearrepo").onclick = e => { e.preventDefault(); setRepo(repoSel); };
