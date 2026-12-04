@@ -22,13 +22,14 @@ Setup:
 
 ## What a run does
 
-The steps of `pages.yml`, in order (the pipeline steps are described in [architecture](architecture.md)):
+The four steps of [architecture](architecture.md), as the Actions log labels them:
 
-1. **Cache: restore** `data/raw` from the previous run.
-2. **Collect**, the only slow step. It fetches what changed (or everything, see below).
-3. **Cache: save** `data/raw`, even if Collect stopped part-way, so the repos it finished are not fetched again.
-4. **Aggregate** and **Summarize**: a few seconds each.
-5. **Publish**: upload the site files, then deploy to GitHub Pages.
+1. **Collect**, the only slow step. It fetches what changed (or everything, see below). The cache wraps it: **Cache: restore** puts
+   `data/raw` from the previous run back before it, and **Cache: save** stores it again after, even if Collect stopped part-way, so the
+   repos it finished are not fetched again.
+2. **Aggregate** builds `site/data.json`, in a few seconds.
+3. **Summarize** builds `site/pulse.json` and `site/pulse.svg`, in a few seconds.
+4. **Publish** uploads the site files, then deploys them to GitHub Pages.
 
 The dashboard is live when the deploy step succeeds, a few seconds after Collect ends; a browser can show the old page for a minute
 or two. If the deploy fails (it has happened on GitHub's side), the old page stays and the collected data is already in the cache, so
