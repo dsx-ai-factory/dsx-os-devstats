@@ -36,9 +36,7 @@ flowchart LR
 **Then the dashboard**: a static page with no server logic. It reads `site/data.json` and `site/stats.js` in the viewer's browser and
 recomputes every number for the selected date window.
 
-Python 3.11+ with one dependency, PyYAML, for the config files. `data.json` carries daily activity rows (person, repo, day,
-counts per type) and merged PRs by merge day (`activity.merged`), which is what lets the page recompute for any date window.
-It also carries a compact row per PR (`prs`: author, repo, when it was opened, its state, and the minutes to the first reply and to the merge), about 36 bytes each, which is what the PR handling view is computed from; titles are kept only for PRs still open.
+`data.json` carries what lets the page recompute for any date window: daily activity rows (person, repo, day, counts per type), merged PRs by merge day, and a compact row per PR for the PR handling view.
 
 ## Pulse
 
