@@ -32,8 +32,8 @@ A profile company is still the person's own words. Most external companies on th
 
 ## Declaring affiliations
 
-Anyone can say which company they, or people at their company, work for. The simplest way is a **pull request that adds
-one line**:
+Anyone can say which company they, or people at their company, work for, with a **pull request that adds one line** (this
+is the only way; there is no request form):
 
 1. Open [`config/affiliations.yml`](https://github.com/dsx-ai-factory/dsx-os-devstats/edit/main/config/affiliations.yml) in
    GitHub's editor. If you cannot push to the repository, GitHub forks it and opens the pull request for you.
@@ -49,19 +49,7 @@ one line**:
 4. Every commit needs a sign-off (see [CONTRIBUTING.md](../CONTRIBUTING.md)). If the `DCO` check fails on a commit made in
    the browser, follow the instructions the check prints.
 
-If you would rather not touch the repository, open an
-[Affiliation request](https://github.com/dsx-ai-factory/dsx-os-devstats/issues/new?template=affiliation.yml) issue with the
-company, a list of GitHub logins and, optionally, the company's email domains. One person can list a whole team.
-
-The workflow `.github/workflows/affiliation.yml` runs `tools/affiliation_request.py` on the new issue. It checks that each
-login exists, writes a `login_overrides` line (named with the person's GitHub name, or "no public name on GitHub", and the issue
-number) and an `email_domains` line for each new domain, and opens a pull request that a maintainer reviews like any other
-change. The company is written with the spelling the config already uses (`Fireworks AI Inc.` joins `Fireworks AI`).
-It leaves alone, and lists for the maintainer, anyone already attributed to another company, a login that does not exist,
-and personal mail domains. A request with nothing to change gets a comment and no pull request.
-
-The issue text is untrusted, so the script never runs it: logins and domains must match a strict pattern, a company name that
-is not plain text is written as a quoted string, and a request is limited to 300 logins.
+Changes are reviewed like any other pull request. The `DCO` check and the tests run on it.
 
 ## Improving accuracy
 

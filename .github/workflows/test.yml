@@ -2,7 +2,6 @@ name: Tests
 on:
   push:
   pull_request:
-  workflow_dispatch:  # the affiliation request workflow starts the check on the branch it makes (see affiliation.yml)
 permissions:
   contents: read
 jobs:
