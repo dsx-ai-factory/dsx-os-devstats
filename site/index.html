@@ -6,9 +6,9 @@
 <link rel="icon" href="data:,">
 <title>DSX OS DevStats</title>
 <style>
-  :root { --bg:#f6f7f9; --card:#fff; --fg:#1b1f24; --muted:#667085; --line:#e4e7ec; --nv:#76b900; --ext:#2563eb; --una:#d97706; --t-pr:#7c3aed; --t-issue:#0d9488; --t-comment:#94a3b8; --t-prc:#0ea5e9; --t-ic:#e11d48; --t-commit:#475569; --hover:#f2f4f7; }
+  :root { --on-ext:#fff; --bg:#f6f7f9; --card:#fff; --fg:#1b1f24; --muted:#667085; --line:#e4e7ec; --nv:#76b900; --ext:#2563eb; --una:#d97706; --t-pr:#7c3aed; --t-issue:#0d9488; --t-comment:#94a3b8; --t-prc:#0ea5e9; --t-ic:#e11d48; --t-commit:#475569; --hover:#f2f4f7; }
   @media (prefers-color-scheme: dark) {
-    :root { --bg:#0e1116; --card:#161b22; --fg:#e6edf3; --muted:#8b949e; --line:#30363d; --ext:#58a6ff; --una:#f0a030; --t-pr:#a78bfa; --t-issue:#2dd4bf; --t-comment:#64748b; --t-prc:#38bdf8; --t-ic:#fb7185; --t-commit:#cbd5e1; --hover:#1f2630; }
+    :root { --on-ext:#0e1116; --bg:#0e1116; --card:#161b22; --fg:#e6edf3; --muted:#8b949e; --line:#30363d; --ext:#58a6ff; --una:#f0a030; --t-pr:#a78bfa; --t-issue:#2dd4bf; --t-comment:#64748b; --t-prc:#38bdf8; --t-ic:#fb7185; --t-commit:#cbd5e1; --hover:#1f2630; }
   }
   * { box-sizing: border-box; }
   body { margin:0; font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--fg); }
@@ -90,11 +90,11 @@
   .heat th.rowh { text-align:left; padding-right:10px; white-space:nowrap; font-weight:500; color:var(--fg); cursor:default; max-width:220px; overflow:hidden; text-overflow:ellipsis; }
   .heat th.colh { font-size:10px; color:var(--muted); font-weight:400; cursor:default; padding-bottom:3px; }
   .heat td { width:44px; height:28px; border-radius:4px; font-size:11px; font-variant-numeric:tabular-nums; }
-  .win { display:flex; gap:10px 16px; align-items:flex-end; flex-wrap:wrap; }
-  .win label { display:flex; flex-direction:column; font-size:11px; color:var(--muted); gap:3px; }
+  .win { display:flex; gap:10px 16px; align-items:center; flex-wrap:wrap; }
+  .dates { display:inline-flex; align-items:center; gap:6px; color:var(--muted); }
   .win input[type=date] { padding:5px 8px; border:1px solid var(--line); border-radius:6px; background:var(--card); color:var(--fg); font:inherit; }
   .presets { display:flex; gap:6px; flex-wrap:wrap; } .presets button { padding:5px 10px; border:1px solid var(--line); border-radius:6px; background:var(--card); color:var(--fg); cursor:pointer; font:inherit; font-size:12px; }
-  .presets button.on { border-color:var(--ext); color:var(--ext); font-weight:600; } .err { color:#d92d20; font-size:12px; }
+  .presets button.on { background:var(--ext); border-color:var(--ext); color:var(--on-ext); font-weight:600; }  /* text on the filled preset: white on the light theme's blue, dark on the dark theme's lighter blue (white would be 2.5:1) */ .err { color:#d92d20; font-size:12px; }
   .winlabel { font-size:15px; font-weight:600; margin:0 0 2px; }
   svg text { fill:var(--muted); font-size:10px; }
 </style>
@@ -116,8 +116,7 @@
     <p class="lede" id="winnote"></p>
     <div class="win">
       <div class="presets" id="presets"></div>
-      <label>Start date<input type="date" id="from"></label>
-      <label>End date<input type="date" id="to"></label>
+      <span class="dates"><input type="date" id="from" aria-label="Start date"> <span aria-hidden="true">–</span> <input type="date" id="to" aria-label="End date"></span>
       <span class="err" id="winerr"></span>
     </div>
     <div id="repobar"></div>
@@ -363,6 +362,8 @@ fetch("data.json").then(r => r.json()).then(d => {
   // ---- window state (URL-backed)
   const qs = new URLSearchParams(location.search);
   const valid = v => /^\d{4}-\d{2}-\d{2}$/.test(v || "");
+  // "Sep 6 – Dec 4, 2026", or with both years when the range crosses a new year (the days in the data are UTC days)
+  const dayRange = (a, b) => { const f = (x, y) => new Date(x + "T00:00:00Z").toLocaleDateString("en-US", { month: "short", day: "numeric", ...(y ? { year: "numeric" } : {}), timeZone: "UTC" }); return a.slice(0, 4) === b.slice(0, 4) ? `${f(a, false)} – ${f(b, true)}` : `${f(a, true)} – ${f(b, true)}`; };
   const asked = DevStats.parseWindow(k => qs.get(k), firstDay, lastDay);  // no query string: the last 90 days
   let win = HAS_RECENT && asked.hours ? { from: H24_FROM, to: AS_OF, hours: true } : asked.hours ? DevStats.defaultWindow(firstDay, lastDay) : asked;
   let rangeWin = win.hours ? { from: valid(qs.get("from")) ? qs.get("from") : firstDay, to: valid(qs.get("to")) ? qs.get("to") : lastDay } : win;  // the last date range chosen, for views that cannot use 24 hours
@@ -559,15 +560,17 @@ fetch("data.json").then(r => r.json()).then(d => {
   const render = () => {
     const R = compute(), days = win.hours ? 1 : daysBetween(win.from, win.to);
     fromEl.value = win.from.slice(0, 10); toEl.value = win.to.slice(0, 10);
-    document.getElementById("winlabel").textContent = win.hours ? `Contributions in the last 24 hours (${ptOf(win.from)} to ${ptOf(win.to)})` : `Contributions from ${win.from} to ${win.to} (${days} day${days === 1 ? "" : "s"})`;
+    const preset = win.hours ? null : PRESETS.find(p => !p[4] && p[1] === win.from && p[2] === win.to);
+    document.getElementById("winlabel").textContent = win.hours ? `Contributions in the last 24 hours (${ptOf(win.from)} to ${ptOf(win.to)})`
+      : preset ? `${preset[0]} · ${dayRange(win.from, win.to)}` : `${dayRange(win.from, win.to)} (${days} day${days === 1 ? "" : "s"})`;
     document.getElementById("winlabel").title = "The days in the data are UTC days, so these are dates; times elsewhere on the page are in Pacific time.";
-    document.getElementById("winnote").textContent = win.hours ? `Everything below covers the 24 hours before the data was refreshed (${ptOf(AS_OF)}), by the minute.` : `Everything below follows this window. Data starts ${firstDay}; an earlier start date is accepted but starts there.`;
+    document.getElementById("winnote").textContent = win.hours ? `Everything below covers the 24 hours before the data was refreshed (${ptOf(AS_OF)}), by the minute.` : `Everything below follows this window. Data from ${firstDay}.`;
     const pr = document.getElementById("presets"); pr.innerHTML = "";
-    PRESETS.forEach(([name, f, t, tip, hrs]) => { const b = document.createElement("button"); b.textContent = name; if (tip) b.title = tip; b.className = hrs ? (win.hours ? "on" : "") : (!win.hours && f === win.from && t === win.to ? "on" : ""); b.onclick = () => hrs ? setHours() : setWindow(f, t); pr.appendChild(b); });
+    PRESETS.forEach(([name, f, t, tip, hrs]) => { const b = document.createElement("button"); b.textContent = name; if (tip) b.title = tip; b.className = hrs ? (win.hours ? "on" : "") : (!win.hours && f === win.from && t === win.to ? "on" : ""); b.setAttribute("aria-pressed", b.className === "on" ? "true" : "false"); b.onclick = () => hrs ? setHours() : setWindow(f, t); pr.appendChild(b); });
 
     const bar = document.getElementById("repobar"), gp = groupOf(repoSel), rp = !gp && repoSel && d.repos.find(r => r.name === repoSel);
-    bar.hidden = false;  // always there, so the page does not jump when a repository or group is picked
-    if (!rp && !gp) bar.innerHTML = `Showing <b>all ${d.repos.length} repositories</b> <span class="sub">· pick a group or a repository in <a href="#repolist">the list below</a> to filter the page</span>`;
+    bar.hidden = !rp && !gp;  // the sticky top bar already says "all N repositories"; this line is for a chosen repository or group
+    if (!rp && !gp) bar.innerHTML = "";
     if (rp) bar.innerHTML = `Showing only <b>${esc(rp.name)}</b> <span class="sub">${esc(rp.description || "")}</span> · <a href="${esc(rp.url)}">View on GitHub ↗</a> · <a href="#" id="clearrepo">Show all repositories</a>`;
     if (gp) bar.innerHTML = `Showing only the <b>${esc(gp.name)}</b> group (${gp.repos.length} ${gp.repos.length === 1 ? "repository" : "repositories"}) · <a href="#" id="clearrepo">Show all repositories</a>
       <div class="members">${[...gp.repos].sort((a, b) => a.toLowerCase().localeCompare(b.toLowerCase())).map(n => `<a href="#" class="pick" data-repo="${esc(n)}" title="Show only this repository">${esc(n)}</a>`).join("")}</div>`;
