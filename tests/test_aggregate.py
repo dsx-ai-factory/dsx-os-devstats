@@ -475,16 +475,16 @@ class NoStartTest(unittest.TestCase):
         finally:
             collect.get, collect.collect_repo, collect.load_repos, collect.load_start, collect.load_repo_starts = saved
 
-    def test_the_data_start_is_where_the_earliest_repo_begins(self):
+    def test_the_data_start_is_where_the_earliest_tracked_repo_begins(self):
         import json
         import shutil
         import tempfile
         with tempfile.TemporaryDirectory() as d:
             raw = Path(d) / "raw"
             shutil.copytree(ROOT / "tests" / "fixtures" / "raw", raw)
-            (raw / "meta.json").write_text(json.dumps({"start": None, "repo_state": {"a": {"start": "2019-02-26"}, "b": {"start": "2017-04-14"}}}))
+            (raw / "meta.json").write_text(json.dumps({"start": None, "repo_state": {"demo": {"start": "2019-02-26"}, "removed": {"start": "2017-04-14"}}}))
             out = aggregate.aggregate(raw, aggregate.load_cfg(ROOT / "config" / "affiliations.yml"))
-        self.assertEqual(out["window"]["since"], "2017-04-14")
+        self.assertEqual(out["window"]["since"], "2019-02-26")  # a repo that is no longer tracked does not move the start
 
 
 class MissingDataTest(unittest.TestCase):

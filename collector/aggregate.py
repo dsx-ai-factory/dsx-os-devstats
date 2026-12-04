@@ -423,7 +423,8 @@ def aggregate(raw_dir, cfg, counted=DEFAULT_COUNTED, exclude_self_comments=True,
     window = json.loads(meta_file.read_text()) if meta_file.exists() else {}
     start = window.pop("start", None)
     if start is None:  # no start in the config: the data begins where the earliest repo does
-        start = min((s["start"] for s in window.get("repo_state", {}).values() if s.get("start")), default=None)
+        tracked = {r["name"] for r in repos}  # the state also keeps repos that were taken out of the config
+        start = min((s["start"] for n, s in window.get("repo_state", {}).items() if n in tracked and s.get("start")), default=None)
     if start:
         window["since"] = start  # the page still reads the data start as `window.since`
     as_of = window.get("collected_at") or generated  # when the data was fetched; "last 24 hours" counts back from here
