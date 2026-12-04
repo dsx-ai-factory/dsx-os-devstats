@@ -12,6 +12,7 @@ from pathlib import Path
 import yaml
 
 import affiliation_file
+import repo_config
 import locations as places
 
 UNKNOWN = "Unaffiliated / Unknown"
@@ -250,7 +251,7 @@ def load_groups(path):
     """
     cfg = yaml.safe_load(Path(path).read_text(encoding="utf-8")) or {}
     groups = cfg.get("groups") or []
-    tracked = {r.lower(): r for r in cfg.get("repos") or []}
+    tracked = {name.lower(): name for name, _ in repo_config.repo_entries(cfg, str(path))}
     placed, out, names = {}, [], set()
     for g in groups:
         if g["name"].lower() in names:

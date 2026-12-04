@@ -3,7 +3,9 @@
 # Left out on purpose: kubevirt/kubevirt, kata-containers/kata-containers and ovn-kubernetes/ovn-kubernetes (upstream communities of
 # thousands of outside contributors that would swamp the picture), and dsx-ai-factory/ovn-kubernetes (a fork of the last one).
 # The date the data starts: activity before it is not collected, and the dashboard cannot show earlier days. Changing it
-# refetches every repo in full on the next run. (Later, a repo can have its own `start`.)
+# refetches every repo in full on the next run. A repo can start earlier, from its own date, which refetches only that repo:
+#   - {repo: NVIDIA/gpu-operator, start: 2019-02-26}
+# (The dashboard still begins at the date below; showing the older data is a separate change.)
 start: 2025-01-01
 
 repos:

@@ -8,6 +8,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "collector"))
 import aggregate  # noqa: E402
 import collect  # noqa: E402
+import repo_config  # noqa: E402
 
 
 class AggregateTest(unittest.TestCase):
@@ -326,6 +327,87 @@ class StartTest(unittest.TestCase):
 
     def test_the_real_config_has_a_start(self):
         self.assertRegex(collect.load_start(), r"^\d{4}-\d{2}-\d{2}$")
+
+
+class RepoStartTest(unittest.TestCase):
+    def _cfg(self, text):
+        import yaml
+        return yaml.safe_load(text)
+
+    def test_a_repo_is_a_name_or_a_name_with_its_own_start(self):
+        cfg = self._cfg("start: 2025-01-01\nrepos:\n  - a/one\n  - {repo: NVIDIA/gpu-operator, start: 2019-02-26}\n  - {repo: a/two}\n")
+        self.assertEqual(repo_config.repo_entries(cfg), [("a/one", None), ("NVIDIA/gpu-operator", "2019-02-26"), ("a/two", None)])
+
+    def test_bad_entries_stop_the_run(self):
+        for text in ("repos:\n  - {repo: a/one, start: soon}\n", "repos:\n  - {repo: a/one, start: 2019-13-40}\n",
+                     "repos:\n  - {repo: a/one, since: 2019-01-01}\n", "repos:\n  - {start: 2019-01-01}\n",
+                     "repos:\n  - a/one\n  - {repo: A/One, start: 2019-01-01}\n", "repos:\n  - [a/one]\n"):
+            import tempfile
+            with tempfile.TemporaryDirectory() as d:
+                f = Path(d) / "repos.yml"
+                f.write_text(text)
+                with self.assertRaises(SystemExit, msg=text):
+                    collect.load_repos(f)  # YAML itself refuses 2019-13-40; the rest are refused by repo_entries
+
+    def test_the_loaders_read_the_names_and_the_own_starts(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            f = Path(d) / "repos.yml"
+            f.write_text("start: 2025-01-01\nrepos:\n  - a/one\n  - {repo: b/two, start: 2019-02-26}\ngroups:\n  - name: G\n    repos: [a/one, b/two]\n")
+            self.assertEqual(collect.load_repos(f), ["a/one", "b/two"])
+            self.assertEqual(collect.load_repo_starts(f), {"b/two": "2019-02-26"})
+            self.assertEqual(collect.load_start(f), "2025-01-01")
+            self.assertEqual(aggregate.load_groups(f), [("G", ["a/one", "b/two"])])  # groups still match a repo given with its own start
+
+    def test_the_real_config_still_loads(self):
+        names = collect.load_repos()
+        self.assertTrue(set(collect.load_repo_starts()) <= set(names))
+
+    def test_the_cache_is_not_reused_when_a_repos_own_start_changes(self):
+        import json
+        import tempfile
+        from datetime import datetime, timezone
+        now = datetime(2026, 11, 12, 20, 0, tzinfo=timezone.utc)
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / "a.json").write_text("{}")
+            meta = {"start": "2025-01-01", "repo_starts": {"o/a": "2019-01-01"}, "collected_at": "2026-11-12T00:00:00Z", "repos": ["o/a"],
+                    "complete": True, "max_pages": None, "skip_users": False}
+            (Path(d) / "meta.json").write_text(json.dumps(meta))
+            self.assertEqual(collect.fresh_cache(d, ["o/a"], "2025-01-01", 24, now, {"o/a": "2019-01-01"}), "2026-11-12T00:00:00Z")
+            self.assertIsNone(collect.fresh_cache(d, ["o/a"], "2025-01-01", 24, now, {"o/a": "2018-01-01"}))  # changed
+            self.assertIsNone(collect.fresh_cache(d, ["o/a"], "2025-01-01", 24, now, None))                   # removed
+
+    def test_only_the_repo_whose_start_changed_is_fetched_in_full(self):
+        import tempfile
+        calls = []
+
+        def fake_get(url, token, retries=4):
+            full = url.split("/repos/")[1]
+            return {"name": full.split("/")[1], "full_name": full, "description": "", "stargazers_count": 0, "forks_count": 0, "archived": False,
+                    "pushed_at": "2026-11-12T00:00:00Z", "html_url": "u"}, {}
+
+        def fake_collect_repo(full_name, token, start, wm, old, max_pages=None):
+            calls.append((full_name, start, wm is None))
+            return {"commits": [], "prs": [], "issues": [], "comments": []}
+
+        names = ["o/a", "o/b"]
+        saved = (collect.get, collect.collect_repo, collect.load_repos, collect.load_start, collect.load_repo_starts)
+        collect.get, collect.collect_repo, collect.load_repos, collect.load_start = fake_get, fake_collect_repo, lambda: names, lambda: "2025-01-01"
+        try:
+            with tempfile.TemporaryDirectory() as d:
+                args = ["--out", d, "--skip-users", "--max-age-hours", "0"]
+                collect.load_repo_starts = lambda: {"o/a": "2019-01-01"}
+                collect.main(args)
+                self.assertEqual(calls, [("o/a", "2019-01-01", True), ("o/b", "2025-01-01", True)])   # first run: everything, each from its own start
+                calls.clear()
+                collect.main(args)
+                self.assertEqual(calls, [("o/a", "2019-01-01", False), ("o/b", "2025-01-01", False)])  # unchanged: both incremental
+                calls.clear()
+                collect.load_repo_starts = lambda: {"o/a": "2018-01-01"}
+                collect.main(args)
+                self.assertEqual(calls, [("o/a", "2018-01-01", True), ("o/b", "2025-01-01", False)])   # only o/a is fetched in full
+        finally:
+            collect.get, collect.collect_repo, collect.load_repos, collect.load_start, collect.load_repo_starts = saved
 
 
 class MissingDataTest(unittest.TestCase):
