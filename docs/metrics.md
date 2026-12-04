@@ -27,7 +27,8 @@ The window is kept in the URL so a view can be shared: no parameters is the last
 
 Each repository's data begins on its own day: its oldest commit, or the day it was created if that is earlier (its **Start** under By
 repository, limited only if `config/repos.yml` sets a `start`). Days before that count as no activity. "Contributors" means people
-with any activity in the window, including commits. Company attribution does not depend on the window.
+with any activity in the window, including commits. Company attribution does not depend on the window: a person is shown under one company for all their activity (their employer
+today, see [affiliation](affiliation.md)), so for older windows people who have since changed employer appear under their current company.
 
 ## Not counted
 
