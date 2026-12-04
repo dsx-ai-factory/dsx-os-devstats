@@ -317,9 +317,15 @@ service_accounts:
 - BURN_BOT
 - svc-cloud-orch-ci
 - coveralls  # Coveralls (coveralls.io), a code-coverage service: 567 PR comments, no commits or PRs
+# Found in the first full-history run (#76), each with no profile on GitHub
+- runai-infra-team  # 922 PRs (880 merged) in 18 days across run-ai and model-streamer, created 2026-11-09
+- svcrunai-triage  # the svc prefix of svcrenovate-bot, created 2026-11-16, PRs on run-ai
+- psap-ci-robot  # a CI robot: 2 commits on gpu-operator in 2020 under another person's name
+- Renovate Bot  # a commit author name with no login, counted as an NVIDIA person until now
 # GitHub's placeholder for deleted accounts: real people did the work, but we cannot tell who
 deleted_accounts:
 - ghost
+- invalid-email-address  # GitHub's placeholder login for commits whose email is not linked to an account (one carried the name dependabot[bot])
 org_companies:
   nvidia: NVIDIA
   suse: SUSE

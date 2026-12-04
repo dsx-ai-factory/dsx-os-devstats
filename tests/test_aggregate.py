@@ -796,11 +796,14 @@ class ExcludedAccountsTest(unittest.TestCase):
         self.assertTrue(all(c["login"] not in by for c in out["contributors"]))     # excluded accounts are not contributors
         self.assertEqual(aggregate.excluded_kind("circleci-runai", cfg), "service account")
         self.assertEqual(aggregate.excluded_kind("ghost", cfg), "deleted account")
-        for robot in ("k8s-ci-robot", "K8s-Triage-Robot", "k8s-infra-cherrypick-robot", "nvidia-ci-cd", "kaipilotbot", "codecov-commenter", "svcrenovate-bot", "dpf-release"):  # automation is not a company or a person
+        for robot in ("k8s-ci-robot", "K8s-Triage-Robot", "k8s-infra-cherrypick-robot", "nvidia-ci-cd", "kaipilotbot", "codecov-commenter", "svcrenovate-bot", "dpf-release", "runai-infra-team", "svcrunai-triage", "psap-ci-robot"):  # automation is not a company or a person
             self.assertEqual(aggregate.excluded_kind(robot, cfg), "service account", robot)
-        for author in ("NVCF OSS Bot", "burn_bot", "svc-cloud-orch-ci", "nvidia-ci-cd", "dpf-release-bot"):  # commit authors with no login are matched by name
+        for author in ("NVCF OSS Bot", "burn_bot", "svc-cloud-orch-ci", "nvidia-ci-cd", "dpf-release-bot", "Renovate Bot"):  # commit authors with no login are matched by name
             self.assertTrue(aggregate.is_bot(None, author, cfg), author)
         self.assertFalse(aggregate.is_bot(None, "Ebot Ndip-Agbor", cfg))                  # a person whose name only contains "bot"
+        self.assertFalse(aggregate.is_bot("ndipebot", "Ebot Ndip-Agbor", cfg))            # ...and so is the login, with 1,076 contributions
+        self.assertFalse(aggregate.is_bot("sysbot", "Bao Nguyen", cfg))                   # another person whose login ends in "bot"
+        self.assertEqual(aggregate.excluded_kind("invalid-email-address", cfg), "deleted account")
         self.assertTrue(aggregate.is_bot("circleci-runai", None, cfg) and aggregate.is_bot("ghost", None, cfg))
 
 
