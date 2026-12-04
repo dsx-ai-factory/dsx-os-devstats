@@ -20,6 +20,23 @@ Setup:
    made in GitHub's editor ([affiliation](affiliation.md#declaring-affiliations)); with this on, those commits carry the
    `Signed-off-by` line and pass the `DCO` check.
 
+## What a run does
+
+The four steps of [architecture](architecture.md), as the Actions log labels them:
+
+1. **Collect**, the only slow step. It fetches what changed (or everything, see below). The cache wraps it: **Cache: restore** puts
+   `data/raw` from the previous run back before it, and **Cache: save** stores it again after, even if Collect stopped part-way, so the
+   repos it finished are not fetched again.
+2. **Aggregate** builds `site/data.json`, in a few seconds.
+3. **Summarize** builds `site/pulse.json` and `site/pulse.svg`, in a few seconds.
+4. **Publish** uploads the site files, then deploys them to GitHub Pages.
+
+The dashboard is live when the deploy step succeeds, a few seconds after Collect ends; a browser can show the old page for a minute
+or two. If the deploy fails (it has happened on GitHub's side), the old page stays and the collected data is already in the cache, so
+run the workflow again. If the saved data qualifies (a finished full run under 24 hours old, for the same repositories and starts; see
+"Refreshing after a config change"), the run only rebuilds and deploys, in about a minute. Otherwise, for example after a run limited
+with **args**, it fetches as usual.
+
 ## Runs one at a time
 
 Only one publish runs at once. One that is already going is never cancelled: if another is approved meanwhile (the nightly
@@ -40,6 +57,18 @@ A run started by hand does not fetch anything when the last run was a finished f
 collected only some repositories through **args**, the run fetches as usual. A skipped run still rebuilds the page from the saved
 data, so a change to `config/affiliations.yml` shows up after a plain manual run in about a minute; `--force` in **args** is not
 needed for it.
+
+## Collecting older history
+
+Each repository is collected from its own beginning, with no limit, unless `config/repos.yml` sets a `start` (see
+[development](development.md)). To change how far back a repository goes, change its `start` in a pull request.
+
+- The next run, the nightly or one started by hand, fetches in full only the repositories whose `start` changed. The others stay
+  incremental.
+- A run that fetches a lot is long: the first full collection of all 59 repositories, back to 2017, took 1 h 47 min. Start it by hand
+  if you want to watch it. A scheduled run that arrives meanwhile waits (see "Runs one at a time").
+- If it stops at the API rate limit, run it again: the repositories it finished are kept. Contributor profile lookups are capped at 300
+  per run, so company attribution for newly seen people fills in over several runs.
 
 ## Schedule
 
