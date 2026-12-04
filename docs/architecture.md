@@ -33,10 +33,9 @@ flowchart LR
 | 3. Summarize | `site/data.json`, `site/stats.js` | `site/pulse.json`, `site/pulse.svg` | Headline numbers for slides and other sites (see [Pulse](#pulse)). Runs under Node |
 | 4. Publish (Actions only) | the files in `site/` | the live GitHub Pages site | Uploads the files as the Pages artifact, then deploys. The page is live when the deploy step succeeds, a few seconds after Collect ends. If the deploy fails the old page stays, the collected data is already in the cache, and a re-run only rebuilds and deploys |
 
-**Then the dashboard**: a static page with no server logic. It reads `site/data.json` and `site/stats.js` in the viewer's browser and
-recomputes every number for the selected date window.
-
-`data.json` carries what lets the page recompute for any date window: daily activity rows (person, repo, day, counts per type), merged PRs by merge day, and a compact row per PR for the PR handling view.
+**Then the dashboard**: a static page with no server logic. In the viewer's browser it recomputes every number for the selected date
+window from `site/data.json` (daily activity rows by person, repo and day, merged PRs by merge day, and a compact row per PR for PR
+handling) and `site/stats.js`.
 
 ## Pulse
 
@@ -50,14 +49,8 @@ the dashboard. Two files are published next to the dashboard.
 - **`previous`** has the same numbers for the period of equal length just before the window. It is `null` when there is none. `new_contributors` also carries its own `previous`.
 - **Notes:** `new_contributors` does not count the data's first month, which has no history. `pr_handling` is not there when the data has no PR times.
 
-**`pulse.svg`** is a card for the last 30 days, laid out like the dashboard's Overview and Health:
-
-- the headline counts (repositories, contributions, merged PRs, contributors, new contributors, external companies), with the NVIDIA / external / unaffiliated split and a trend against the previous period where they have one
-- the typical first reply to External PRs, with NVIDIA beside it and the share with no response
-- a one-line health strip with the bus and elephant factors
-- the top five external companies
-
-The "refreshed" time is Pacific, like the page's top bar, and the footer links to this repo. The contributor tiers are in `pulse.json` but not on the card.
+**`pulse.svg`** is a card for the last 30 days, laid out like the dashboard's Overview and Health. Its "refreshed" time is Pacific, like
+the page's top bar. The contributor tiers are in `pulse.json` but not on the card.
 
 `node tools/pulse.js --window all` (or `last_7_days`) draws the card for another window.
 
@@ -69,71 +62,34 @@ in, for example `NVIDIA/aicr`. The dashboard header links to it.
 
 The same file has a `groups:` list that puts each repo in one group, the DSX stack layers, in the order they are shown.
 The aggregate step stops on a repo that is in two groups, a group that names a repo not in `repos`, or a tracked repo left
-out of every group, so a new repo has to be added in both places. The groups go into `data.json`; the By repository view
-rolls each group up (people and companies counted once across its repos), and picking a group, like picking a repo, limits
-the whole page to it and is kept in the URL as `?group=`.
+out of every group, so a new repo has to be added in both places. The groups go into `data.json`, and the By repository view
+rolls each group up (people and companies counted once across its repos).
 
 ## What the dashboard shows
 
-A date window card sets the dates for the whole page. Below it are four sections, linked from the bar at the top, in this order.
+A date window card sets the dates for the whole page. Below it are four sections, linked from the bar at the top. A scope line
+pinned under the top bar repeats the window and the repository or group, with links to change them. Definitions are in
+[metrics](metrics.md) and how companies are assigned is in [affiliation](affiliation.md).
 
-**Date window card**
+- **Overview**: the headline cards, each linking to its detail.
+- **Activity**: contributions over time.
+- **Health**: **Summary** (bus factor, elephant factor, momentum) and **PR handling** (how quickly PRs are answered; see [metrics](metrics.md#pr-handling)). Not there when the data has no PR times.
+- **Contributions**: one card with the views **By contributor**, **By company**, **By repository** (with each repository's Start and a roll-up per group) and **By country** (see [metrics](metrics.md#countries); not there when the data has no countries).
 
-- Names the window and gives its dates once.
-- Preset buttons, with the start and end date inputs beside them.
-- A repository or group line, only when one is picked.
+**Conventions.** People are NVIDIA, External (a company other than NVIDIA was identified) or Unaffiliated (no company identified, so
+not counted as external) everywhere on the page. Times are Pacific, and the days in the data are UTC days. Show filters what a table
+includes, Display switches between two ways of drawing the same data, and Count chooses which kinds of contribution are counted.
+Where an affiliation is missing the page links to GitHub's editor for `config/affiliations.yml`, which forks the repository and
+opens a pull request (see [affiliation](affiliation.md#declaring-affiliations)).
 
-**Scope line**, pinned under the top bar so it stays in view while you scroll
+**Views.** A card with a View choice shows one pane at a time, drawn as tabs.
 
-- Repeats the scope, for example "Showing the last 30 days · all 58 repositories".
-- "change" beside the dates goes to the window card. "change" beside the repositories opens By repository to pick a group or a repository. "show all" appears when one is picked.
-
-**Sections**
-
-- **Overview**: the headline cards.
-  - Contributions, merged PRs and contributors each carry an NVIDIA / external / unaffiliated bar.
-  - The External PRs card shows the typical first reply and the share with no response (both follow the window), then how many are open, their typical age and the oldest (open PRs do not follow the window). With a window of hours there is no first reply, so the card leads with the age. It is not there when the data has no PR times.
-  - Each card ends in a link to the detail: Activity, PR handling, by contributor, by company or by repository. A link into a view that is not showing opens it.
-- **Activity**: running total, per month, or active contributors split into new and returning, with a From filter.
-- **Health**: a View choice. It is not there when the data has no PR times.
-  - **Summary**: bus factor, elephant factor, active-contributor momentum, new contributors and how concentrated the work is.
-  - **PR handling**: how quickly PRs are answered and which are still open, by who opened them. Any number can be clicked to list its PRs (see [metrics](metrics.md#pr-handling)).
-- **Contributions**: one card with a View choice, each view showing a headline count.
-  - **By contributor**: the contributor tiers on top (click one to limit the table to it), and a filterable table with a Tier column and the basis for each affiliation. A collapsed list of excluded accounts (bots, service accounts) sits under it; its totals are all-time and do not follow the window.
-  - **By company**: a table (click a company to list its contributors) or a company-by-month heatmap, under its own Show choice. Include NVIDIA applies to both. The table has a Repositories column: how many repositories the company contributes to and the three with the most contributions, all of them on hover. It is on by default, and clearing Show repositories hides it. With it on, an expanded company also lists each person's repositories.
-  - **By repository**: contributors per repository, with its Start (the day its collected history begins), bus factor and elephant factor, and a roll-up per group (see "Which repos are tracked"). A search box narrows the table by repository or group name. Clicking a repository or a group filters the whole page to it, and the page stays on this view.
-  - **By country**: contributors per country, as a table or a world map, from the location on their GitHub profile (see [metrics](metrics.md#countries)). Counts only. The view is not there when the data has no countries.
-
-**Affiliation changes.** The page links to GitHub's editor for `config/affiliations.yml` (see [affiliation](affiliation.md#declaring-affiliations)) from:
-
-- the By contributor count line
-- an "add" link beside each unaffiliated person
-- the line under the By company table
-- an "Add people to <company>" row in an expanded company
-- the Overview note and the definition
-
-The editor forks the repository and opens a pull request. It cannot be prefilled.
-
-**Conventions**
-
-- **People** are NVIDIA, External (a company other than NVIDIA was identified) or Unaffiliated (no company identified, so not counted as external), everywhere on the page.
-- **Times** are Pacific (the nightly run is at midnight Pacific). The days in the data are UTC days, so a window's dates are dates, not times.
-- **Controls**: Show filters what a table includes, Display switches between two ways of drawing the same data, and Count chooses which kinds of contribution are counted.
-
-**Views**
-
-- A card with a View choice shows one pane at a time. It is drawn as tabs; the radio buttons underneath carry the state and the keyboard.
-- The choice is kept in the URL: `?contributions=companies`, `repositories` or `countries`, and `?health=handling`. The first view has nothing in the URL.
-- These sit beside the window and repository parameters (`from`, `to`, `last`, `repo`, `group`), so a link can open any view of any slice.
-- A link to something inside a view that is not showing, such as `#cocard` or `#conc`, shows that view first, because fragment navigation does not reveal hidden content. One helper, `makeViews` in `site/index.html`, does this for every card.
+- The choice is kept in the URL (`?contributions=companies`, `repositories` or `countries`, and `?health=handling`; the first view has
+  nothing), beside `from`, `to`, `last`, `repo` and `group`, so a link can open any view of any slice. The top bar's title links to the page
+  without parameters, which puts every choice back to its default.
+- A link to something inside a view that is not showing, such as `#cocard`, shows that view first, because fragment navigation does not
+  reveal hidden content. One helper, `makeViews` in `site/index.html`, does this for every card.
 - A new measure is a view in the section it belongs to. A new section needs a reason.
-- The title in the top bar links to the page without parameters or a fragment, so clicking it puts every choice (dates, repository, views, searches) back to its default.
-
-Definitions are in [metrics](metrics.md) and how
-companies are assigned is in [affiliation](affiliation.md).
-
-"External" means a company not listed in `internal_companies`. People with no identified company are shown as
-"Unaffiliated", separate from named companies.
 
 ## Incremental collection and the cache rules
 
@@ -143,7 +99,7 @@ Collecting is the slow, rate-limited step, so it avoids refetching what it alrea
    same repos and `start` date, and is **under 24 hours old**, nothing is fetched at all.
 2. **Otherwise, per repo:** a repo that was collected before is updated **incrementally**: only commits, PRs, issues and
    comments that changed since its last run are fetched (starting one hour earlier, to be safe) and merged into the saved
-   data by their ids. A repo that is new to the list, or was collected with a different `start` (the optional limit in `config/repos.yml`, or the repo's own `start` when it has one, as in `- {repo: owner/name, start: 2019-02-26}`; with neither, a repo starts at its own beginning, worked out once and kept in its state), is fetched in full. A repo's own `start` is read per repo, so changing it refetches only that repo.
+   data by their ids. A repo that is new to the list, or was collected with a different `start` (see `config/repos.yml`), is fetched in full.
 3. **Weekly full refresh:** every 7 days a repo is fetched in full anyway, which also drops anything deleted on GitHub.
 4. **`--force`** fetches everything in full and ignores the rules above.
 5. **Profiles:** cached for 30 days, or 7 days when the profile names no company yet (a person may add one or a public email); entries saved before the email was kept are looked up once more, whatever their age. At most `--max-profiles` (default 300) are looked up per run, most active first;
@@ -151,7 +107,6 @@ Collecting is the slow, rate-limited step, so it avoids refetching what it alrea
 6. **Rate limit:** the collector waits for the limit to reset (up to `--max-wait-minutes`, default 65) instead of
    failing. Past that it stops and keeps what it finished.
 
-State is kept per repo in `meta.json` (`repo_state`), so a run that stops part-way (for example at the rate limit) keeps
-the repos it finished and carries on from there next time. In CI, `data/raw` is kept between runs with the Actions cache,
-so the nightly run is incremental too. The cache is saved even if collecting fails part-way. A first or evicted run is a
-full fetch.
+State is kept per repo in `meta.json` (`repo_state`), so a run that stops part-way (for example at the rate limit) keeps the repos it
+finished and carries on from there next time. In CI the Actions cache keeps `data/raw` between runs (see the table above), so the
+nightly run is incremental too. A first or evicted run is a full fetch.
