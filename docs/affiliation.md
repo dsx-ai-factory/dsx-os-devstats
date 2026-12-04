@@ -32,8 +32,7 @@ A profile company is still the person's own words. Most external companies on th
 
 ## Declaring affiliations
 
-Anyone can say which company they, or people at their company, work for, with a **pull request that adds one line** (this
-is the only way; there is no request form):
+Anyone can say which company they, or people at their company, work for, with a **pull request that adds one line**:
 
 1. Open [`config/affiliations.yml`](https://github.com/dsx-ai-factory/dsx-os-devstats/edit/main/config/affiliations.yml) in
    GitHub's editor. If you cannot push to the repository, GitHub forks it and opens the pull request for you.
