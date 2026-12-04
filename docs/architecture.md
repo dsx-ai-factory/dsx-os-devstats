@@ -1,13 +1,16 @@
 # Architecture
 
 Three steps, each reading the output of the one before. `python3 devstats.py` runs all of them. A small fourth step, Pulse,
-summarises the result.
+summarises the result. In the diagram below the four numbered steps are the blue boxes. The cache, the upload and the deploy are
+not part of the pipeline: they only exist in the GitHub Actions run that publishes the site.
 
 ```mermaid
 flowchart LR
     R["config/repos.yml<br/>which repos"] --> C
     G[("GitHub REST API")] --> C["1. Collect<br/>collector/collect.py"]
+    CA[("Actions cache<br/>data/raw between runs")] -- restore --> C
     C --> RAW[("data/raw/*.json<br/>commits, PRs, issues,<br/>comments, profiles")]
+    RAW -- save --> CA
     RAW --> A["2. Aggregate<br/>collector/aggregate.py"]
     AF["config/affiliations.yml<br/>config/metrics.yml<br/>who works where, what counts"] --> A
     A --> D[("site/data.json")]
@@ -16,8 +19,11 @@ flowchart LR
     ST --> PU["4. Pulse<br/>tools/pulse.js"]
     D --> PU
     PU --> PJ[("pulse.json<br/>pulse.svg")]
-    S --> P["GitHub Pages<br/>(Actions, daily)"]
-    PJ --> P
+    S --> UP["Upload artifact<br/>the site files"]
+    PJ --> UP
+    UP --> P["Deploy to GitHub Pages<br/>(Actions, daily)"]
+    classDef step fill:#1f6feb,stroke:#0b3d91,color:#ffffff,font-weight:bold
+    class C,A,S,PU step
 ```
 
 | Step | Reads | Writes | Notes |
@@ -26,6 +32,8 @@ flowchart LR
 | Aggregate | `data/raw/`, `config/affiliations.yml`, `config/metrics.yml`, `config/repos.yml` (groups), `config/locations.yml` | `site/data.json` | Takes seconds, so affiliation or metric changes re-run offline without re-fetching |
 | Dashboard | `site/data.json`, `site/stats.js` | nothing | Static page, no server logic. Recomputes every number in the browser for the selected date window |
 | Pulse | `site/data.json`, `site/stats.js` | `site/pulse.json`, `site/pulse.svg` | Headline numbers for slides and other sites. Runs under Node |
+| Cache (Actions only) | `data/raw/` from the previous run | `data/raw/` for the next run | Restored before Collect and saved after it, even when Collect stops part-way, so a repo it finished is not fetched again |
+| Upload and deploy (Actions only) | the files in `site/` | the live GitHub Pages site | The page is live when the deploy step succeeds, a few seconds after Collect ends. If the deploy fails the old page stays, the collected data is already in the cache, and a re-run only rebuilds and deploys |
 
 Python 3.11+ with one dependency, PyYAML, for the config files. `data.json` carries daily activity rows (person, repo, day,
 counts per type) and merged PRs by merge day (`activity.merged`), which is what lets the page recompute for any date window.
