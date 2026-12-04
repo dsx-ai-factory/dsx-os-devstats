@@ -40,28 +40,24 @@ recomputes every number for the selected date window.
 
 ## Pulse
 
-`site/stats.js` holds the dashboard's calculation. The page and `tools/pulse.js` both use it, so the pulse files always
-agree with the dashboard. Two files are published next to the dashboard.
+`site/stats.js` holds the dashboard's calculation. The page and `tools/pulse.js` both use it, so the pulse files always agree with
+the dashboard. Two files are published next to the dashboard.
 
 **`pulse.json`**
 
-- Top level: `windows`, `repos`, `generated` and `since`.
-- `windows` has `all`, `last_7_days` and `last_30_days`.
-- Each window has:
-  - `merged_prs`
-  - `contributions` and `contributors`, each split into NVIDIA, external and unaffiliated, with counts and percentages
-  - `new_contributors`: people whose first contribution falls in the window (not counting the data's first month, which has no history), split NVIDIA / external / unaffiliated, with `previous`, the count for the window before it (`null` when there is none)
-  - `bus_factor` and `elephant_factor`
-  - `pr_handling`: the typical (median) minutes to first reply and the PRs opened for External and for NVIDIA, and the External PRs with no response (closed unmerged or still open with no reply); not there when the data has no PR times
-  - `types`, `external_companies`, `tiers` and `top_external_companies`
-  - `previous`, the same numbers for the period of equal length just before it (`null` for the full collected range)
+- **Top level:** `windows` (`all`, `last_7_days` and `last_30_days`), `repos`, `generated` and `since`.
+- **Each window:** `merged_prs`, `contributions` and `contributors` (each split into NVIDIA, external and unaffiliated, with counts and percentages), `new_contributors`, `bus_factor`, `elephant_factor`, `pr_handling`, `types`, `external_companies`, `tiers`, `top_external_companies` and `previous`.
+- **`previous`** has the same numbers for the period of equal length just before the window. It is `null` when there is none. `new_contributors` also carries its own `previous`.
+- **Left out when there is nothing to say:** `new_contributors` does not count the data's first month, which has no history. `pr_handling` is not there when the data has no PR times.
 
-**`pulse.svg`** is a card for the last 30 days, laid out like the dashboard's Overview and Health. It shows the repos, then
-contributions, merged PRs, the typical first reply to External PRs (with NVIDIA beside it and the share of External PRs with
-no response, as on the page), contributors, new contributors and external companies (each count with its NVIDIA / external /
-unaffiliated split and a trend against the previous period), a one-line health strip with the bus and elephant factors,
-and the top five external companies. The "refreshed" time at the top is in Pacific time, like the page's top bar. The
-contributor tiers are in `pulse.json` but not on the card. The footer links to this repo.
+**`pulse.svg`** is a card for the last 30 days, laid out like the dashboard's Overview and Health:
+
+- the repositories, contributions, merged PRs, contributors, new contributors and external companies, each with its NVIDIA / external / unaffiliated split and a trend against the previous period
+- the typical first reply to External PRs, with NVIDIA beside it and the share with no response
+- a one-line health strip with the bus and elephant factors
+- the top five external companies
+
+The "refreshed" time is Pacific, like the page's top bar. The contributor tiers are in `pulse.json` but not on the card.
 
 `node tools/pulse.js --window all` (or `last_7_days`) draws the card for another window.
 
