@@ -1,8 +1,8 @@
 # Architecture
 
-Three steps, each reading the output of the one before. `python3 devstats.py` runs all of them. A small fourth step, Pulse,
-summarises the result. In the diagram below the four numbered steps are the blue boxes. The cache, the upload and the deploy are
-not part of the pipeline: they only exist in the GitHub Actions run that publishes the site.
+Four steps, each reading the output of the one before: Collect, Aggregate, Summarize and Publish. `python3 devstats.py` runs the
+first three and serves the page locally. Publish, and the cache that belongs to Collect, only exist in the GitHub Actions run.
+The numbered steps are the blue boxes.
 
 ```mermaid
 flowchart LR
@@ -14,26 +14,27 @@ flowchart LR
     RAW --> A["2. Aggregate<br/>collector/aggregate.py"]
     AF["config/affiliations.yml<br/>config/metrics.yml<br/>who works where, what counts"] --> A
     A --> D[("site/data.json")]
-    D --> S["3. Dashboard<br/>site/index.html"]
-    ST["site/stats.js<br/>the calculation"] --> S
-    ST --> PU["4. Pulse<br/>tools/pulse.js"]
+    ST["site/stats.js<br/>the calculation"] --> PU["3. Summarize<br/>tools/pulse.js"]
     D --> PU
     PU --> PJ[("pulse.json<br/>pulse.svg")]
-    S --> UP["Upload artifact<br/>the site files"]
-    PJ --> UP
-    UP --> P["Deploy to GitHub Pages<br/>(Actions, daily)"]
+    D --> PUB["4. Publish<br/>upload the site files,<br/>deploy to GitHub Pages<br/>(Actions, daily)"]
+    PJ --> PUB
+    IDX["site/index.html, site/stats.js<br/>the dashboard page"] --> PUB
+    PUB --> V["Dashboard in the browser<br/>recomputes every number<br/>for the chosen window"]
     classDef step fill:#1f6feb,stroke:#0b3d91,color:#ffffff,font-weight:bold
-    class C,A,S,PU step
+    class C,A,PU,PUB step
 ```
 
 | Step | Reads | Writes | Notes |
 |---|---|---|---|
-| Collect | `config/repos.yml`, GitHub API, `GITHUB_TOKEN` | `data/raw/` (git-ignored) | Slow and rate-limited. Comment text is never stored |
+| 1. Collect | `config/repos.yml`, GitHub API, `GITHUB_TOKEN` | `data/raw/` (git-ignored) | Slow and rate-limited. Comment text is never stored |
 | ↳ Cache (Actions only) | `data/raw/` from the previous run | `data/raw/` for the next run | Restored before Collect and saved after it, even when Collect stops part-way, so a repo it finished is not fetched again |
-| Aggregate | `data/raw/`, `config/affiliations.yml`, `config/metrics.yml`, `config/repos.yml` (groups), `config/locations.yml` | `site/data.json` | Takes seconds, so affiliation or metric changes re-run offline without re-fetching |
-| Dashboard (in the browser, after the deploy) | `site/data.json`, `site/stats.js` | nothing | Static page, no server logic. Recomputes every number in the browser for the selected date window |
-| Pulse | `site/data.json`, `site/stats.js` | `site/pulse.json`, `site/pulse.svg` | Headline numbers for slides and other sites. Runs under Node |
-| Upload and deploy (Actions only, last) | the files in `site/` | the live GitHub Pages site | The page is live when the deploy step succeeds, a few seconds after Collect ends. If the deploy fails the old page stays, the collected data is already in the cache, and a re-run only rebuilds and deploys |
+| 2. Aggregate | `data/raw/`, `config/affiliations.yml`, `config/metrics.yml`, `config/repos.yml` (groups), `config/locations.yml` | `site/data.json` | Takes seconds, so affiliation or metric changes re-run offline without re-fetching |
+| 3. Summarize | `site/data.json`, `site/stats.js` | `site/pulse.json`, `site/pulse.svg` | Headline numbers for slides and other sites (see [Pulse](#pulse)). Runs under Node |
+| 4. Publish (Actions only) | the files in `site/` | the live GitHub Pages site | Uploads the files as the Pages artifact, then deploys. The page is live when the deploy step succeeds, a few seconds after Collect ends. If the deploy fails the old page stays, the collected data is already in the cache, and a re-run only rebuilds and deploys |
+
+**Then the dashboard**: a static page with no server logic. It reads `site/data.json` and `site/stats.js` in the viewer's browser and
+recomputes every number for the selected date window.
 
 Python 3.11+ with one dependency, PyYAML, for the config files. `data.json` carries daily activity rows (person, repo, day,
 counts per type) and merged PRs by merge day (`activity.merged`), which is what lets the page recompute for any date window.
@@ -121,13 +122,9 @@ The editor forks the repository and opens a pull request. It cannot be prefilled
 
 **Conventions**
 
-- **Groups of people**: **NVIDIA**, **External** (a company other than NVIDIA was identified) and **Unaffiliated** (no company identified, so not counted as external), in every legend, table and tooltip.
-- **Numbers** in tables have thousands separators.
-- **Times** are Pacific time (the nightly run is at midnight Pacific): when the data was collected in the top bar, the "as of" time of the open PRs, and the labels of the last-24-hours window. The UTC time is in the top bar's tooltip.
-- **Days** in the data are UTC days, so the dates in the windows are dates, not times. A hover on the window title says so.
-- **Show** is for filters (which kinds of people or contribution a table includes). **Display** switches between two ways of drawing the same data (Table | Map, Table | By month). **Count** is for which kinds of contribution a chart or a table counts.
-- A label with a definition on hover has a dotted underline.
-- The **?** beside a section title opens a short note: one sentence on what the section shows, then the terms it uses. The "contributions" links show the full definition. Click the ? again, click elsewhere or press Escape to close it.
+- **People** are NVIDIA, External (a company other than NVIDIA was identified) or Unaffiliated (no company identified, so not counted as external), everywhere on the page.
+- **Times** are Pacific (the nightly run is at midnight Pacific). The days in the data are UTC days, so a window's dates are dates, not times.
+- **Controls**: Show filters what a table includes, Display switches between two ways of drawing the same data, and Count chooses which kinds of contribution are counted.
 
 **Views**
 
