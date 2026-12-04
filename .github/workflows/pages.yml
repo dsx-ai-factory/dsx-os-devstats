@@ -54,7 +54,8 @@ jobs:
       - run: python -m unittest discover -s tests
       - run: node --test tests/stats.test.js
       # Keep the collected data between runs so each night only fetches what changed (see docs/architecture.md).
-      - uses: actions/cache/restore@v4
+      - name: "Cache: restore data/raw"
+        uses: actions/cache/restore@v4
         with:
           path: data/raw
           key: raw-${{ github.run_id }}
@@ -66,21 +67,26 @@ jobs:
           DEVSTATS_ARGS: ${{ inputs.args }}
         run: python devstats.py --collect-only $DEVSTATS_ARGS
       # Save even when Collect stops part-way, so the repos it finished are not fetched again next time.
-      - uses: actions/cache/save@v4
+      - name: "Cache: save data/raw"
+        uses: actions/cache/save@v4
         if: always() && steps.collect.conclusion != 'skipped'
         with:
           path: data/raw
           key: raw-${{ github.run_id }}
       - name: Aggregate
         run: python devstats.py --no-collect --no-serve
-      - name: Pulse
+      - name: Summarize
         run: node tools/pulse.js
-      - run: mkdir -p public && cp site/index.html site/stats.js site/data.json site/world.json site/repos.yml site/NOTICES.txt site/pulse.json site/pulse.svg public/
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+      - name: "Publish: gather the site files"
+        run: mkdir -p public && cp site/index.html site/stats.js site/data.json site/world.json site/repos.yml site/NOTICES.txt site/pulse.json site/pulse.svg public/
+      - name: "Publish: configure Pages"
+        uses: actions/configure-pages@v5
+      - name: "Publish: upload the artifact"
+        uses: actions/upload-pages-artifact@v3
         with:
           path: public
-      - id: deploy
+      - name: "Publish: deploy to Pages"
+        id: deploy
         uses: actions/deploy-pages@v4
   # Optional secret SLACK_WEBHOOK_URL: posts a message when the run fails. Without it this job does nothing.
   notify:
