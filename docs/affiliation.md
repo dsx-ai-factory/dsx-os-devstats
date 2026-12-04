@@ -32,8 +32,25 @@ A profile company is still the person's own words. Most external companies on th
 
 ## Declaring affiliations
 
-Anyone can say which company they, or people at their company, work for: open an
-[Affiliation request](https://github.com/dsx-ai-factory/dsx-os-devstats/issues/new?template=affiliation.yml) with the
+Anyone can say which company they, or people at their company, work for. The simplest way is a **pull request that adds
+one line**:
+
+1. Open [`config/affiliations.yml`](https://github.com/dsx-ai-factory/dsx-os-devstats/edit/main/config/affiliations.yml) in
+   GitHub's editor. If you cannot push to the repository, GitHub forks it and opens the pull request for you.
+2. Under `login_overrides`, add the person, with a comment naming them (every manual affiliation has one):
+   ```yaml
+     octocat: NVIDIA  # Mona Lisa Octocat
+   ```
+   Use the company's spelling already in the file (`Fireworks AI`, not `Fireworks AI Inc.`). To map everyone who commits
+   with a work email domain, add it under `email_domains` instead (`example.com: Example Corp`).
+3. Say in the pull request that you are that person, or are authorised to speak for them: the company next to each login
+   appears on the dashboard, and the pull request is public. The [affiliation pull request
+   template](https://github.com/dsx-ai-factory/dsx-os-devstats/compare?template=affiliation.md) has this wording.
+4. Every commit needs a sign-off (see [CONTRIBUTING.md](../CONTRIBUTING.md)). If the `DCO` check fails on a commit made in
+   the browser, follow the instructions the check prints.
+
+If you would rather not touch the repository, open an
+[Affiliation request](https://github.com/dsx-ai-factory/dsx-os-devstats/issues/new?template=affiliation.yml) issue with the
 company, a list of GitHub logins and, optionally, the company's email domains. One person can list a whole team.
 
 The workflow `.github/workflows/affiliation.yml` runs `tools/affiliation_request.py` on the new issue. It checks that each
