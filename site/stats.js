@@ -387,11 +387,13 @@ const DevStats = (() => {
     if (!ok(from) && !ok(to)) return defaultWindow(firstDay, lastDay);
     return { from: ok(from) ? from : firstDay, to: ok(to) ? to : lastDay };
   };
-  // A requested date range, as asked: any start day is kept, only an end after lastDay is cut back to it. { error } when the dates are
-  // reversed. Used for the picker and for dates read from the URL.
+  // A requested date range, as asked: any start day is kept, only an end after lastDay is cut back to it. { error } when the start is
+  // after the end, or after lastDay (the last refresh). Used for the picker and for dates read from the URL.
   const checkWindow = (from, to, lastDay) => {
     if (from > to) return { error: "Start date must be on or before the end date." };
-    return { from, to: to > lastDay ? lastDay : to };
+    const end = to > lastDay ? lastDay : to;
+    if (from > end) return { error: `The data ends on ${lastDay}, so the start date must be on or before it.` };  // a window wholly after the last refresh
+    return { from, to: end };
   };
   // The query parameters that show a window again ({} for the default, which needs none).
   const windowParams = (w, firstDay, lastDay) => {

@@ -456,4 +456,6 @@ test("a window is kept as typed: an early start is not moved, only a late end is
   assert.deepStrictEqual(DevStats.checkWindow("1999-05-01", "2001-02-03", last), { from: "1999-05-01", to: "2001-02-03" });  // even a window with no data
   assert.strictEqual(DevStats.checkWindow("2025-06-01", "2027-01-01", last).to, last);  // a late end is cut back
   assert.ok(DevStats.checkWindow("2025-06-02", "2025-06-01", last).error);  // reversed
+  assert.match(DevStats.checkWindow("2027-01-01", "2027-02-01", last).error, /^The data ends on 2026-12-04/);  // wholly after the last refresh: the capped end would come before the start
+  assert.deepStrictEqual(DevStats.checkWindow("2026-12-04", "2027-02-01", last), { from: "2026-12-04", to: last });  // starting on the last day is fine
 });
