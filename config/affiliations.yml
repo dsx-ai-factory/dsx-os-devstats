@@ -325,7 +325,9 @@ service_accounts:
 # GitHub's placeholder for deleted accounts: real people did the work, but we cannot tell who
 deleted_accounts:
 - ghost
-- invalid-email-address  # GitHub's placeholder login for commits whose email is not linked to an account (one carried the name dependabot[bot])
+# GitHub's placeholder login for commits whose email is not linked to any account: we cannot tell who made them (one carried the name dependabot[bot])
+unlinked_authors:
+- invalid-email-address
 org_companies:
   nvidia: NVIDIA
   suse: SUSE

@@ -803,7 +803,7 @@ class ExcludedAccountsTest(unittest.TestCase):
         self.assertFalse(aggregate.is_bot(None, "Ebot Ndip-Agbor", cfg))                  # a person whose name only contains "bot"
         self.assertFalse(aggregate.is_bot("ndipebot", "Ebot Ndip-Agbor", cfg))            # ...and so is the login, with 1,076 contributions
         self.assertFalse(aggregate.is_bot("sysbot", "Bao Nguyen", cfg))                   # another person whose login ends in "bot"
-        self.assertEqual(aggregate.excluded_kind("invalid-email-address", cfg), "deleted account")
+        self.assertEqual(aggregate.excluded_kind("invalid-email-address", cfg), "unlinked email")  # not a deleted account: an email GitHub could not link
         self.assertTrue(aggregate.is_bot("circleci-runai", None, cfg) and aggregate.is_bot("ghost", None, cfg))
 
 
