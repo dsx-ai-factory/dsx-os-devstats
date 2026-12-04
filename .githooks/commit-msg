@@ -12,8 +12,9 @@
 # an ordinary commit that happens to be titled "Merge ..." still needs the sign-off, and a merge with any title does not.
 
 msg_file=$1
-# the message without the comment lines git adds
-msg=$(sed '/^#/d' "$msg_file")
+# the message without the comment lines git adds, and without trailing whitespace (git strips it from the final message,
+# after this hook has run, so a stray space after the sign-off must not fail it)
+msg=$(sed -e '/^#/d' -e 's/[[:space:]]*$//' "$msg_file")
 
 if git rev-parse -q --verify MERGE_HEAD >/dev/null 2>&1; then
   exit 0
@@ -33,7 +34,7 @@ Commit again with the sign-off:
 
 To add it to the commit you just tried to make, keep the message and run:
 
-  git commit -s -e -F .git/COMMIT_EDITMSG
+  git commit -s -e -F "$(git rev-parse --git-path COMMIT_EDITMSG)"
 
 (See CONTRIBUTING.md, "Signing Off Your Work".)
 MSG

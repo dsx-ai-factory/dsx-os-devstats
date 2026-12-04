@@ -36,6 +36,16 @@ class CommitMsgHookTest(unittest.TestCase):
     def test_a_sign_off_with_no_email_does_not_count(self):
         self.assertEqual(run("fix: something\n\nSigned-off-by: Ada Lovelace\n").returncode, 1)
 
+    def test_trailing_whitespace_after_the_sign_off_is_ignored(self):
+        self.assertEqual(run("fix: something\n\nSigned-off-by: Ada Lovelace <ada@example.com>  \t\n").returncode, 0)  # git strips it later
+        self.assertEqual(run("fix: something\n\nSigned-off-by: Ada Lovelace  \n").returncode, 1)  # still needs an email
+
+    def test_the_recovery_command_works_in_a_linked_worktree(self):
+        # `.git` is a file there, so the message path comes from git, not from a fixed `.git/COMMIT_EDITMSG`
+        r = run("fix: something\n")
+        self.assertIn("--git-path COMMIT_EDITMSG", r.stderr)
+        self.assertNotIn(".git/COMMIT_EDITMSG", r.stderr)
+
     def test_a_title_starting_with_merge_is_not_enough(self):
         self.assertEqual(run("Merge duplicate configuration entries\n").returncode, 1)  # an ordinary commit, which still fails DCO
 
