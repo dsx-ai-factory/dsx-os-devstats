@@ -387,6 +387,14 @@ const DevStats = (() => {
     if (!ok(from) && !ok(to)) return defaultWindow(firstDay, lastDay);
     return { from: ok(from) ? from : firstDay, to: ok(to) ? to : lastDay };
   };
+  // A requested date range fitted to the data: a start before firstDay starts at firstDay (with a note), an end after lastDay ends at
+  // lastDay. { error } when the dates are reversed or nothing is left. Used for the picker and for dates read from the URL.
+  const clampWindow = (from, to, firstDay, lastDay) => {
+    if (from > to) return { error: "Start date must be on or before the end date." };
+    const f = from < firstDay ? firstDay : from, t = to > lastDay ? lastDay : to;
+    if (f > t) return { error: `No data for those dates: the data runs from ${firstDay} to ${lastDay}.` };
+    return { from: f, to: t, note: from < firstDay ? `The data starts on ${firstDay}, so the window starts there.` : "" };
+  };
   // The query parameters that show a window again ({} for the default, which needs none).
   const windowParams = (w, firstDay, lastDay) => {
     if (w.hours) return { last: "24h" };
@@ -396,6 +404,6 @@ const DevStats = (() => {
     return { from: w.from, to: w.to };
   };
 
-  return { UNKNOWN, UNKNOWN_COUNTRY, DEFAULT_DAYS, defaultWindow, parseWindow, windowParams, FIELDS, responsiveness, prList, ageLabel, median, percentile, MIN_FOR_SLOW, addDays, factor, leaders, health, concentration, repoMatch, repoCount, peopleByMonth, latestRetention, newcomers, active, momentum, compute, kpis, days, previous, topCompanies, pctLabel };
+  return { UNKNOWN, UNKNOWN_COUNTRY, DEFAULT_DAYS, defaultWindow, parseWindow, clampWindow, windowParams, FIELDS, responsiveness, prList, ageLabel, median, percentile, MIN_FOR_SLOW, addDays, factor, leaders, health, concentration, repoMatch, repoCount, peopleByMonth, latestRetention, newcomers, active, momentum, compute, kpis, days, previous, topCompanies, pctLabel };
 })();
 if (typeof module !== "undefined") module.exports = DevStats;

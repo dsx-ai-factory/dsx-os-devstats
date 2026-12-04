@@ -377,16 +377,20 @@ fetch("data.json").then(r => r.json()).then(d => {
     history.replaceState(null, "", url); render();
   };
   const fromEl = document.getElementById("from"), toEl = document.getElementById("to"), errEl = document.getElementById("winerr");
+  if (!win.hours) {  // dates from the URL get the same fit as the picker: an early start is clamped and says so, bad dates fall back to the default
+    const c = DevStats.clampWindow(win.from, win.to, firstDay, lastDay);
+    if (c.error) { win = rangeWin = DevStats.defaultWindow(firstDay, lastDay); errEl.textContent = c.error; }
+    else { win = rangeWin = { from: c.from, to: c.to }; errEl.textContent = c.note; }
+  }
   fromEl.max = toEl.max = lastDay;  // no minimum: any past start date is accepted and clamped to where the data starts (firstDay)
   const PRESETS = [
     ...(HAS_RECENT ? [["Last 24 hours", H24_FROM, AS_OF, "The 24 hours before the data was refreshed, down to the minute", true]] : []),
     ["Last 7 days", addDays(lastDay, -6), lastDay], ["Last 30 days", addDays(lastDay, -29), lastDay], ["Last 90 days", addDays(lastDay, -89), lastDay], ["Last 6 months", addDays(lastDay, -181), lastDay], ["Last 12 months", addDays(lastDay, -364), lastDay]];
   const setWindow = (from, to) => {
     if (!valid(from) || !valid(to)) { errEl.textContent = "Enter both dates."; return; }
-    if (from > to) { errEl.textContent = "Start date must be on or before the end date."; return; }
-    const f = from < firstDay ? firstDay : from, t = to > lastDay ? lastDay : to;
-    if (f > t) { errEl.textContent = `No data for those dates: the data runs from ${firstDay} to ${lastDay}.`; return; }
-    errEl.textContent = from < firstDay ? `The data starts on ${firstDay}, so the window starts there.` : ""; win = rangeWin = { from: f, to: t };
+    const c = DevStats.clampWindow(from, to, firstDay, lastDay);
+    if (c.error) { errEl.textContent = c.error; return; }
+    errEl.textContent = c.note; win = rangeWin = { from: c.from, to: c.to };
     const url = new URL(location); for (const k of ["last", "from", "to"]) url.searchParams.delete(k);
     for (const [k, v] of Object.entries(DevStats.windowParams(win, firstDay, lastDay))) url.searchParams.set(k, v);
     history.replaceState(null, "", url); render();

@@ -448,3 +448,16 @@ test("a window goes into the URL and comes back the same", () => {
   assert.deepStrictEqual(DevStats.windowParams(DevStats.defaultWindow(first, last), first, last), {});  // the default needs no parameters
   assert.deepStrictEqual(DevStats.windowParams({ from: first, to: last }, first, last), { last: "all" });
 });
+
+test("a window read from the URL is fitted to the data like one typed in the picker", () => {
+  const first = "2025-01-01", last = "2026-12-04";
+  const w = DevStats.parseWindow(k => ({ from: "2020-01-01", to: last })[k] || null, first, last);
+  const c = DevStats.clampWindow(w.from, w.to, first, last);
+  assert.deepStrictEqual([c.from, c.to], [first, last]);  // an early start is clamped to where the data begins
+  assert.match(c.note, /data starts on 2025-01-01/);
+  const ok = DevStats.clampWindow("2025-06-01", "2025-06-30", first, last);
+  assert.deepStrictEqual([ok.from, ok.to, ok.note], ["2025-06-01", "2025-06-30", ""]);  // an in-range window is unchanged
+  assert.deepStrictEqual(DevStats.clampWindow("2026-12-30", "2027-01-05", first, last).error?.slice(0, 12), "No data for ");  // nothing in range
+  assert.ok(DevStats.clampWindow("2025-06-02", "2025-06-01", first, last).error);  // reversed
+  assert.strictEqual(DevStats.clampWindow("2025-06-01", "2027-01-01", first, last).to, last);  // a late end is clamped
+});
