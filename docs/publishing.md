@@ -22,8 +22,10 @@ Setup:
 
 ## Runs one at a time
 
-Only one run publishes at once. A run that is already going is never cancelled: if another starts meanwhile (the nightly schedule,
-or a manual run), it waits for the first to finish. GitHub keeps one waiting run, so a third replaces the waiting one.
+Only one publish runs at once. One that is already going is never cancelled: if another is approved meanwhile (the nightly
+schedule, or a manual run), it waits for the first to finish. GitHub keeps one waiting publish, so a newer one replaces it. The
+check that lets only the midnight schedule through runs first, outside that queue, so a schedule that is skipped never takes the
+waiting place and the check reads the time of its own schedule even when a publish is still going.
 
 ## Limiting a run
 
