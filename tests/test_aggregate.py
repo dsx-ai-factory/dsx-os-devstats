@@ -488,6 +488,19 @@ class NoStartTest(unittest.TestCase):
             (raw / "meta.json").write_text(json.dumps({"start": "2025-01-01"}))  # older metadata with no repo state
             self.assertEqual(aggregate.aggregate(raw, cfg)["window"]["since"], "2025-01-01")
 
+    def test_each_repo_row_carries_the_day_its_history_begins(self):
+        import json
+        import shutil
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            raw = Path(d) / "raw"
+            shutil.copytree(ROOT / "tests" / "fixtures" / "raw", raw)
+            cfg = aggregate.load_cfg(ROOT / "config" / "affiliations.yml")
+            (raw / "meta.json").write_text(json.dumps({"start": None, "repo_state": {"demo": {"start": "2019-02-26"}}}))
+            self.assertEqual(aggregate.aggregate(raw, cfg)["repos"][0]["start"], "2019-02-26")
+            (raw / "meta.json").write_text(json.dumps({"start": "2025-01-01"}))  # older metadata with no repo state
+            self.assertIsNone(aggregate.aggregate(raw, cfg)["repos"][0]["start"])
+
     def test_the_data_start_is_where_the_earliest_tracked_repo_begins(self):
         import json
         import shutil

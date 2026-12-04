@@ -21,12 +21,12 @@ last 7, 30 or 90 days, last 6 or 12 months) or set a start and end date. Every c
 trend chart are recalculated for the window, and an activity counts only if its date falls inside it, start and end dates included.
 
 The window is stored in the URL so a view can be shared: no parameters is the last 30 days (or all the data when it is shorter),
-`?last=all` is all the collected data (what a start date before the data clamps to), `?last=24h` is the last 24 hours, and `?from=YYYY-MM-DD&to=YYYY-MM-DD` is any dates. A link with no parameters used to open on all the data (and, briefly, on the last 90 days); it now opens on the last 30 days. There is no "All time" button: pick a start date before the data to see everything.
+`?last=all` is all the collected data, `?last=24h` is the last 24 hours, and `?from=YYYY-MM-DD&to=YYYY-MM-DD` is any dates. A link with no parameters used to open on all the data (and, briefly, on the last 90 days); it now opens on the last 30 days. There is no "All time" button: pick a start date before the data to see everything.
 
-A start date can be any day in the past. The data begins where the earliest repository's history does (shown on the
-page), unless `config/repos.yml` sets a `start` to limit it. An earlier start date is accepted, but the window starts at the data and the page says so; the latest date is the date of the
-last data refresh. Going further back needs an earlier or no `start`. "Contributors" means people with any activity
-in the window, including commits.
+A start date can be any day in the past, and the window is exactly the dates you choose: nothing is moved or cut. Each
+repository's data begins on its own day (its oldest commit, or the day it was created if that is earlier; shown as **Start** under
+By repository, and limited only if `config/repos.yml` sets a `start`). Days before that count as no activity. Comparisons with the window before it are left out when that window would begin before the data.
+The latest date is the date of the last data refresh. "Contributors" means people with any activity in the window, including commits.
 Company attribution does not depend on the window.
 
 ## Not counted

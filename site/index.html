@@ -110,7 +110,6 @@
   <div id="scopebar" aria-live="polite"><span id="scopetext"></span></div>
 </header>
 <main>
-  <h2 id="overview">Overview <a class="help" href="#definition" data-help="overview" title="About this section">?</a></h2>
   <div class="card" id="windowcard">
     <p class="winlabel" id="winlabel"></p>
     <p class="lede" id="winnote"></p>
@@ -121,6 +120,7 @@
     </div>
     <div id="repobar"></div>
   </div>
+  <h2 id="overview">Overview <a class="help" href="#definition" data-help="overview" title="About this section">?</a></h2>
   <div class="kpis" id="kpis"></div>
 
   <div class="card" id="overtime"><details open id="adetails"><summary><h2>Activity <a class="help" href="#definition" data-help="activity" title="About this section">?</a></h2></summary>
@@ -378,20 +378,20 @@ fetch("data.json").then(r => r.json()).then(d => {
     history.replaceState(null, "", url); render();
   };
   const fromEl = document.getElementById("from"), toEl = document.getElementById("to"), errEl = document.getElementById("winerr");
-  if (!win.hours) {  // dates from the URL get the same fit as the picker: an early start is clamped and says so, bad dates fall back to the default
-    const c = DevStats.clampWindow(win.from, win.to, firstDay, lastDay);
+  if (!win.hours) {  // dates from the URL are checked like the picker's: reversed dates fall back to the default window
+    const c = DevStats.checkWindow(win.from, win.to, lastDay);
     if (c.error) { win = rangeWin = DevStats.defaultWindow(firstDay, lastDay); errEl.textContent = c.error; }
-    else { win = rangeWin = { from: c.from, to: c.to }; errEl.textContent = c.note; }
+    else win = rangeWin = { from: c.from, to: c.to };
   }
-  fromEl.max = toEl.max = lastDay;  // no minimum: any past start date is accepted and clamped to where the data starts (firstDay)
+  fromEl.max = toEl.max = lastDay;  // no minimum: any past start date is accepted as typed
   const PRESETS = [
     ...(HAS_RECENT ? [["Last 24 hours", H24_FROM, AS_OF, "The 24 hours before the data was refreshed, down to the minute", true]] : []),
     ["Last 7 days", addDays(lastDay, -6), lastDay], ["Last 30 days", addDays(lastDay, -29), lastDay], ["Last 90 days", addDays(lastDay, -89), lastDay], ["Last 6 months", addDays(lastDay, -181), lastDay], ["Last 12 months", addDays(lastDay, -364), lastDay]];
   const setWindow = (from, to) => {
     if (!valid(from) || !valid(to)) { errEl.textContent = "Enter both dates."; return; }
-    const c = DevStats.clampWindow(from, to, firstDay, lastDay);
+    const c = DevStats.checkWindow(from, to, lastDay);
     if (c.error) { errEl.textContent = c.error; return; }
-    errEl.textContent = c.note; win = rangeWin = { from: c.from, to: c.to };
+    errEl.textContent = ""; win = rangeWin = { from: c.from, to: c.to };
     const url = new URL(location); for (const k of ["last", "from", "to"]) url.searchParams.delete(k);
     for (const [k, v] of Object.entries(DevStats.windowParams(win, firstDay, lastDay))) url.searchParams.set(k, v);
     history.replaceState(null, "", url); render();
@@ -564,7 +564,8 @@ fetch("data.json").then(r => r.json()).then(d => {
     document.getElementById("winlabel").textContent = win.hours ? `Contributions in the last 24 hours (${ptOf(win.from)} to ${ptOf(win.to)})`
       : preset ? `${preset[0]} · ${dayRange(win.from, win.to)}` : `${dayRange(win.from, win.to)} (${days} day${days === 1 ? "" : "s"})`;
     document.getElementById("winlabel").title = "The days in the data are UTC days, so these are dates; times elsewhere on the page are in Pacific time.";
-    document.getElementById("winnote").textContent = win.hours ? `Everything below covers the 24 hours before the data was refreshed (${ptOf(AS_OF)}), by the minute.` : `Everything below follows this window. Data from ${firstDay}.`;
+    const note = document.getElementById("winnote");  // only the 24-hour view needs a line: it says what the minutes are counted from
+    note.textContent = win.hours ? `Covers the 24 hours before the data was refreshed (${ptOf(AS_OF)}), by the minute.` : ""; note.hidden = !note.textContent;
     const pr = document.getElementById("presets"); pr.innerHTML = "";
     PRESETS.forEach(([name, f, t, tip, hrs]) => { const b = document.createElement("button"); b.textContent = name; if (tip) b.title = tip; b.className = hrs ? (win.hours ? "on" : "") : (!win.hours && f === win.from && t === win.to ? "on" : ""); b.setAttribute("aria-pressed", b.className === "on" ? "true" : "false"); b.onclick = () => hrs ? setHours() : setWindow(f, t); pr.appendChild(b); });
 
@@ -752,6 +753,7 @@ fetch("data.json").then(r => r.json()).then(d => {
     }
     table("repos", [
       { k: "name", h: "Repository", f: r => `<a href="#" class="pick" data-repo="${esc(r.name)}" title="Show only this repository"${r.name === repoSel ? ' style="font-weight:700"' : ""}>${esc(r.name)}</a> <a href="${esc(r.url)}" class="sub" title="Open on GitHub">↗</a>` },
+      { k: "start", h: "<span title='The day this repository&#39;s collected data begins: its oldest commit or the day it was created, unless a start set for it in the config limits it'>Start</span>", f: r => r.start || "" },
       ...(d.groups && d.groups.length ? [{ k: "group", h: "Group", f: r => r.group ? `<a href="#" class="pick gpick" data-group="${esc(r.group)}" title="Show only this group">${esc(r.group)}</a>` : "" }] : []),
       { k: "contributors", h: "Contributors", f: r => stackCell(r, maxRepo) },
       { k: "external_companies", h: "<span title='Distinct companies other than NVIDIA'>External companies</span>", n: 1 },
@@ -842,10 +844,11 @@ fetch("data.json").then(r => r.json()).then(d => {
     const byWho = pStack === "who", SEG = byWho ? [["nv", "NVIDIA", color("nv")], ["ext", "External", color("ext")], ["una", "Unaffiliated", color("una")]] : [["fresh", "New", "var(--t-pr)"], ["returning", "Returning", "var(--t-comment)"]];
     document.getElementById("plegend").innerHTML = SEG.map(([, n, c]) => `<span><i style="background:${c}"></i>${n}</span>`).join("") + (byWho ? "" : '<span><i style="background:var(--line)"></i>First month of data</span>');
     let psvg = `<svg viewBox="0 0 ${PW} ${PH + 18}" width="100%" preserveAspectRatio="none" style="max-height:220px">`;
+    const gap = Math.min(8, pbw * 0.3), every = Math.max(1, Math.ceil(34 / pbw));  // a window of many months: thinner gaps, and a label on every few bars, so bars keep a positive width and labels do not overlap
     PM.forEach((m, i) => { let y = PH;
       const parts = !byWho && m.baseline ? [["people", "People (first month of data, so none are called new)", "var(--line)", m.total]] : SEG.map(([k, n, c]) => [k, n, c, m[k]]);
-      for (const [, n, c, v] of parts) { const h = PH * v / ptop; y -= h; psvg += `<rect x="${i * pbw + 4}" y="${y}" width="${pbw - 8}" height="${h}" fill="${c}"><title>${m.month} ${n}: ${v}</title></rect>`; }
-      psvg += `<text x="${i * pbw + pbw / 2}" y="${PH + 13}" text-anchor="middle">${m.month.slice(2)}</text>`; });
+      for (const [, n, c, v] of parts) { const h = PH * v / ptop; y -= h; psvg += `<rect x="${i * pbw + gap / 2}" y="${y}" width="${pbw - gap}" height="${h}" fill="${c}"><title>${m.month} ${n}: ${v}</title></rect>`; }
+      if (i % every === 0) psvg += `<text x="${i * pbw + pbw / 2}" y="${PH + 13}" text-anchor="middle">${m.month.slice(2)}</text>`; });
     document.getElementById("ptrend").innerHTML = PM.some(m => m.total) ? psvg + "</svg>" : `<p class="sub">${pG.size ? "No activity in this window." : "Choose at least one group above."}</p>`;
     // retention: of last month's contributors, how many contributed again, for the latest month that is complete
     const ret = DevStats.latestRetention(PM, d.generated);

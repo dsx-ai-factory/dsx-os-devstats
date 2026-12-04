@@ -452,6 +452,7 @@ def aggregate(raw_dir, cfg, counted=DEFAULT_COUNTED, exclude_self_comments=True,
         outside = [c for c in who if c["company"] not in internal]  # includes people with no identified company
         repo_rows.append({"name": r["name"], "stars": r["stargazers_count"], "url": r["html_url"],
                           "group": group_of.get((r.get("full_name") or "").lower(), "Ungrouped") if groups else None,
+                          "start": window.get("repo_state", {}).get(r["name"], {}).get("start"),  # the day its collected history begins
                           "contributors": len(who),
                           "external_contributors": len(outside),
                           "external_companies": len({c["company"] for c in outside if c["company"] != UNKNOWN})})
