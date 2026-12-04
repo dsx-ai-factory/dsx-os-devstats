@@ -20,6 +20,13 @@ Setup:
    made in GitHub's editor ([affiliation](affiliation.md#declaring-affiliations)); with this on, those commits carry the
    `Signed-off-by` line and pass the `DCO` check.
 
+## Runs one at a time
+
+Only one publish runs at once. One that is already going is never cancelled: if another is approved meanwhile (the nightly
+schedule, or a manual run), it waits for the first to finish. GitHub keeps one waiting publish, so a newer one replaces it. The
+check that lets only the midnight schedule through runs first, outside that queue, so a schedule that is skipped never takes the
+waiting place and the check reads the time of its own schedule even when a publish is still going.
+
 ## Limiting a run
 
 When starting the workflow by hand, put options for `devstats.py` in the **args** box, for example
