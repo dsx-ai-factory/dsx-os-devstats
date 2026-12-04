@@ -376,7 +376,7 @@ const DevStats = (() => {
   // ---- the date window the page opens on and how it is kept in the URL
   // No query string means the last DEFAULT_DAYS days (or all the data when it is shorter). `?last=all` is the whole range, `?last=24h`
   // the last 24 hours, `?from=&to=` any dates. A start date can be any day in the past and is kept as typed; days before a repository's data
-  // begins count as no activity, and the page says so (coverageNote).
+  // begins count as no activity.
   const DEFAULT_DAYS = 30;  // the same as the summary card (tools/pulse.js)
   const defaultWindow = (firstDay, lastDay) => { const from = addDays(lastDay, 1 - DEFAULT_DAYS); return { from: from < firstDay ? firstDay : from, to: lastDay }; };
   // The window a query string asks for; `get` reads one parameter (null when absent). `{ hours: true }` is the last 24 hours.
@@ -393,15 +393,6 @@ const DevStats = (() => {
     if (from > to) return { error: "Start date must be on or before the end date." };
     return { from, to: to > lastDay ? lastDay : to };
   };
-  // What the page says when a window reaches back before some repositories have data: `repos` carry `start`, the day their collected
-  // history begins. "" when every repository has data from the window's first day.
-  const coverageNote = (repos, win) => {
-    if (!win || win.hours) return "";
-    const starts = repos.filter(r => r.start), have = repos.filter(r => !r.start || r.start <= win.from).length;
-    if (have === repos.length || !starts.length) return "";
-    if (have === 0) return `No data before ${starts.map(r => r.start).sort()[0]}.`;
-    return `Only ${have} of ${repos.length} repositories have data this far back.`;
-  };
   // The query parameters that show a window again ({} for the default, which needs none).
   const windowParams = (w, firstDay, lastDay) => {
     if (w.hours) return { last: "24h" };
@@ -411,6 +402,6 @@ const DevStats = (() => {
     return { from: w.from, to: w.to };
   };
 
-  return { UNKNOWN, UNKNOWN_COUNTRY, DEFAULT_DAYS, defaultWindow, parseWindow, checkWindow, coverageNote, windowParams, FIELDS, responsiveness, prList, ageLabel, median, percentile, MIN_FOR_SLOW, addDays, factor, leaders, health, concentration, repoMatch, repoCount, peopleByMonth, latestRetention, newcomers, active, momentum, compute, kpis, days, previous, topCompanies, pctLabel };
+  return { UNKNOWN, UNKNOWN_COUNTRY, DEFAULT_DAYS, defaultWindow, parseWindow, checkWindow, windowParams, FIELDS, responsiveness, prList, ageLabel, median, percentile, MIN_FOR_SLOW, addDays, factor, leaders, health, concentration, repoMatch, repoCount, peopleByMonth, latestRetention, newcomers, active, momentum, compute, kpis, days, previous, topCompanies, pctLabel };
 })();
 if (typeof module !== "undefined") module.exports = DevStats;

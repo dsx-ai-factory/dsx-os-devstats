@@ -457,15 +457,3 @@ test("a window is kept as typed: an early start is not moved, only a late end is
   assert.strictEqual(DevStats.checkWindow("2025-06-01", "2027-01-01", last).to, last);  // a late end is cut back
   assert.ok(DevStats.checkWindow("2025-06-02", "2025-06-01", last).error);  // reversed
 });
-
-test("the coverage note appears only when a window starts before some repositories have data", () => {
-  const repos = [{ name: "a", start: "2017-04-14" }, { name: "b", start: "2025-06-01" }, { name: "c", start: "2025-01-01" }, { name: "d" }];
-  const note = from => DevStats.coverageNote(repos, { from, to: "2026-12-04" });
-  assert.strictEqual(note("2026-11-05"), "");  // everyone has data: nothing to say
-  assert.strictEqual(note("2025-06-01"), "");  // the latest start is the window's first day
-  assert.match(note("2025-01-01"), /^Only 3 of 4 repositories have data this far back\./);  // a repo without a start counts as having data
-  assert.match(note("2020-01-01"), /^Only 2 of 4 repositories have data this far back\./);
-  assert.match(DevStats.coverageNote([{ name: "a", start: "2017-04-14" }], { from: "2010-01-01", to: "2011-01-01" }), /^No data before 2017-04-14\./);
-  assert.strictEqual(DevStats.coverageNote(repos, { hours: true }), "");  // the last 24 hours has no start to compare
-  assert.strictEqual(DevStats.coverageNote([{ name: "a" }], { from: "2010-01-01", to: "2011-01-01" }), "");  // no starts known: nothing to claim
-});

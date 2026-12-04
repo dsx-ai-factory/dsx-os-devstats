@@ -564,8 +564,8 @@ fetch("data.json").then(r => r.json()).then(d => {
     document.getElementById("winlabel").textContent = win.hours ? `Contributions in the last 24 hours (${ptOf(win.from)} to ${ptOf(win.to)})`
       : preset ? `${preset[0]} · ${dayRange(win.from, win.to)}` : `${dayRange(win.from, win.to)} (${days} day${days === 1 ? "" : "s"})`;
     document.getElementById("winlabel").title = "The days in the data are UTC days, so these are dates; times elsewhere on the page are in Pacific time.";
-    const note = document.getElementById("winnote"), cov = win.hours ? "" : DevStats.coverageNote(d.repos, win);  // one short line, only when it matters
-    note.textContent = win.hours ? `Covers the 24 hours before the data was refreshed (${ptOf(AS_OF)}), by the minute.` : cov; note.hidden = !note.textContent;
+    const note = document.getElementById("winnote");  // only the 24-hour view needs a line: it says what the minutes are counted from
+    note.textContent = win.hours ? `Covers the 24 hours before the data was refreshed (${ptOf(AS_OF)}), by the minute.` : ""; note.hidden = !note.textContent;
     const pr = document.getElementById("presets"); pr.innerHTML = "";
     PRESETS.forEach(([name, f, t, tip, hrs]) => { const b = document.createElement("button"); b.textContent = name; if (tip) b.title = tip; b.className = hrs ? (win.hours ? "on" : "") : (!win.hours && f === win.from && t === win.to ? "on" : ""); b.setAttribute("aria-pressed", b.className === "on" ? "true" : "false"); b.onclick = () => hrs ? setHours() : setWindow(f, t); pr.appendChild(b); });
 

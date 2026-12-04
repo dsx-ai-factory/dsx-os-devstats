@@ -25,9 +25,7 @@ The window is stored in the URL so a view can be shared: no parameters is the la
 
 A start date can be any day in the past, and the window is exactly the dates you choose: nothing is moved or cut. Each
 repository's data begins on its own day (its oldest commit, or the day it was created if that is earlier; shown as **Start** under
-By repository, and limited only if `config/repos.yml` sets a `start`). Days before that count as no activity, so when the window
-begins before some repositories have data, one line under the dates says so ("Only 2 of 3 repositories have data this far back",
-or "No data before 2019-02-26"). Comparisons with the window before it are left out when that window would begin before the data.
+By repository, and limited only if `config/repos.yml` sets a `start`). Days before that count as no activity. Comparisons with the window before it are left out when that window would begin before the data.
 The latest date is the date of the last data refresh. "Contributors" means people with any activity in the window, including commits.
 Company attribution does not depend on the window.
 
