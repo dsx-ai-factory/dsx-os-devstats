@@ -475,6 +475,19 @@ class NoStartTest(unittest.TestCase):
         finally:
             collect.get, collect.collect_repo, collect.load_repos, collect.load_start, collect.load_repo_starts = saved
 
+    def test_an_own_start_earlier_than_the_global_one_moves_the_data_start(self):
+        import json
+        import shutil
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            raw = Path(d) / "raw"
+            shutil.copytree(ROOT / "tests" / "fixtures" / "raw", raw)
+            cfg = aggregate.load_cfg(ROOT / "config" / "affiliations.yml")
+            (raw / "meta.json").write_text(json.dumps({"start": "2025-01-01", "repo_state": {"demo": {"start": "2020-01-01"}}}))
+            self.assertEqual(aggregate.aggregate(raw, cfg)["window"]["since"], "2020-01-01")
+            (raw / "meta.json").write_text(json.dumps({"start": "2025-01-01"}))  # older metadata with no repo state
+            self.assertEqual(aggregate.aggregate(raw, cfg)["window"]["since"], "2025-01-01")
+
     def test_the_data_start_is_where_the_earliest_tracked_repo_begins(self):
         import json
         import shutil
