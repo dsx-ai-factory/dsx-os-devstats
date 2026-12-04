@@ -49,7 +49,9 @@ Anyone can say which company they, or people at their company, work for, with a 
 4. Every commit needs a sign-off (see [CONTRIBUTING.md](../CONTRIBUTING.md)). Commits made in GitHub's editor are signed off
    for you, because the repository requires it for web-based commits.
 
-Changes are reviewed like any other pull request. The `DCO` check and the tests run on it.
+Changes are reviewed like any other pull request. The `DCO` check and the tests run on it, and so does a check of the lines
+you add (`tools/check_affiliations.py`): each new `login_overrides` line needs a comment saying who the person is, and a
+company that is already in the file must be spelled the way the file spells it. Lines that were already there are not checked.
 
 ## Improving accuracy
 
