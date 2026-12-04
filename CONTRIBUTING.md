@@ -60,6 +60,16 @@ A change that adds a third-party dependency or data file adds its license notice
 A maintainer reviews and merges it. The dashboard republishes automatically
 every night.
 
+### Catching a missing sign-off before you push
+
+The repository has a `commit-msg` hook that rejects a commit with no `Signed-off-by:` line. Turn it on once per clone:
+
+```bash
+git config core.hooksPath .githooks
+```
+
+It is a convenience, not the gate: it can be skipped or never installed, and the `DCO` check on the pull request still applies.
+
 ### Fixing a missing sign-off
 
 If the `DCO` check fails, add the sign-off to your commits and push again:

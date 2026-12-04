@@ -56,7 +56,8 @@ and the tests in the same change.
 ## Changes
 
 Fork, branch, sign off every commit (`git commit -s`), and open a pull
-request. Do not merge it yourself.
+request. Do not merge it yourself. Run `git config core.hooksPath .githooks`
+once per clone so a commit without a sign-off is rejected before it is pushed.
 
 Do not push to `main`. A branch ruleset requires a pull request and the
 `test` check, and rejects direct pushes.
