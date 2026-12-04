@@ -64,8 +64,9 @@ config are made via MR.
 
 ## Employers over time
 
-A person is shown under one company for all their activity: the most recent email domain, or today's profile. For older windows, people
-who have since changed employer can appear under the wrong company. An entry here fixes that for the people who matter.
+A person is shown under one company for all their activity, the one the signals above give (their employer today). For older windows,
+people who have since changed employer appear under their current company. An entry here records the periods in `history` in
+`data.json`, but the dashboard does not read them yet.
 
 `dated_affiliations` in `config/affiliations.yml` lists people with their employers and dates:
 
