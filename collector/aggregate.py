@@ -59,6 +59,8 @@ class UniqueKeyLoader(yaml.SafeLoader):
     def construct_mapping(self, node, deep=False):
         seen = set()
         for key_node, _ in node.value:
+            if key_node.tag == "tag:yaml.org,2002:merge":  # `<<: *anchor`: the base class flattens it
+                continue
             key = self.construct_object(key_node, deep=True)
             if key in seen:
                 raise SystemExit(f"config: `{key}` appears twice in one section (line {key_node.start_mark.line + 1}); edit the existing line")
@@ -70,6 +72,8 @@ def load_cfg(path):
     cfg = yaml.load(Path(path).read_text(), Loader=UniqueKeyLoader)
     overrides = {}
     for login, company in (cfg.get("login_overrides") or {}).items():
+        if not isinstance(login, str):  # `0123` is read as the number 83 and would match another person's login
+            raise SystemExit(f"config: login_overrides key {login!r} is not text; put the login in quotes")
         if str(login).lower() in overrides:  # GitHub logins are not case sensitive
             raise SystemExit(f"config: login_overrides lists `{login}` twice, differing only in capitalisation; edit the existing line")
         overrides[str(login).lower()] = company

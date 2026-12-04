@@ -47,7 +47,9 @@ Anyone can say which company they, or people at their company, work for, with a 
    appears on the dashboard, and the pull request is public. The [affiliation pull request
    template](https://github.com/dsx-ai-factory/dsx-os-devstats/compare?template=affiliation.md) has this wording.
 4. Every commit needs a sign-off (see [CONTRIBUTING.md](../CONTRIBUTING.md)). Commits made in GitHub's editor are signed off
-   for you, because the repository requires it for web-based commits.
+   for you only when the repository you commit to requires it. A commit made to a fork can lack the sign-off when the fork's
+   setting is off. If the commit form reads "Commit changes" instead of "Sign off and commit changes", add
+   `Signed-off-by: Your Name <you@example.com>` to the commit message yourself.
 
 Changes are reviewed like any other pull request. The `DCO` check and the tests run on it, and so does a check of the lines
 you add (`tools/check_affiliations.py`): each new `login_overrides` line needs a comment saying who the person is, and a

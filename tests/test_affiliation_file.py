@@ -145,6 +145,15 @@ class DuplicateKeyTest(unittest.TestCase):
         with self.assertRaises(SystemExit):
             self.load("login_overrides:\n  Alice: A\n  alice: B\n")
 
+    def test_a_merge_key_is_still_accepted(self):
+        cfg = self.load("login_overrides:\n  <<: {Alice: Acme}\n  bob: B\n")
+        self.assertEqual(cfg["login_overrides"], {"alice": "Acme", "bob": "B"})
+
+    def test_a_login_that_yaml_reads_as_a_number_must_be_quoted(self):
+        with self.assertRaises(SystemExit):
+            self.load("login_overrides:\n  0123: Acme\n")
+        self.assertEqual(self.load("login_overrides:\n  '0123': Acme\n")["login_overrides"], {"0123": "Acme"})
+
     def test_override_keys_are_lowercased(self):
         self.assertEqual(self.load("login_overrides:\n  Alice: A\n")["login_overrides"], {"alice": "A"})
 

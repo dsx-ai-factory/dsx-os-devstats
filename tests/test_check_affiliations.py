@@ -69,6 +69,33 @@ class ProblemsTest(unittest.TestCase):
         self.assertIn("Fireworks AI", out[0][1])
         self.assertEqual(ca.problems(BASE.replace("email_domains:\n", "email_domains:\n  ok.example: Fireworks AI\n"), BASE, {4}), [])
 
+    def test_a_company_that_only_appears_in_overrides_sets_the_spelling(self):
+        base = BASE + "  bob: Walmart  # Bob\n"
+        text = base + "  alice: Walmart Inc.  # Alice Smith\n"
+        n = len(base.splitlines())
+        out = ca.problems(text, base, {n + 1})
+        self.assertEqual(len(out), 1)
+        self.assertIn("Walmart", out[0][1])
+
+    def test_a_company_that_only_appears_in_dated_entries_sets_the_spelling(self):
+        base = BASE.replace("company_aliases: {}", "dated_affiliations:\n  carol:\n    employers:\n      - {company: Amphenol Communications Solutions}\ncompany_aliases: {}")
+        text = base + "  alice: Amphenol Communications Solutions Inc.  # Alice\n"
+        self.assertEqual(len(ca.problems(text, base, {len(base.splitlines()) + 1})), 1)
+
+    def test_a_hash_without_a_space_before_it_is_not_a_comment(self):
+        self.assertEqual(len(run("alice: NVIDIA# Alice Smith")), 1)
+        self.assertEqual(run("alice: NVIDIA  # Alice Smith"), [])
+
+    def test_an_inline_section_is_rejected(self):
+        text = BASE.replace("login_overrides:\n  old: NVIDIA\n", "login_overrides: {old: NVIDIA, alice: Nvidia}\n")
+        out = ca.problems(text, BASE, {len(text.splitlines())})
+        self.assertEqual(len(out), 1)
+        self.assertIn("inline", out[0][1])
+
+    def test_an_entry_split_over_two_lines_is_rejected(self):
+        out = run("alice:", "  NVIDIA  # Alice Smith")
+        self.assertEqual([m for _, m in out if "one-line" in m].__len__(), 2)
+
     def test_the_companys_own_pr_does_not_set_the_spelling(self):
         # two new lines spelling one new company two ways: neither is "already spelled" in the base config
         self.assertEqual(run("a: Newco Inc.  # A", "b: Newco  # B"), [])

@@ -27,7 +27,8 @@ import aggregate  # noqa: E402
 CONFIG = "config/affiliations.yml"
 NEEDS_COMMENT = {"login_overrides"}
 COMPANY_SECTIONS = {"login_overrides", "email_domains"}
-ENTRY = re.compile(r"""^\s+(?P<key>[^\s#:][^:]*?):\s+(?P<value>"[^"]*"|'[^']*'|[^#]*?)\s*(?:#\s*(?P<comment>.*?))?\s*$""")
+KEY = re.compile(r"^\s+(?P<key>[^\s#:'\"][^:]*?|\"[^\"]*\"|'[^']*'):\s+(?P<rest>\S.*)$")
+UNSUPPORTED = "write it as one `login: Company  # who they are` line (no `{...}` form, and the company on the same line as the key)"
 
 
 def added_line_numbers(diff):
@@ -39,11 +40,37 @@ def added_line_numbers(diff):
     return out
 
 
+def parse_entry(line):
+    """(key, company, comment) of a one-line `key: company  # comment` entry, or None for any other layout. A comment needs
+    whitespace before the `#`, as in YAML; `NVIDIA# x` is a company, not a comment."""
+    m = KEY.match(line)
+    if not m:
+        return None
+    rest = m["rest"]
+    if rest[0] in "\"'":
+        end = rest.find(rest[0], 1)
+        if end < 0:
+            return None
+        value, tail = rest[1:end], rest[end + 1:]
+        if tail.strip() and not re.match(r"^\s+#", tail):
+            return None
+        comment = tail.strip()[1:].strip() if tail.strip() else ""
+    else:
+        cut = re.search(r"\s#", rest)
+        value, comment = (rest[:cut.start()], rest[cut.start():].strip()[1:].strip()) if cut else (rest, "")
+        if value.startswith("#"):  # `alice:  # note`: the company is on another line
+            return None
+    return m["key"].strip("\"'"), value.strip(), comment
+
+
 def configured_names(base_text):
-    """{company key: the spelling the base config uses}."""
+    """{company key: the spelling the base config uses}, from every place the config names a company."""
     base = yaml.safe_load(base_text) or {}
+    dated = [x.get("company") for v in (base.get("dated_affiliations") or {}).values() for x in (v or {}).get("employers") or []]
     names = [*(base.get("internal_companies") or []), *(base.get("email_domains") or {}).values(),
-             *(base.get("org_companies") or {}).values(), *(base.get("company_aliases") or {}).values()]
+             *(base.get("org_companies") or {}).values(), *(base.get("company_aliases") or {}).values(),
+             *(base.get("login_overrides") or {}).values(), *dated]
+    names = [str(n) for n in names if n]
     return aggregate.configured_names({"internal_companies": base.get("internal_companies") or [], "canonical": {n.lower(): n for n in names}})
 
 
@@ -51,21 +78,26 @@ def problems(new_text, base_text, added):
     """[(line number, message)] for the added lines of the new text."""
     known, section, out = configured_names(base_text), None, []
     for number, line in enumerate(new_text.splitlines(), 1):
-        top = re.match(r"^([A-Za-z_]+):", line)
+        top = re.match(r"^([A-Za-z_]+):(.*)$", line)
         if top:
             section = top[1]
-        if number not in added or section not in COMPANY_SECTIONS:
+            if number in added and section in COMPANY_SECTIONS and top[2].strip() and not top[2].strip().startswith("#"):
+                out.append((number, f"`{section}` is written inline; {UNSUPPORTED}"))
             continue
-        m = ENTRY.match(line)
-        if not m or line.lstrip().startswith("-"):
+        if number not in added or section not in COMPANY_SECTIONS or not line.strip() or line.lstrip().startswith("#"):
             continue
-        company = m["value"].strip().strip("\"'")
-        if section in NEEDS_COMMENT and not (m["comment"] or "").strip():
-            out.append((number, f"`{m['key']}` needs a comment after the company saying who the person is, e.g. `# Mona Lisa Octocat`"))
+        entry = parse_entry(line)
+        if entry is None:
+            out.append((number, f"this line is not a one-line entry; {UNSUPPORTED}"))
+            continue
+        key, company, comment = entry
+        if section in NEEDS_COMMENT and not comment:
+            out.append((number, f"`{key}` needs a comment after the company saying who the person is, e.g. `# Mona Lisa Octocat`"))
         spelled = known.get(aggregate.company_key(company)) if company else None
         if spelled and spelled != company:
             out.append((number, f"`{company}` is already spelled `{spelled}` in the config; use that spelling"))
     return out
+
 
 
 def git(*args):
