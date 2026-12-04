@@ -102,6 +102,13 @@ class RealRepositoryTest(unittest.TestCase):
         r = self.git("commit", "-q", "-m", "Resolve things", check=False)
         self.assertEqual(r.returncode, 0, r.stderr)
 
+    def test_a_sign_off_line_that_git_strips_as_a_comment_is_rejected(self):
+        self.git("config", "core.commentChar", "S")  # a line starting with "S" is now a comment, and --cleanup=strip removes it
+        self.write("a", "x\n")
+        r = self.git("commit", "-q", "--cleanup=strip", "-m", "fix: something\n\nSigned-off-by: Ada Lovelace <ada@example.com>", check=False)
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("git commit -s", r.stderr)
+
 
 if __name__ == "__main__":
     unittest.main()

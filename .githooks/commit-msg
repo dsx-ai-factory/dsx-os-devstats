@@ -12,9 +12,10 @@
 # an ordinary commit that happens to be titled "Merge ..." still needs the sign-off, and a merge with any title does not.
 
 msg_file=$1
-# the message without the comment lines git adds, and without trailing whitespace (git strips it from the final message,
-# after this hook has run, so a stray space after the sign-off must not fail it)
-msg=$(sed -e '/^#/d' -e 's/[[:space:]]*$//' "$msg_file")
+# the message as git will store it: without comment lines (`git stripspace` uses core.commentChar, so a configured character
+# works, not just "#") and without trailing whitespace (git strips it after this hook has run, so a stray space after the
+# sign-off must not fail it)
+msg=$(git stripspace --strip-comments < "$msg_file")
 
 if git rev-parse -q --verify MERGE_HEAD >/dev/null 2>&1; then
   exit 0
