@@ -52,20 +52,37 @@ def load_repos(path=ENV_FILE.parent / "config" / "repos.yml"):
     return repos
 
 
+def load_start(path=ENV_FILE.parent / "config" / "repos.yml"):
+    """The `start:` date (YYYY-MM-DD) in config/repos.yml: activity before it is not collected. A repository is fetched in
+    full again when this changes, and only then."""
+    try:
+        start = (yaml.safe_load(path.read_text()) or {}).get("start")
+    except ValueError:  # YAML itself refuses a date such as 2025-13-40
+        raise SystemExit(f"{path}: `start:` is not a real date")
+    start = start.isoformat() if hasattr(start, "isoformat") else str(start)  # YAML reads an unquoted 2025-01-01 as a date
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", start):
+        raise SystemExit(f"{path} needs a `start:` date, for example `start: 2025-01-01`")
+    try:
+        datetime.strptime(start, "%Y-%m-%d")
+    except ValueError:
+        raise SystemExit(f"{path}: `start: {start}` is not a real date")
+    return start
+
+
 ISO = "%Y-%m-%dT%H:%M:%SZ"
 
 
-def fresh_cache(out, names, since, max_age_hours, now=None):
+def fresh_cache(out, names, start, max_age_hours, now=None):
     """`collected_at` of the data in `out` if it can be reused as is, else None.
 
-    Reusable means: a finished full run (not a smoke test), for the same repos and `since`, younger than `max_age_hours`."""
+    Reusable means: a finished full run (not a smoke test), for the same repos and `start`, younger than `max_age_hours`."""
     try:
         meta = json.loads((Path(out) / "meta.json").read_text())
         age = (now or datetime.now(timezone.utc)) - datetime.strptime(meta["collected_at"], ISO).replace(tzinfo=timezone.utc)
     except (OSError, ValueError, KeyError):
         return None
     ok = (meta.get("complete") and not meta.get("max_pages") and not meta.get("skip_users")
-          and sorted(meta.get("repos", [])) == sorted(names) and meta.get("since") == since
+          and sorted(meta.get("repos", [])) == sorted(names) and meta.get("start") == start
           and age < timedelta(hours=max_age_hours)
           and all((Path(out) / f"{n.split('/')[1]}.json").exists() for n in names))
     return meta["collected_at"] if ok else None
@@ -88,23 +105,23 @@ def merge(old, new, key):
     return list(by.values())
 
 
-def watermark(state, since, now, full_every_days):
-    """ISO time to fetch changes from, or None when this repo needs a full fetch (never collected, other `since`, or a
+def watermark(state, start, now, full_every_days):
+    """ISO time to fetch changes from, or None when this repo needs a full fetch (never collected, other `start`, or a
     full refresh is due, which also picks up anything deleted on GitHub)."""
     try:
-        if state["since"] != since or now - parse_ts(state["full_at"]) > timedelta(days=full_every_days):
+        if state["start"] != start or now - parse_ts(state["full_at"]) > timedelta(days=full_every_days):
             return None
         return (parse_ts(state["collected_at"]) - OVERLAP).strftime(ISO)
     except (KeyError, TypeError, ValueError):
         return None
 
 
-def collect_repo(full_name, token, since, wm, old, max_pages=None):
+def collect_repo(full_name, token, start, wm, old, max_pages=None):
     """Raw activity for one repo. With a watermark `wm` and the previous data `old`, only what changed since then is
-    fetched and merged into `old`; otherwise everything since `since` is fetched."""
+    fetched and merged into `old`; otherwise everything from `start` on is fetched."""
     inc = wm is not None
     base = old if inc else EMPTY
-    from_ts = wm if inc else f"{since}T00:00:00Z"
+    from_ts = wm if inc else f"{start}T00:00:00Z"
     path = f"/repos/{full_name}"
     commits = [slim_commit(c) for c in paginate(f"{path}/commits", token, f"&since={from_ts}", max_pages)]
     if inc:  # newest-updated first, so stop at the first PR not touched since the last run (also catches merges and closes)
@@ -112,9 +129,9 @@ def collect_repo(full_name, token, since, wm, old, max_pages=None):
                                             stop=lambda p: p["updated_at"] < wm)]
     else:
         prs = [slim_pr(p) for p in paginate(f"{path}/pulls", token, "&state=all&sort=created&direction=desc", max_pages,
-                                            stop=lambda p: p["created_at"][:10] < since)]
+                                            stop=lambda p: p["created_at"][:10] < start)]
     print(f"  {full_name}: {len(commits)} commits, {len(prs)} PRs{' changed' if inc else ''}; fetching issues and comments", file=sys.stderr)
-    old_item = lambda x: x["created_at"][:10] < since  # noqa: E731  the feeds filter on update time, we count creation
+    old_item = lambda x: x["created_at"][:10] < start  # noqa: E731  the feeds filter on update time, we count creation
     issues = [slim_issue(i) for i in paginate(
         f"{path}/issues", token, f"&state=all&sort=updated&direction=desc&since={from_ts}" if inc else "&state=all&sort=created&direction=desc",
         max_pages, stop=None if inc else old_item) if "pull_request" not in i]  # the issues feed also lists PRs
@@ -334,7 +351,6 @@ def slim_comment(c):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--out", default="data/raw")
-    ap.add_argument("--since", default="2025-01-01", help="ISO date; ignore older activity")
     ap.add_argument("--repos", nargs="*", help="limit to these repo names")
     ap.add_argument("--max-pages", type=int, help="cap pages per endpoint (smoke tests)")
     ap.add_argument("--skip-users", action="store_true", help="do not fetch profile company fields")
@@ -352,7 +368,7 @@ def main(argv=None):
               "anonymous limit is 60 requests/hour", file=sys.stderr)
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
-    since = args.since
+    start = load_start()
 
     all_names = load_repos()
     names = [full for full in all_names if not args.repos or full.split("/")[1] in args.repos]
@@ -361,7 +377,7 @@ def main(argv=None):
         raise SystemExit(f"error: not in config/repos.yml: {', '.join(unknown)}")
     global MAX_WAIT
     MAX_WAIT = int(args.max_wait_minutes * 60)
-    cached = None if args.force else fresh_cache(out, names, since, args.max_age_hours)
+    cached = None if args.force else fresh_cache(out, names, start, args.max_age_hours)
     if cached:
         print(f"using data collected at {cached} (under {args.max_age_hours:g}h old, same repos); use --force to refetch")
         return 0
@@ -377,14 +393,14 @@ def main(argv=None):
         except (OSError, ValueError):
             old_meta = {}
         state = old_meta.get("repo_state", {})
-        meta = {"since": since, "collected_at": started, "repos": names, "repo_state": state,
+        meta = {"start": start, "collected_at": started, "repos": names, "repo_state": state,
                 "max_pages": args.max_pages, "skip_users": args.skip_users, "complete": False}
         (out / "meta.json").write_text(json.dumps(meta))  # marked complete only after everything below succeeded
         counts = Counter()
         for r in repos:
             name = r["name"]
             repo_started = time.strftime(ISO, time.gmtime())
-            wm = None if args.force or args.max_pages else watermark(state.get(name), since, datetime.now(timezone.utc), args.full_every_days)
+            wm = None if args.force or args.max_pages else watermark(state.get(name), start, datetime.now(timezone.utc), args.full_every_days)
             old = None
             if wm:
                 try:
@@ -392,12 +408,12 @@ def main(argv=None):
                 except (OSError, ValueError):
                     wm = None  # the raw file is gone: start over
             print(f"fetching {name}" + (f" (changes since {wm})" if wm else " (everything)"), file=sys.stderr)
-            data = collect_repo(r["full_name"], token, since, wm, old, args.max_pages)
+            data = collect_repo(r["full_name"], token, start, wm, old, args.max_pages)
             (out / f"{name}.json").write_text(json.dumps(data))
             if args.max_pages:
                 state.pop(name, None)  # a capped smoke test must not look like a finished collection
             else:
-                state[name] = {"since": since, "collected_at": repo_started,
+                state[name] = {"start": start, "collected_at": repo_started,
                                "full_at": state[name]["full_at"] if wm else repo_started}
             (out / "meta.json").write_text(json.dumps(meta))  # a run that stops part-way keeps the repos it finished
             counts.update(x["login"] for x in sum(data.values(), []) if x["login"])

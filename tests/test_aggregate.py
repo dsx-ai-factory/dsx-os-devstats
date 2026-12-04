@@ -292,6 +292,42 @@ class RepoListTest(unittest.TestCase):
                 collect.load_repos(f)
 
 
+class StartTest(unittest.TestCase):
+    def test_the_data_start_reaches_the_page_as_window_since(self):
+        import json
+        import shutil
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            raw = Path(d) / "raw"
+            shutil.copytree(ROOT / "tests" / "fixtures" / "raw", raw)
+            meta = json.loads((raw / "meta.json").read_text()) if (raw / "meta.json").exists() else {}
+            meta.pop("since", None)
+            (raw / "meta.json").write_text(json.dumps({**meta, "start": "2024-03-01"}))
+            out = aggregate.aggregate(raw, aggregate.load_cfg(ROOT / "config" / "affiliations.yml"))
+        self.assertEqual(out["window"]["since"], "2024-03-01")
+        self.assertNotIn("start", out["window"])
+
+
+    def _load(self, text):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            f = Path(d) / "repos.yml"
+            f.write_text(text)
+            return collect.load_start(f)
+
+    def test_start_is_read_from_the_config_as_text(self):
+        self.assertEqual(self._load("start: 2025-01-01\nrepos:\n  - a/one\n"), "2025-01-01")  # YAML reads it as a date
+        self.assertEqual(self._load('start: "2019-02-26"\nrepos:\n  - a/one\n'), "2019-02-26")
+
+    def test_a_missing_or_bad_start_stops_the_run(self):
+        for text in ("repos:\n  - a/one\n", "start: soon\nrepos:\n  - a/one\n", "start: 2025-13-40\nrepos:\n  - a/one\n"):
+            with self.assertRaises(SystemExit):
+                self._load(text)
+
+    def test_the_real_config_has_a_start(self):
+        self.assertRegex(collect.load_start(), r"^\d{4}-\d{2}-\d{2}$")
+
+
 class MissingDataTest(unittest.TestCase):
     def test_aggregate_without_collected_data_explains_what_to_do(self):
         import tempfile
@@ -314,7 +350,7 @@ class CollectCacheTest(unittest.TestCase):
     def _out(self, d, **meta):
         import json
         (Path(d) / "a.json").write_text("{}")
-        base = {"since": "2025-01-01", "collected_at": "2026-11-12T00:00:00Z", "repos": ["o/a"], "complete": True, "max_pages": None, "skip_users": False}
+        base = {"start": "2025-01-01", "collected_at": "2026-11-12T00:00:00Z", "repos": ["o/a"], "complete": True, "max_pages": None, "skip_users": False}
         (Path(d) / "meta.json").write_text(json.dumps({**base, **meta}))
 
     def test_reuse_only_when_recent_complete_and_same_repos(self):
@@ -326,7 +362,7 @@ class CollectCacheTest(unittest.TestCase):
             self.assertEqual(collect.fresh_cache(d, ["o/a"], "2025-01-01", 24, now), "2026-11-12T00:00:00Z")
             self.assertIsNone(collect.fresh_cache(d, ["o/a"], "2025-01-01", 12, now))                   # too old
             self.assertIsNone(collect.fresh_cache(d, ["o/a", "o/b"], "2025-01-01", 24, now))            # repo list changed
-            self.assertIsNone(collect.fresh_cache(d, ["o/a"], "2024-01-01", 24, now))                   # different --since
+            self.assertIsNone(collect.fresh_cache(d, ["o/a"], "2024-01-01", 24, now))                   # different start
             self._out(d, complete=False)
             self.assertIsNone(collect.fresh_cache(d, ["o/a"], "2025-01-01", 24, now))                   # interrupted run
             self._out(d, max_pages=1)
@@ -343,12 +379,16 @@ class IncrementalTest(unittest.TestCase):
         self.now = datetime(2026, 11, 12, 12, 0, tzinfo=timezone.utc)
 
     def test_watermark_rules(self):
-        st = {"since": "2025-01-01", "collected_at": "2026-11-12T00:00:00Z", "full_at": "2026-11-10T00:00:00Z"}
+        st = {"start": "2025-01-01", "collected_at": "2026-11-12T00:00:00Z", "full_at": "2026-11-10T00:00:00Z"}
         self.assertEqual(collect.watermark(st, "2025-01-01", self.now, 7), "2026-11-11T23:00:00Z")   # one hour of overlap
         self.assertIsNone(collect.watermark(None, "2025-01-01", self.now, 7))                         # never collected
-        self.assertIsNone(collect.watermark(st, "2024-01-01", self.now, 7))                           # different --since
+        self.assertIsNone(collect.watermark(st, "2024-01-01", self.now, 7))                           # different start
         self.assertIsNone(collect.watermark({**st, "full_at": "2026-11-01T00:00:00Z"}, "2025-01-01", self.now, 7))  # weekly full refresh due
-        self.assertIsNone(collect.watermark({"since": "2025-01-01"}, "2025-01-01", self.now, 7))      # incomplete state
+        self.assertIsNone(collect.watermark({"start": "2025-01-01"}, "2025-01-01", self.now, 7))      # incomplete state
+
+    def test_state_saved_before_start_was_named_is_fetched_in_full_once(self):
+        old = {"since": "2025-01-01", "collected_at": "2026-11-12T00:00:00Z", "full_at": "2026-11-10T00:00:00Z"}
+        self.assertIsNone(collect.watermark(old, "2025-01-01", self.now, 7))
 
     def test_merge_replaces_matching_items_and_keeps_the_rest(self):
         old = [{"n": 1, "state": "open"}, {"n": 2, "state": "open"}]
