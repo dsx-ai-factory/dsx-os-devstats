@@ -32,19 +32,28 @@ A profile company is still the person's own words. Most external companies on th
 
 ## Declaring affiliations
 
-Anyone can say which company they, or people at their company, work for: open an
-[Affiliation request](https://github.com/dsx-ai-factory/dsx-os-devstats/issues/new?template=affiliation.yml) with the
-company, a list of GitHub logins and, optionally, the company's email domains. One person can list a whole team.
+Anyone can say which company they, or people at their company, work for, with a **pull request that adds one line**:
 
-The workflow `.github/workflows/affiliation.yml` runs `tools/affiliation_request.py` on the new issue. It checks that each
-login exists, writes a `login_overrides` line (named with the person's GitHub name, or "no public name on GitHub", and the issue
-number) and an `email_domains` line for each new domain, and opens a pull request that a maintainer reviews like any other
-change. The company is written with the spelling the config already uses (`Fireworks AI Inc.` joins `Fireworks AI`).
-It leaves alone, and lists for the maintainer, anyone already attributed to another company, a login that does not exist,
-and personal mail domains. A request with nothing to change gets a comment and no pull request.
+1. Open [`config/affiliations.yml`](https://github.com/dsx-ai-factory/dsx-os-devstats/edit/main/config/affiliations.yml) in
+   GitHub's editor. If you cannot push to the repository, GitHub forks it and opens the pull request for you.
+2. Under `login_overrides`, add the person, with a comment naming them (every manual affiliation has one):
+   ```yaml
+     octocat: NVIDIA  # Mona Lisa Octocat
+   ```
+   Capitalisation of the login does not matter. If the login already has a line, edit that one: a second line for the same
+   login stops the run with an error. Use the company's spelling already in the file (`Fireworks AI`, not `Fireworks AI Inc.`). To map everyone who commits
+   with a work email domain, add it under `email_domains` instead (`example.com: Example Corp`).
+3. Say in the pull request that, for each person you list, you are that person or are authorised to speak for them: the company next to each login
+   appears on the dashboard, and the pull request is public. The [affiliation pull request
+   template](https://github.com/dsx-ai-factory/dsx-os-devstats/compare?template=affiliation.md) has this wording.
+4. Every commit needs a sign-off (see [CONTRIBUTING.md](../CONTRIBUTING.md)). Commits made in GitHub's editor are signed off
+   for you only when the repository you commit to requires it. A commit made to a fork can lack the sign-off when the fork's
+   setting is off. If the commit form reads "Commit changes" instead of "Sign off and commit changes", add
+   `Signed-off-by: Your Name <you@example.com>` to the commit message yourself.
 
-The issue text is untrusted, so the script never runs it: logins and domains must match a strict pattern, a company name that
-is not plain text is written as a quoted string, and a request is limited to 300 logins.
+Changes are reviewed like any other pull request. The `DCO` check and the tests run on it, and so does a check of the lines
+you add (`tools/check_affiliations.py`): each new `login_overrides` line needs a comment saying who the person is, and a
+company that is already in the file must be spelled the way the file spells it. Lines that were already there are not checked.
 
 ## Improving accuracy
 

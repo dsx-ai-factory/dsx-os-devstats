@@ -37,10 +37,9 @@ split **NVIDIA / External / Unaffiliated**.
 
 - **Repositories** are listed in [config/repos.yml](config/repos.yml), with the groups they belong to.
 - **Companies:** each person's company shows how it was decided (commit email, sign-off, org, GitHub profile, a hand-made
-  entry and more; see [docs/affiliation.md](docs/affiliation.md)). Is one missing or wrong? Open an
-  [Affiliation request](https://github.com/dsx-ai-factory/dsx-os-devstats/issues/new?template=affiliation.yml); one person
-  can list a whole team, and a workflow turns it into a pull request for a maintainer to review. Someone already attributed to
-  another company is left as they are and flagged in a comment on the issue, for a maintainer to decide.
+  entry and more; see [docs/affiliation.md](docs/affiliation.md)). Is one missing or wrong? Open a pull request that adds one line to
+  [`config/affiliations.yml`](https://github.com/dsx-ai-factory/dsx-os-devstats/edit/main/config/affiliations.yml) (GitHub's editor forks the repository for you); a maintainer reviews it. See
+  [docs/affiliation.md](docs/affiliation.md).
 - **What is counted** is defined in [docs/metrics.md](docs/metrics.md).
 
 Inspired by [CNCF DevStats](https://devstats.cncf.io/).

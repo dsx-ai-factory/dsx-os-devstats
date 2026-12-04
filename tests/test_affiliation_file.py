@@ -109,6 +109,10 @@ class ResolveTest(unittest.TestCase):
         self.assertEqual(aggregate.resolve_company("dave", self.person(), {}, self.cfg), (aggregate.UNKNOWN, "unknown"))
         self.assertEqual(aggregate.resolve_company("dave", self.person(), {"company": "Acme"}, self.cfg), ("Acme", "profile"))
 
+    def test_override_matches_the_login_in_any_capitalisation(self):
+        self.cfg["login_overrides"]["octocat"] = "Acme"
+        self.assertEqual(aggregate.resolve_company("OctoCat", self.person(), {}, self.cfg), ("Acme", "manual"))
+
     def test_history_spellings_follow_the_company_name_the_page_lists(self):
         self.cfg["dated"].add(af.parse("nvdev: x@x.com\n\tAcme Inc. until 2023-03-01\n\tIntel from 2023-03-01\n"))
         self.cfg["login_overrides"]["suse-dev"] = "Acme LLC"
@@ -123,6 +127,35 @@ class ResolveTest(unittest.TestCase):
         self.assertEqual(nv["source"], "dated")
         self.assertEqual([h["company"] for h in nv["history"]], ["Intel", "NVIDIA"])
         self.assertNotIn("history", next(c for c in out["contributors"] if c["login"] == "suse-dev"))
+
+
+class DuplicateKeyTest(unittest.TestCase):
+    def load(self, text):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            f = Path(d) / "affiliations.yml"
+            f.write_text("company_aliases: {}\ninternal_companies: []\nemail_domains: {}\n" + text)
+            return aggregate.load_cfg(f)
+
+    def test_a_login_listed_twice_stops_the_run(self):
+        with self.assertRaises(SystemExit):
+            self.load("login_overrides:\n  alice: A\n  alice: B\n")
+
+    def test_logins_differing_only_in_case_stop_the_run(self):
+        with self.assertRaises(SystemExit):
+            self.load("login_overrides:\n  Alice: A\n  alice: B\n")
+
+    def test_a_merge_key_is_still_accepted(self):
+        cfg = self.load("login_overrides:\n  <<: {Alice: Acme}\n  bob: B\n")
+        self.assertEqual(cfg["login_overrides"], {"alice": "Acme", "bob": "B"})
+
+    def test_a_login_that_yaml_reads_as_a_number_must_be_quoted(self):
+        with self.assertRaises(SystemExit):
+            self.load("login_overrides:\n  0123: Acme\n")
+        self.assertEqual(self.load("login_overrides:\n  '0123': Acme\n")["login_overrides"], {"0123": "Acme"})
+
+    def test_override_keys_are_lowercased(self):
+        self.assertEqual(self.load("login_overrides:\n  Alice: A\n")["login_overrides"], {"alice": "A"})
 
 
 if __name__ == "__main__":

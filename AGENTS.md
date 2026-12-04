@@ -17,7 +17,7 @@ Rules for coding agents working in this repository. Detail lives in the docs.
 - `collector/aggregate.py`: turns raw data into `site/data.json`
 - `site/`: static dashboard (`index.html`, shared calculations in `stats.js`)
 - `tools/pulse.js`: builds the summary card (`pulse.json`, `pulse.svg`)
-- `tools/affiliation_request.py`: turns an Affiliation request issue into edits of `config/affiliations.yml` (run by `.github/workflows/affiliation.yml`)
+- `tools/check_affiliations.py`: checks the lines a pull request adds to `config/affiliations.yml` (a comment naming the person, the company's existing spelling); run by `.github/workflows/test.yml`
 - `config/`: `repos.yml`, `affiliations.yml`, `metrics.yml`
 
 ## Rules

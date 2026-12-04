@@ -52,8 +52,32 @@ def load_tiers(path):
     return build_tiers((yaml.safe_load(Path(path).read_text()) or {}).get("tiers") or DEFAULT_TIERS, path)
 
 
+class UniqueKeyLoader(yaml.SafeLoader):
+    """safe_load keeps the last of two equal keys without a word, so a second `login_overrides` line for a login could leave
+    the old company in force. Stop on it instead."""
+
+    def construct_mapping(self, node, deep=False):
+        seen = set()
+        for key_node, _ in node.value:
+            if key_node.tag == "tag:yaml.org,2002:merge":  # `<<: *anchor`: the base class flattens it
+                continue
+            key = self.construct_object(key_node, deep=True)
+            if key in seen:
+                raise SystemExit(f"config: `{key}` appears twice in one section (line {key_node.start_mark.line + 1}); edit the existing line")
+            seen.add(key)
+        return super().construct_mapping(node, deep)
+
+
 def load_cfg(path):
-    cfg = yaml.safe_load(Path(path).read_text())
+    cfg = yaml.load(Path(path).read_text(), Loader=UniqueKeyLoader)
+    overrides = {}
+    for login, company in (cfg.get("login_overrides") or {}).items():
+        if not isinstance(login, str):  # `0123` is read as the number 83 and would match another person's login
+            raise SystemExit(f"config: login_overrides key {login!r} is not text; put the login in quotes")
+        if str(login).lower() in overrides:  # GitHub logins are not case sensitive
+            raise SystemExit(f"config: login_overrides lists `{login}` twice, differing only in capitalisation; edit the existing line")
+        overrides[str(login).lower()] = company
+    cfg["login_overrides"] = overrides
     cfg["company_aliases"] = {k.lower(): v for k, v in cfg["company_aliases"].items()}
     cfg["org_companies"] = {k.lower(): v for k, v in cfg.get("org_companies", {}).items()}
     cfg.setdefault("free_email_domains", [])
@@ -150,8 +174,8 @@ def resolve_company(login, p, profile, cfg):
     entry = cfg["dated"].find(login, p["emails"])  # a hand-written entry with dates; p["history"] keeps the periods whichever signal wins
     if entry:
         p["history"] = entry["periods"]
-    if login in cfg["login_overrides"]:
-        return cfg["login_overrides"][login], "manual"
+    if login and login.lower() in cfg["login_overrides"]:
+        return cfg["login_overrides"][login.lower()], "manual"
     if entry:
         company = affiliation_file.current_company(entry["periods"], cfg.get("today"))
         if company is not None:  # today's employer, or "Independent": the entry says so, so weaker signals do not override it

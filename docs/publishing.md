@@ -1,11 +1,8 @@
 # Publishing
 
-Three GitHub Actions workflows in `.github/workflows/`:
+Two GitHub Actions workflows in `.github/workflows/`:
 
-- `test.yml` runs the unit tests on every push and pull request, and can be started by hand.
-- `affiliation.yml` turns an Affiliation request issue into a pull request that edits `config/affiliations.yml` (see
-  [affiliation](affiliation.md#declaring-affiliations)). It needs the repository setting **Settings → Actions → General →
-  Allow GitHub Actions to create and approve pull requests**, and a label named `affiliation` (the form applies it).
+- `test.yml` runs the unit tests on every push and pull request.
 - `pages.yml` refreshes the data and publishes the site with GitHub Pages every night at midnight Pacific time, and on demand from the
   Actions tab ("Run workflow").
 
@@ -19,6 +16,9 @@ Setup:
    [Failure alerts](#failure-alerts)).
 4. Run the workflow once by hand, then leave the schedule to refresh it.
 5. Check the Pages visibility matches who should see the dashboard.
+6. Under **Settings → General → Commits**, tick **Require contributors to sign off on web-based commits**. Affiliation fixes are
+   made in GitHub's editor ([affiliation](affiliation.md#declaring-affiliations)); with this on, those commits carry the
+   `Signed-off-by` line and pass the `DCO` check.
 
 ## Limiting a run
 
