@@ -449,15 +449,23 @@ test("a window goes into the URL and comes back the same", () => {
   assert.deepStrictEqual(DevStats.windowParams({ from: first, to: last }, first, last), { last: "all" });
 });
 
-test("a window read from the URL is fitted to the data like one typed in the picker", () => {
-  const first = "2025-01-01", last = "2026-12-04";
-  const w = DevStats.parseWindow(k => ({ from: "2020-01-01", to: last })[k] || null, first, last);
-  const c = DevStats.clampWindow(w.from, w.to, first, last);
-  assert.deepStrictEqual([c.from, c.to], [first, last]);  // an early start is clamped to where the data begins
-  assert.match(c.note, /data starts on 2025-01-01/);
-  const ok = DevStats.clampWindow("2025-06-01", "2025-06-30", first, last);
-  assert.deepStrictEqual([ok.from, ok.to, ok.note], ["2025-06-01", "2025-06-30", ""]);  // an in-range window is unchanged
-  assert.deepStrictEqual(DevStats.clampWindow("2026-12-30", "2027-01-05", first, last).error?.slice(0, 12), "No data for ");  // nothing in range
-  assert.ok(DevStats.clampWindow("2025-06-02", "2025-06-01", first, last).error);  // reversed
-  assert.strictEqual(DevStats.clampWindow("2025-06-01", "2027-01-01", first, last).to, last);  // a late end is clamped
+test("a window is kept as typed: an early start is not moved, only a late end is cut back", () => {
+  const last = "2026-12-04";
+  const w = DevStats.parseWindow(k => ({ from: "2020-01-01", to: last })[k] || null, "2025-01-01", last);
+  assert.deepStrictEqual(DevStats.checkWindow(w.from, w.to, last), { from: "2020-01-01", to: last });  // a start before any data stays
+  assert.deepStrictEqual(DevStats.checkWindow("1999-05-01", "2001-02-03", last), { from: "1999-05-01", to: "2001-02-03" });  // even a window with no data
+  assert.strictEqual(DevStats.checkWindow("2025-06-01", "2027-01-01", last).to, last);  // a late end is cut back
+  assert.ok(DevStats.checkWindow("2025-06-02", "2025-06-01", last).error);  // reversed
+});
+
+test("the coverage note appears only when a window starts before some repositories have data", () => {
+  const repos = [{ name: "a", start: "2017-04-14" }, { name: "b", start: "2025-06-01" }, { name: "c", start: "2025-01-01" }, { name: "d" }];
+  const note = from => DevStats.coverageNote(repos, { from, to: "2026-12-04" });
+  assert.strictEqual(note("2026-11-05"), "");  // everyone has data: nothing to say
+  assert.strictEqual(note("2025-06-01"), "");  // the latest start is the window's first day
+  assert.match(note("2025-01-01"), /^Only 3 of 4 repositories have data this far back\./);  // a repo without a start counts as having data
+  assert.match(note("2020-01-01"), /^Only 2 of 4 repositories have data this far back\./);
+  assert.match(DevStats.coverageNote([{ name: "a", start: "2017-04-14" }], { from: "2010-01-01", to: "2011-01-01" }), /^No data before 2017-04-14\./);
+  assert.strictEqual(DevStats.coverageNote(repos, { hours: true }), "");  // the last 24 hours has no start to compare
+  assert.strictEqual(DevStats.coverageNote([{ name: "a" }], { from: "2010-01-01", to: "2011-01-01" }), "");  // no starts known: nothing to claim
 });

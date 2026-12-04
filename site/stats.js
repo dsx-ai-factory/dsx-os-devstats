@@ -375,8 +375,8 @@ const DevStats = (() => {
 
   // ---- the date window the page opens on and how it is kept in the URL
   // No query string means the last DEFAULT_DAYS days (or all the data when it is shorter). `?last=all` is the whole range, `?last=24h`
-  // the last 24 hours, `?from=&to=` any dates. A start date can be any day in the past; the page clamps it to `firstDay`, where the
-  // collected data begins.
+  // the last 24 hours, `?from=&to=` any dates. A start date can be any day in the past and is kept as typed; days before a repository's data
+  // begins count as no activity, and the page says so (coverageNote).
   const DEFAULT_DAYS = 30;  // the same as the summary card (tools/pulse.js)
   const defaultWindow = (firstDay, lastDay) => { const from = addDays(lastDay, 1 - DEFAULT_DAYS); return { from: from < firstDay ? firstDay : from, to: lastDay }; };
   // The window a query string asks for; `get` reads one parameter (null when absent). `{ hours: true }` is the last 24 hours.
@@ -387,13 +387,20 @@ const DevStats = (() => {
     if (!ok(from) && !ok(to)) return defaultWindow(firstDay, lastDay);
     return { from: ok(from) ? from : firstDay, to: ok(to) ? to : lastDay };
   };
-  // A requested date range fitted to the data: a start before firstDay starts at firstDay (with a note), an end after lastDay ends at
-  // lastDay. { error } when the dates are reversed or nothing is left. Used for the picker and for dates read from the URL.
-  const clampWindow = (from, to, firstDay, lastDay) => {
+  // A requested date range, as asked: any start day is kept, only an end after lastDay is cut back to it. { error } when the dates are
+  // reversed. Used for the picker and for dates read from the URL.
+  const checkWindow = (from, to, lastDay) => {
     if (from > to) return { error: "Start date must be on or before the end date." };
-    const f = from < firstDay ? firstDay : from, t = to > lastDay ? lastDay : to;
-    if (f > t) return { error: `No data for those dates: the data runs from ${firstDay} to ${lastDay}.` };
-    return { from: f, to: t, note: from < firstDay ? `The data starts on ${firstDay}, so the window starts there.` : "" };
+    return { from, to: to > lastDay ? lastDay : to };
+  };
+  // What the page says when a window reaches back before some repositories have data: `repos` carry `start`, the day their collected
+  // history begins. "" when every repository has data from the window's first day.
+  const coverageNote = (repos, win) => {
+    if (!win || win.hours) return "";
+    const starts = repos.filter(r => r.start), have = repos.filter(r => !r.start || r.start <= win.from).length;
+    if (have === repos.length || !starts.length) return "";
+    if (have === 0) return `No data before ${starts.map(r => r.start).sort()[0]}.`;
+    return `Only ${have} of ${repos.length} repositories have data this far back.`;
   };
   // The query parameters that show a window again ({} for the default, which needs none).
   const windowParams = (w, firstDay, lastDay) => {
@@ -404,6 +411,6 @@ const DevStats = (() => {
     return { from: w.from, to: w.to };
   };
 
-  return { UNKNOWN, UNKNOWN_COUNTRY, DEFAULT_DAYS, defaultWindow, parseWindow, clampWindow, windowParams, FIELDS, responsiveness, prList, ageLabel, median, percentile, MIN_FOR_SLOW, addDays, factor, leaders, health, concentration, repoMatch, repoCount, peopleByMonth, latestRetention, newcomers, active, momentum, compute, kpis, days, previous, topCompanies, pctLabel };
+  return { UNKNOWN, UNKNOWN_COUNTRY, DEFAULT_DAYS, defaultWindow, parseWindow, checkWindow, coverageNote, windowParams, FIELDS, responsiveness, prList, ageLabel, median, percentile, MIN_FOR_SLOW, addDays, factor, leaders, health, concentration, repoMatch, repoCount, peopleByMonth, latestRetention, newcomers, active, momentum, compute, kpis, days, previous, topCompanies, pctLabel };
 })();
 if (typeof module !== "undefined") module.exports = DevStats;
