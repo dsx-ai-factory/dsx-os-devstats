@@ -364,7 +364,7 @@ fetch("data.json").then(r => r.json()).then(d => {
   const valid = v => /^\d{4}-\d{2}-\d{2}$/.test(v || "");
   // "Sep 6 – Dec 4, 2026", or with both years when the range crosses a new year (the days in the data are UTC days)
   const dayRange = (a, b) => { const f = (x, y) => new Date(x + "T00:00:00Z").toLocaleDateString("en-US", { month: "short", day: "numeric", ...(y ? { year: "numeric" } : {}), timeZone: "UTC" }); return a.slice(0, 4) === b.slice(0, 4) ? `${f(a, false)} – ${f(b, true)}` : `${f(a, true)} – ${f(b, true)}`; };
-  const asked = DevStats.parseWindow(k => qs.get(k), firstDay, lastDay);  // no query string: the last 90 days
+  const asked = DevStats.parseWindow(k => qs.get(k), firstDay, lastDay);  // no query string: the last 30 days
   let win = HAS_RECENT && asked.hours ? { from: H24_FROM, to: AS_OF, hours: true } : asked.hours ? DevStats.defaultWindow(firstDay, lastDay) : asked;
   let rangeWin = win.hours ? { from: valid(qs.get("from")) ? qs.get("from") : firstDay, to: valid(qs.get("to")) ? qs.get("to") : lastDay } : win;  // the last date range chosen, for views that cannot use 24 hours
   const rowsNow = () => win.hours ? RECENT_ROWS : A.rows;
