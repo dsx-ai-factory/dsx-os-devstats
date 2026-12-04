@@ -181,5 +181,4 @@ from the cached data. The dashboard's definition panel reads the list from the d
 
 Everything else is counted by calendar day (UTC). "Last 24 hours" is exact: it covers the 24 hours before the data was refreshed, down
 to the minute, and is relative to the refresh time, not to when you open the page. Its start and end are shown in Pacific time, like
-the top bar. The preset is stored in the URL as `?last=24h`. (For this the aggregator keeps a timestamp for every event of the last 48
-hours; older events keep only their date.)
+the top bar. The preset is stored in the URL as `?last=24h`.
