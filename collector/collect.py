@@ -20,6 +20,8 @@ from pathlib import Path
 
 import yaml
 
+import repo_config
+
 API = "https://api.github.com"
 
 
@@ -44,45 +46,64 @@ class RateLimited(Exception):
     pass
 
 
+def load_config(path=ENV_FILE.parent / "config" / "repos.yml"):
+    try:
+        return yaml.safe_load(path.read_text()) or {}
+    except ValueError:  # YAML itself refuses a date such as 2025-13-40
+        raise SystemExit(f"{path}: a date in it is not a real date")
+
+
 def load_repos(path=ENV_FILE.parent / "config" / "repos.yml"):
-    """The `repos:` list (`owner/name`) in config/repos.yml; it alone decides what is collected."""
-    repos = (yaml.safe_load(path.read_text()) or {}).get("repos") or []
+    """The repos (`owner/name`) in config/repos.yml; it alone decides what is collected."""
+    repos = [name for name, _ in repo_config.repo_entries(load_config(path), str(path))]
     if not repos:
         raise SystemExit(f"{path} lists no repos")
     return repos
 
 
 def load_start(path=ENV_FILE.parent / "config" / "repos.yml"):
-    """The `start:` date (YYYY-MM-DD) in config/repos.yml: activity before it is not collected. A repository is fetched in
-    full again when this changes."""
-    try:
-        start = (yaml.safe_load(path.read_text()) or {}).get("start")
-    except ValueError:  # YAML itself refuses a date such as 2025-13-40
-        raise SystemExit(f"{path}: `start:` is not a real date")
-    start = start.isoformat() if hasattr(start, "isoformat") else str(start)  # YAML reads an unquoted 2025-01-01 as a date
-    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", start):
-        raise SystemExit(f"{path} needs a `start:` date, for example `start: 2025-01-01`")
-    try:
-        datetime.strptime(start, "%Y-%m-%d")
-    except ValueError:
-        raise SystemExit(f"{path}: `start: {start}` is not a real date")
-    return start
+    """The optional `start:` date (YYYY-MM-DD) in config/repos.yml, a limit on how far back to collect for every repo that has no
+    start of its own; None when it is not there, and then each repo is collected from its own beginning. A repository is fetched
+    in full again when its start changes."""
+    start = load_config(path).get("start")
+    return None if start is None else repo_config.parse_date(start, f"{path}: `start:`")
+
+
+EARLIEST = "2008-01-01"  # GitHub began in 2008, so an older commit date is a forged or broken one and says nothing about the repo
+
+
+def repo_begins(full_name, created_at, token):
+    """The day a repo's history begins (YYYY-MM-DD): its oldest commit, or the day it was created if that is earlier or it has no
+    commits. A repo can hold commits older than its creation date (imported history). Two API calls."""
+    day = created_at[:10]
+    first, link = get(f"{API}/repos/{full_name}/commits?per_page=1", token)
+    if not first:
+        return day
+    last = next((p.split(";")[0].strip(" <>") for p in link.split(",") if 'rel="last"' in p), None)
+    oldest = get(last, token)[0][0] if last else first[0]  # the last page of one-commit pages is the oldest commit
+    when = ((oldest.get("commit") or {}).get("author") or {}).get("date", "")[:10]
+    return when if EARLIEST <= when < day else day
+
+
+def load_repo_starts(path=ENV_FILE.parent / "config" / "repos.yml"):
+    """{owner/name: start} for the repos that have a start of their own; the others use the top-level one."""
+    return {name: start for name, start in repo_config.repo_entries(load_config(path), str(path)) if start}
 
 
 ISO = "%Y-%m-%dT%H:%M:%SZ"
 
 
-def fresh_cache(out, names, start, max_age_hours, now=None):
+def fresh_cache(out, names, start, max_age_hours, now=None, repo_starts=None):
     """`collected_at` of the data in `out` if it can be reused as is, else None.
 
-    Reusable means: a finished full run (not a smoke test), for the same repos and `start`, younger than `max_age_hours`."""
+    Reusable means: a finished full run (not a smoke test), for the same repos and start dates, younger than `max_age_hours`."""
     try:
         meta = json.loads((Path(out) / "meta.json").read_text())
         age = (now or datetime.now(timezone.utc)) - datetime.strptime(meta["collected_at"], ISO).replace(tzinfo=timezone.utc)
     except (OSError, ValueError, KeyError):
         return None
     ok = (meta.get("complete") and not meta.get("max_pages") and not meta.get("skip_users")
-          and sorted(meta.get("repos", [])) == sorted(names) and meta.get("start") == start
+          and sorted(meta.get("repos", [])) == sorted(names) and meta.get("start") == start and meta.get("repo_starts", {}) == (repo_starts or {})
           and age < timedelta(hours=max_age_hours)
           and all((Path(out) / f"{n.split('/')[1]}.json").exists() for n in names))
     return meta["collected_at"] if ok else None
@@ -369,6 +390,7 @@ def main(argv=None):
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     start = load_start()
+    own_starts = load_repo_starts()  # repos collected from a date of their own
 
     all_names = load_repos()
     names = [full for full in all_names if not args.repos or full.split("/")[1] in args.repos]
@@ -377,7 +399,8 @@ def main(argv=None):
         raise SystemExit(f"error: not in config/repos.yml: {', '.join(unknown)}")
     global MAX_WAIT
     MAX_WAIT = int(args.max_wait_minutes * 60)
-    cached = None if args.force else fresh_cache(out, names, start, args.max_age_hours)
+    repo_starts = {n: own_starts[n] for n in names if n in own_starts}
+    cached = None if args.force else fresh_cache(out, names, start, args.max_age_hours, repo_starts=repo_starts)
     if cached:
         print(f"using data collected at {cached} (under {args.max_age_hours:g}h old, same repos); use --force to refetch")
         return 0
@@ -393,14 +416,20 @@ def main(argv=None):
         except (OSError, ValueError):
             old_meta = {}
         state = old_meta.get("repo_state", {})
-        meta = {"start": start, "collected_at": started, "repos": names, "repo_state": state,
+        meta = {"start": start, "repo_starts": repo_starts, "collected_at": started, "repos": names, "repo_state": state,
                 "max_pages": args.max_pages, "skip_users": args.skip_users, "complete": False}
         (out / "meta.json").write_text(json.dumps(meta))  # marked complete only after everything below succeeded
         counts = Counter()
-        for r in repos:
+        for configured, r in zip(names, repos):  # each configured name with its API response; a renamed repo answers under its new name
             name = r["name"]
+            if configured in repo_starts:
+                from_day = repo_starts[configured]  # this repo's own start
+            elif start:
+                from_day = start  # the top-level limit
+            else:  # no start at all: from the repo's own beginning, worked out once and kept in its state
+                from_day = (state.get(name) or {}).get("begins") or repo_begins(r["full_name"], r["created_at"], token)
             repo_started = time.strftime(ISO, time.gmtime())
-            wm = None if args.force or args.max_pages else watermark(state.get(name), start, datetime.now(timezone.utc), args.full_every_days)
+            wm = None if args.force or args.max_pages else watermark(state.get(name), from_day, datetime.now(timezone.utc), args.full_every_days)
             old = None
             if wm:
                 try:
@@ -408,12 +437,12 @@ def main(argv=None):
                 except (OSError, ValueError):
                     wm = None  # the raw file is gone: start over
             print(f"fetching {name}" + (f" (changes since {wm})" if wm else " (everything)"), file=sys.stderr)
-            data = collect_repo(r["full_name"], token, start, wm, old, args.max_pages)
+            data = collect_repo(r["full_name"], token, from_day, wm, old, args.max_pages)
             (out / f"{name}.json").write_text(json.dumps(data))
             if args.max_pages:
                 state.pop(name, None)  # a capped smoke test must not look like a finished collection
             else:
-                state[name] = {"start": start, "collected_at": repo_started,
+                state[name] = {"start": from_day, **({"begins": from_day} if configured not in repo_starts and not start else {}), "collected_at": repo_started,
                                "full_at": state[name]["full_at"] if wm else repo_started}
             (out / "meta.json").write_text(json.dumps(meta))  # a run that stops part-way keeps the repos it finished
             counts.update(x["login"] for x in sum(data.values(), []) if x["login"])

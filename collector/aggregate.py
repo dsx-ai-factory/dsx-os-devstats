@@ -12,6 +12,7 @@ from pathlib import Path
 import yaml
 
 import affiliation_file
+import repo_config
 import locations as places
 
 UNKNOWN = "Unaffiliated / Unknown"
@@ -250,7 +251,7 @@ def load_groups(path):
     """
     cfg = yaml.safe_load(Path(path).read_text(encoding="utf-8")) or {}
     groups = cfg.get("groups") or []
-    tracked = {r.lower(): r for r in cfg.get("repos") or []}
+    tracked = {name.lower(): name for name, _ in repo_config.repo_entries(cfg, str(path))}
     placed, out, names = {}, [], set()
     for g in groups:
         if g["name"].lower() in names:
@@ -420,8 +421,12 @@ def aggregate(raw_dir, cfg, counted=DEFAULT_COUNTED, exclude_self_comments=True,
     generated = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     meta_file = raw / "meta.json"
     window = json.loads(meta_file.read_text()) if meta_file.exists() else {}
-    if "start" in window:
-        window["since"] = window.pop("start")  # the page still reads the data start as `window.since`
+    limit = window.pop("start", None)  # the optional top-level start in the config
+    tracked = {r["name"] for r in repos}  # the state also keeps repos that were taken out of the config
+    effective = [s["start"] for n, s in window.get("repo_state", {}).items() if n in tracked and s.get("start")]
+    since = min(effective) if effective else limit  # the data begins where the earliest tracked repo does, whatever limit or own start put it there
+    if since:
+        window["since"] = since  # the page still reads the data start as `window.since`
     as_of = window.get("collected_at") or generated  # when the data was fetched; "last 24 hours" counts back from here
     merged_daily = defaultdict(int)
     for key, repo, ts in merged_prs:

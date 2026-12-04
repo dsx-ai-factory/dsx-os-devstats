@@ -35,6 +35,6 @@ runs. The individual steps still work on their own: `collector/collect.py`, `col
 The token is only needed for rate limits: the repos are public. Each contributor costs three extra API calls for profile, org
 and event lookups; results are cached in `data/raw/users.json`, and `--skip-users` skips them. `--max-profiles N` caps
 lookups per run (default 300). `--repos` takes names from `config/repos.yml`; an unknown name is an error.
-The date the data starts is `start:` in `config/repos.yml` (there is no command-line option); changing it makes the next run refetch every repo in full.
+Each repo is collected from its own beginning (its oldest commit, or the day it was created, whichever is earlier). `start:` in `config/repos.yml` is an optional limit on how far back to go (there is no command-line option); changing it makes the next run refetch the repos that use it in full (`--force` refetches every repo). A repo can have a `start` of its own (`- {repo: owner/name, start: 2019-02-26}`); changing that refetches only that repo, and changing the top-level date does not touch it.
 
 Tests live in `tests/` and run against the fixtures in `tests/fixtures/raw/`.
