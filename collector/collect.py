@@ -54,7 +54,7 @@ def load_repos(path=ENV_FILE.parent / "config" / "repos.yml"):
 
 def load_start(path=ENV_FILE.parent / "config" / "repos.yml"):
     """The `start:` date (YYYY-MM-DD) in config/repos.yml: activity before it is not collected. A repository is fetched in
-    full again when this changes, and only then."""
+    full again when this changes."""
     try:
         start = (yaml.safe_load(path.read_text()) or {}).get("start")
     except ValueError:  # YAML itself refuses a date such as 2025-13-40
