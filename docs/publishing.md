@@ -20,6 +20,11 @@ Setup:
    made in GitHub's editor ([affiliation](affiliation.md#declaring-affiliations)); with this on, those commits carry the
    `Signed-off-by` line and pass the `DCO` check.
 
+## Runs one at a time
+
+Only one run publishes at once. A run that is already going is never cancelled: if another starts meanwhile (the nightly schedule,
+or a manual run), it waits for the first to finish. GitHub keeps one waiting run, so a third replaces the waiting one.
+
 ## Limiting a run
 
 When starting the workflow by hand, put options for `devstats.py` in the **args** box, for example

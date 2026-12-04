@@ -18,9 +18,11 @@ permissions:
   contents: read
   pages: write
   id-token: write
+# One run at a time. A run that is already going is never cancelled (a full run takes many minutes and a lot of API quota,
+# and a Pages deployment should finish): a run that starts meanwhile waits for it.
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   gate:
     runs-on: ubuntu-latest
