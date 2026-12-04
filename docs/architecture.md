@@ -99,7 +99,7 @@ Collecting is the slow, rate-limited step, so it avoids refetching what it alrea
    same repos and `start` date, and is **under 24 hours old**, nothing is fetched at all.
 2. **Otherwise, per repo:** a repo that was collected before is updated **incrementally**: only commits, PRs, issues and
    comments that changed since its last run are fetched (starting one hour earlier, to be safe) and merged into the saved
-   data by their ids. A repo that is new to the list, or was collected with a different `start` (the date in `config/repos.yml` that the data begins on, or the repo's own `start` when it has one, as in `- {repo: owner/name, start: 2019-02-26}`), is fetched in full. A repo's own `start` is read per repo, so changing it refetches only that repo.
+   data by their ids. A repo that is new to the list, or was collected with a different `start` (the optional limit in `config/repos.yml`, or the repo's own `start` when it has one, as in `- {repo: owner/name, start: 2019-02-26}`; with neither, a repo starts at its own beginning, worked out once and kept in its state), is fetched in full. A repo's own `start` is read per repo, so changing it refetches only that repo.
 3. **Weekly full refresh:** every 7 days a repo is fetched in full anyway, which also drops anything deleted on GitHub.
 4. **`--force`** fetches everything in full and ignores the rules above.
 5. **Profiles:** cached for 30 days, or 7 days when the profile names no company yet (a person may add one or a public email); entries saved before the email was kept are looked up once more, whatever their age. At most `--max-profiles` (default 300) are looked up per run, most active first;

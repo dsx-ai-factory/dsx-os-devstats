@@ -421,8 +421,11 @@ def aggregate(raw_dir, cfg, counted=DEFAULT_COUNTED, exclude_self_comments=True,
     generated = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     meta_file = raw / "meta.json"
     window = json.loads(meta_file.read_text()) if meta_file.exists() else {}
-    if "start" in window:
-        window["since"] = window.pop("start")  # the page still reads the data start as `window.since`
+    start = window.pop("start", None)
+    if start is None:  # no start in the config: the data begins where the earliest repo does
+        start = min((s["start"] for s in window.get("repo_state", {}).values() if s.get("start")), default=None)
+    if start:
+        window["since"] = start  # the page still reads the data start as `window.since`
     as_of = window.get("collected_at") or generated  # when the data was fetched; "last 24 hours" counts back from here
     merged_daily = defaultdict(int)
     for key, repo, ts in merged_prs:

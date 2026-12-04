@@ -1,5 +1,6 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
+import re
 import sys
 import unittest
 from pathlib import Path
@@ -320,13 +321,14 @@ class StartTest(unittest.TestCase):
         self.assertEqual(self._load("start: 2025-01-01\nrepos:\n  - a/one\n"), "2025-01-01")  # YAML reads it as a date
         self.assertEqual(self._load('start: "2019-02-26"\nrepos:\n  - a/one\n'), "2019-02-26")
 
-    def test_a_missing_or_bad_start_stops_the_run(self):
-        for text in ("repos:\n  - a/one\n", "start: soon\nrepos:\n  - a/one\n", "start: 2025-13-40\nrepos:\n  - a/one\n"):
+    def test_a_bad_start_stops_the_run(self):
+        for text in ("start: soon\nrepos:\n  - a/one\n", "start: 2025-13-40\nrepos:\n  - a/one\n"):
             with self.assertRaises(SystemExit):
                 self._load(text)
 
-    def test_the_real_config_has_a_start(self):
-        self.assertRegex(collect.load_start(), r"^\d{4}-\d{2}-\d{2}$")
+    def test_the_real_config_has_no_start_or_a_real_one(self):
+        start = collect.load_start()
+        self.assertTrue(start is None or re.fullmatch(r"\d{4}-\d{2}-\d{2}", start))
 
 
 class RepoStartTest(unittest.TestCase):
@@ -358,6 +360,36 @@ class RepoStartTest(unittest.TestCase):
             self.assertEqual(collect.load_repo_starts(f), {"b/two": "2019-02-26"})
             self.assertEqual(collect.load_start(f), "2025-01-01")
             self.assertEqual(aggregate.load_groups(f), [("G", ["a/one", "b/two"])])  # groups still match a repo given with its own start
+
+    def test_start_is_optional(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            f = Path(d) / "repos.yml"
+            f.write_text("repos:\n  - a/one\n")
+            self.assertIsNone(collect.load_start(f))
+
+    def test_a_repo_begins_at_its_oldest_commit_or_its_creation_day(self):
+        commit = lambda day: {"commit": {"author": {"date": day + "T10:00:00Z"}}}
+        pages = {"first": ([commit("2021-05-01")], '<L>; rel="next", <last>; rel="last"'), "last": ([commit("2017-04-14")], "")}
+
+        def fake_get(url, token, retries=4):
+            return pages["first"] if url.endswith("/commits?per_page=1") else pages[url]
+
+        real = collect.get
+        collect.get = fake_get
+        try:
+            self.assertEqual(collect.repo_begins("o/a", "2019-02-26T00:00:00Z", None), "2017-04-14")      # imported history older than the repo
+            pages["last"] = ([commit("2020-01-01")], "")
+            self.assertEqual(collect.repo_begins("o/a", "2019-02-26T00:00:00Z", None), "2019-02-26")      # the repo is older than its commits
+            pages["last"] = ([commit("1970-01-01")], "")
+            self.assertEqual(collect.repo_begins("o/a", "2019-02-26T00:00:00Z", None), "2019-02-26")      # a forged date is ignored
+            collect.get = lambda url, token, retries=4: ([], "")                                          # an empty repository
+            self.assertEqual(collect.repo_begins("o/a", "2019-02-26T00:00:00Z", None), "2019-02-26")
+            one = [commit("2018-03-03")]
+            collect.get = lambda url, token, retries=4: (one, "")                                         # a single commit, no last page
+            self.assertEqual(collect.repo_begins("o/a", "2019-02-26T00:00:00Z", None), "2018-03-03")
+        finally:
+            collect.get = real
 
     def test_the_real_config_still_loads(self):
         names = collect.load_repos()
@@ -409,6 +441,50 @@ class RepoStartTest(unittest.TestCase):
                 self.assertEqual(calls, [("new-owner/a", "2018-01-01", True), ("o/b", "2025-01-01", False)])   # only o/a is fetched in full
         finally:
             collect.get, collect.collect_repo, collect.load_repos, collect.load_start, collect.load_repo_starts = saved
+
+
+class NoStartTest(unittest.TestCase):
+    def test_with_no_start_each_repo_is_collected_from_its_own_beginning_and_that_is_kept(self):
+        import json
+        import tempfile
+        calls, begins_asked = [], []
+
+        def fake_get(url, token, retries=4):
+            full = url.split("/repos/")[1].split("/commits")[0]
+            if "/commits" in url:
+                begins_asked.append(full)
+                return [{"commit": {"author": {"date": {"o/a": "2017-04-14", "o/b": "2025-06-01"}[full] + "T00:00:00Z"}}}], ""
+            return {"name": full.split("/")[1], "full_name": full, "description": "", "stargazers_count": 0, "forks_count": 0, "archived": False,
+                    "pushed_at": "2026-11-12T00:00:00Z", "html_url": "u", "created_at": "2025-06-01T00:00:00Z" if full == "o/b" else "2019-02-26T00:00:00Z"}, ""
+
+        def fake_collect_repo(full_name, token, start, wm, old, max_pages=None):
+            calls.append((full_name, start))
+            return {"commits": [], "prs": [], "issues": [], "comments": []}
+
+        saved = (collect.get, collect.collect_repo, collect.load_repos, collect.load_start, collect.load_repo_starts)
+        collect.get, collect.collect_repo, collect.load_repos, collect.load_start, collect.load_repo_starts = (
+            fake_get, fake_collect_repo, lambda: ["o/a", "o/b"], lambda: None, lambda: {})
+        try:
+            with tempfile.TemporaryDirectory() as d:
+                args = ["--out", d, "--skip-users", "--max-age-hours", "0"]
+                collect.main(args)
+                self.assertEqual(calls, [("o/a", "2017-04-14"), ("o/b", "2025-06-01")])   # the older of its oldest commit and its creation
+                collect.main(args)
+                self.assertEqual(begins_asked, ["o/a", "o/b"])                              # worked out once, then kept in the state
+                self.assertIsNone(json.loads((Path(d) / "meta.json").read_text())["start"])
+        finally:
+            collect.get, collect.collect_repo, collect.load_repos, collect.load_start, collect.load_repo_starts = saved
+
+    def test_the_data_start_is_where_the_earliest_repo_begins(self):
+        import json
+        import shutil
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            raw = Path(d) / "raw"
+            shutil.copytree(ROOT / "tests" / "fixtures" / "raw", raw)
+            (raw / "meta.json").write_text(json.dumps({"start": None, "repo_state": {"a": {"start": "2019-02-26"}, "b": {"start": "2017-04-14"}}}))
+            out = aggregate.aggregate(raw, aggregate.load_cfg(ROOT / "config" / "affiliations.yml"))
+        self.assertEqual(out["window"]["since"], "2017-04-14")
 
 
 class MissingDataTest(unittest.TestCase):

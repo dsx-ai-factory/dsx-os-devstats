@@ -62,12 +62,27 @@ def load_repos(path=ENV_FILE.parent / "config" / "repos.yml"):
 
 
 def load_start(path=ENV_FILE.parent / "config" / "repos.yml"):
-    """The `start:` date (YYYY-MM-DD) in config/repos.yml: activity before it is not collected, for every repo that has no start
-    of its own. A repository is fetched in full again when its start changes."""
+    """The optional `start:` date (YYYY-MM-DD) in config/repos.yml, a limit on how far back to collect for every repo that has no
+    start of its own; None when it is not there, and then each repo is collected from its own beginning. A repository is fetched
+    in full again when its start changes."""
     start = load_config(path).get("start")
-    if start is None:
-        raise SystemExit(f"{path} needs a `start:` date, for example `start: 2025-01-01`")
-    return repo_config.parse_date(start, f"{path}: `start:`")
+    return None if start is None else repo_config.parse_date(start, f"{path}: `start:`")
+
+
+EARLIEST = "2008-01-01"  # GitHub began in 2008, so an older commit date is a forged or broken one and says nothing about the repo
+
+
+def repo_begins(full_name, created_at, token):
+    """The day a repo's history begins (YYYY-MM-DD): its oldest commit, or the day it was created if that is earlier or it has no
+    commits. A repo can hold commits older than its creation date (imported history). Two API calls."""
+    day = created_at[:10]
+    first, link = get(f"{API}/repos/{full_name}/commits?per_page=1", token)
+    if not first:
+        return day
+    last = next((p.split(";")[0].strip(" <>") for p in link.split(",") if 'rel="last"' in p), None)
+    oldest = get(last, token)[0][0] if last else first[0]  # the last page of one-commit pages is the oldest commit
+    when = ((oldest.get("commit") or {}).get("author") or {}).get("date", "")[:10]
+    return when if EARLIEST <= when < day else day
 
 
 def load_repo_starts(path=ENV_FILE.parent / "config" / "repos.yml"):
@@ -407,7 +422,12 @@ def main(argv=None):
         counts = Counter()
         for configured, r in zip(names, repos):  # each configured name with its API response; a renamed repo answers under its new name
             name = r["name"]
-            from_day = repo_starts.get(configured, start)  # this repo's own start, else the default
+            if configured in repo_starts:
+                from_day = repo_starts[configured]  # this repo's own start
+            elif start:
+                from_day = start  # the top-level limit
+            else:  # no start at all: from the repo's own beginning, worked out once and kept in its state
+                from_day = (state.get(name) or {}).get("begins") or repo_begins(r["full_name"], r["created_at"], token)
             repo_started = time.strftime(ISO, time.gmtime())
             wm = None if args.force or args.max_pages else watermark(state.get(name), from_day, datetime.now(timezone.utc), args.full_every_days)
             old = None
@@ -422,7 +442,7 @@ def main(argv=None):
             if args.max_pages:
                 state.pop(name, None)  # a capped smoke test must not look like a finished collection
             else:
-                state[name] = {"start": from_day, "collected_at": repo_started,
+                state[name] = {"start": from_day, **({"begins": from_day} if configured not in repo_starts and not start else {}), "collected_at": repo_started,
                                "full_at": state[name]["full_at"] if wm else repo_started}
             (out / "meta.json").write_text(json.dumps(meta))  # a run that stops part-way keeps the repos it finished
             counts.update(x["login"] for x in sum(data.values(), []) if x["login"])
