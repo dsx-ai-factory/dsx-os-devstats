@@ -40,9 +40,10 @@ Anyone can say which company they, or people at their company, work for, with a 
    ```yaml
      octocat: NVIDIA  # Mona Lisa Octocat
    ```
-   Use the company's spelling already in the file (`Fireworks AI`, not `Fireworks AI Inc.`). To map everyone who commits
+   Capitalisation of the login does not matter. If the login already has a line, edit that one: a second line for the same
+   login stops the run with an error. Use the company's spelling already in the file (`Fireworks AI`, not `Fireworks AI Inc.`). To map everyone who commits
    with a work email domain, add it under `email_domains` instead (`example.com: Example Corp`).
-3. Say in the pull request that you are that person, or are authorised to speak for them: the company next to each login
+3. Say in the pull request that, for each person you list, you are that person or are authorised to speak for them: the company next to each login
    appears on the dashboard, and the pull request is public. The [affiliation pull request
    template](https://github.com/dsx-ai-factory/dsx-os-devstats/compare?template=affiliation.md) has this wording.
 4. Every commit needs a sign-off (see [CONTRIBUTING.md](../CONTRIBUTING.md)). Commits made in GitHub's editor are signed off

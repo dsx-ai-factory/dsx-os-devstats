@@ -11,5 +11,5 @@ Each `login_overrides` line ends with a comment naming the person, for example
 
 ## Consent
 
-- [ ] I am one of these people, or I am authorised to speak for them. I understand that the company next to each login appears on the dashboard, and that this pull request is public.
+- [ ] For **each** person listed above, I am that person or I am authorised to speak for them. I understand that the company next to each login appears on the dashboard, and that this pull request is public.
 - [ ] Every commit is signed off (`git commit -s`; see CONTRIBUTING.md).
