@@ -284,10 +284,11 @@ def aggregate(raw_dir, cfg, counted=DEFAULT_COUNTED, exclude_self_comments=True,
     events = []  # (person key, kind, repo, timestamp, merged)
     merged_prs = []  # (author key, repo, merged_at): PRs counted by the day they were merged, not opened
     pr_log = []  # (author key, repo, number, title, url, created_at, state, merged_at, first reply by someone else): for responsiveness
-    excluded = defaultdict(lambda: {"commits": 0, "prs": 0, "merged_prs": 0, "issues": 0, "comments": 0, "repos": set()})  # accounts that are not people
+    excluded = defaultdict(lambda: {"commits": 0, "prs": 0, "merged_prs": 0, "issues": 0, "comments": 0, "repos": set(), "is_login": False})  # accounts that are not people
 
-    def note_excluded(login, field, repo, merged=False):
+    def note_excluded(login, field, repo, merged=False, is_login=True):  # is_login: false for a commit author known only by name
         e = excluded[login]
+        e["is_login"] = e["is_login"] or is_login
         e[field] += 1
         e["merged_prs"] += merged
         e["repos"].add(repo)
@@ -299,7 +300,7 @@ def aggregate(raw_dir, cfg, counted=DEFAULT_COUNTED, exclude_self_comments=True,
         pr_shas = {p["merge_commit_sha"] for p in d["prs"] if p.get("merge_commit_sha")}
         for c in d["commits"]:
             if is_bot(c["login"], c["name"], cfg):
-                note_excluded(c["login"] or c["name"], "commits", r["name"])
+                note_excluded(c["login"] or c["name"], "commits", r["name"], is_login=bool(c["login"]))
                 continue
             key = c["login"] or c["email"] or c["name"]
             # a direct commit is one that is not a PR's squash/merge commit and not a merge; data collected before the
@@ -478,7 +479,7 @@ def aggregate(raw_dir, cfg, counted=DEFAULT_COUNTED, exclude_self_comments=True,
     return {"window": window, "activity": activity, "prs": prs, "generated": generated,
             "counted": list(counted), "exclude_self_comments": exclude_self_comments,
             # accounts left out of every number above, all-time: bots, service accounts, deleted accounts and unlinked commit authors
-            "excluded": sorted(({"login": k, "kind": excluded_kind(k, cfg), **{f: v[f] for f in ("commits", "prs", "merged_prs", "issues", "comments")}, "repos": sorted(v["repos"])}
+            "excluded": sorted(({"login": k, "kind": excluded_kind(k, cfg), **{f: v[f] for f in ("commits", "prs", "merged_prs", "issues", "comments")}, "is_login": v["is_login"], "repos": sorted(v["repos"])}
                                 for k, v in excluded.items()), key=lambda e: -(e["prs"] + e["issues"] + e["comments"] + e["commits"])),
             "tiers": tiers or build_tiers(DEFAULT_TIERS),
             "totals": {"repos": len(repos), "contributors": len(contributors),

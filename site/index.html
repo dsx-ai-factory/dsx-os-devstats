@@ -356,7 +356,7 @@ fetch("data.json").then(r => r.json()).then(d => {
     document.getElementById("excluded").hidden = false;
     document.getElementById("exsum").textContent = `Excluded accounts (${EX.length}): ${EX.reduce((a, e) => a + e.merged_prs, 0).toLocaleString()} merged PRs not counted`;
     document.getElementById("extable").innerHTML = "<thead><tr><th>Account</th><th>Kind</th><th class='n'>PRs</th><th class='n'>Merged PRs</th><th class='n'>Issues</th><th class='n'>Comments</th><th class='n'>Commits</th><th>Repositories</th></tr></thead><tbody>" +
-      EX.map(e => `<tr><td><a href="https://github.com/${esc(e.login)}">${esc(e.login)}</a></td><td>${esc(e.kind)}</td><td class="n">${e.prs.toLocaleString()}</td><td class="n">${e.merged_prs.toLocaleString()}</td><td class="n">${e.issues.toLocaleString()}</td><td class="n">${e.comments.toLocaleString()}</td><td class="n">${e.commits.toLocaleString()}</td><td class="sub">${esc(e.repos.join(", "))}</td></tr>`).join("") + "</tbody>";
+      EX.map(e => `<tr><td>${e.is_login === false ? esc(e.login) : `<a href="https://github.com/${esc(e.login)}">${esc(e.login)}</a>`}</td><td>${esc(e.kind)}</td><td class="n">${e.prs.toLocaleString()}</td><td class="n">${e.merged_prs.toLocaleString()}</td><td class="n">${e.issues.toLocaleString()}</td><td class="n">${e.comments.toLocaleString()}</td><td class="n">${e.commits.toLocaleString()}</td><td class="sub">${esc(e.repos.join(", "))}</td></tr>`).join("") + "</tbody>";
   }
 
   // ---- window state (URL-backed)

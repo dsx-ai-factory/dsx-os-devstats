@@ -832,6 +832,13 @@ class DirectCommitTest(unittest.TestCase):
         self.assertEqual(by["dev"]["contributions"], 1)
         self.assertEqual(by["other"]["contributions"], 1)       # the PR itself
 
+    def test_an_excluded_author_known_only_by_name_is_not_a_github_login(self):
+        c = lambda sha, login, name: {"sha": sha, "login": login, "name": name, "email": "x@example.org", "date": "2026-10-01T00:00:00Z", "signoffs": [], "pr": False, "merge": False}
+        out = self._aggregate([c("a", None, "Renovate Bot"), c("b", "dependabot[bot]", "dependabot[bot]")], [])
+        by = {e["login"]: e for e in out["excluded"]}
+        self.assertIs(by["Renovate Bot"]["is_login"], False)   # the page shows the name as text, not a link to github.com/Renovate Bot
+        self.assertIs(by["dependabot[bot]"]["is_login"], True)
+
     def test_commits_of_prs_still_help_to_find_the_company(self):
         c = {"sha": "a", "login": "dev", "name": "Dev", "email": "d@suse.com", "date": "2026-10-01T00:00:00Z", "signoffs": [], "pr": True, "merge": False}
         out = self._aggregate([c], [{"number": 1, "login": "dev", "created_at": "2026-10-01T00:00:00Z", "merged_at": None, "merge_commit_sha": None}])
