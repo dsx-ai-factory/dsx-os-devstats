@@ -373,6 +373,29 @@ const DevStats = (() => {
   const topCompanies = (R, n) => R.companies.filter(c => !c.internal && c.company !== UNKNOWN)
     .sort((a, b) => b.contributions - a.contributions).slice(0, n).map(c => ({ company: c.company, contributors: c.people, contributions: c.contributions }));
 
-  return { UNKNOWN, UNKNOWN_COUNTRY, FIELDS, responsiveness, prList, ageLabel, median, percentile, MIN_FOR_SLOW, addDays, factor, leaders, health, concentration, repoMatch, repoCount, peopleByMonth, latestRetention, newcomers, active, momentum, compute, kpis, days, previous, topCompanies, pctLabel };
+  // ---- the date window the page opens on and how it is kept in the URL
+  // No query string means the last DEFAULT_DAYS days (or all the data when it is shorter). `?last=all` is the whole range, `?last=24h`
+  // the last 24 hours, `?from=&to=` any dates. A start date can be any day in the past; the page clamps it to `firstDay`, where the
+  // collected data begins.
+  const DEFAULT_DAYS = 90;
+  const defaultWindow = (firstDay, lastDay) => { const from = addDays(lastDay, 1 - DEFAULT_DAYS); return { from: from < firstDay ? firstDay : from, to: lastDay }; };
+  // The window a query string asks for; `get` reads one parameter (null when absent). `{ hours: true }` is the last 24 hours.
+  const parseWindow = (get, firstDay, lastDay) => {
+    const ok = v => /^\d{4}-\d{2}-\d{2}$/.test(v || ""), last = get("last"), from = get("from"), to = get("to");
+    if (last === "24h") return { hours: true };
+    if (last === "all") return { from: firstDay, to: lastDay };
+    if (!ok(from) && !ok(to)) return defaultWindow(firstDay, lastDay);
+    return { from: ok(from) ? from : firstDay, to: ok(to) ? to : lastDay };
+  };
+  // The query parameters that show a window again ({} for the default, which needs none).
+  const windowParams = (w, firstDay, lastDay) => {
+    if (w.hours) return { last: "24h" };
+    const def = defaultWindow(firstDay, lastDay);
+    if (w.from === def.from && w.to === def.to) return {};
+    if (w.from === firstDay && w.to === lastDay) return { last: "all" };
+    return { from: w.from, to: w.to };
+  };
+
+  return { UNKNOWN, UNKNOWN_COUNTRY, DEFAULT_DAYS, defaultWindow, parseWindow, windowParams, FIELDS, responsiveness, prList, ageLabel, median, percentile, MIN_FOR_SLOW, addDays, factor, leaders, health, concentration, repoMatch, repoCount, peopleByMonth, latestRetention, newcomers, active, momentum, compute, kpis, days, previous, topCompanies, pctLabel };
 })();
 if (typeof module !== "undefined") module.exports = DevStats;

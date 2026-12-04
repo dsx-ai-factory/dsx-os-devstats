@@ -419,3 +419,32 @@ test("a group is rolled up with its people and companies counted once", () => {
   assert.deepStrictEqual(R.repos.map(r => r.contributors), [2, 2]);  // single repos are unchanged
   assert.deepStrictEqual(DevStats.compute({ ...data }, rows, win, null).groups, []);  // no groups configured
 });
+
+const q = obj => k => (k in obj ? obj[k] : null);
+
+test("the page opens on the last 90 days", () => {
+  assert.deepStrictEqual(DevStats.defaultWindow("2025-01-01", "2026-12-04"), { from: "2026-09-06", to: "2026-12-04" });  // 90 days, both ends counted
+  assert.deepStrictEqual(DevStats.parseWindow(q({}), "2025-01-01", "2026-12-04"), { from: "2026-09-06", to: "2026-12-04" });
+});
+
+test("when the data is shorter than 90 days the default is all of it", () => {
+  assert.deepStrictEqual(DevStats.defaultWindow("2026-11-01", "2026-12-04"), { from: "2026-11-01", to: "2026-12-04" });
+});
+
+test("last=all, last=24h and explicit dates are read from the query string", () => {
+  assert.deepStrictEqual(DevStats.parseWindow(q({ last: "all" }), "2025-01-01", "2026-12-04"), { from: "2025-01-01", to: "2026-12-04" });
+  assert.deepStrictEqual(DevStats.parseWindow(q({ last: "24h" }), "2025-01-01", "2026-12-04"), { hours: true });
+  assert.deepStrictEqual(DevStats.parseWindow(q({ from: "2025-06-01", to: "2025-06-30" }), "2025-01-01", "2026-12-04"), { from: "2025-06-01", to: "2025-06-30" });
+  assert.deepStrictEqual(DevStats.parseWindow(q({ from: "2025-06-01" }), "2025-01-01", "2026-12-04"), { from: "2025-06-01", to: "2026-12-04" });  // one end given: the other is the edge of the data
+  assert.deepStrictEqual(DevStats.parseWindow(q({ from: "nonsense", to: "also" }), "2025-01-01", "2026-12-04"), { from: "2026-09-06", to: "2026-12-04" });  // unreadable dates: the default
+});
+
+test("a window goes into the URL and comes back the same", () => {
+  const first = "2025-01-01", last = "2026-12-04";
+  for (const w of [DevStats.defaultWindow(first, last), { from: first, to: last }, { from: "2025-03-01", to: "2025-04-01" }, { hours: true }]) {
+    const p = DevStats.windowParams(w, first, last);
+    assert.deepStrictEqual(DevStats.parseWindow(k => (k in p ? p[k] : null), first, last), w.hours ? { hours: true } : w);
+  }
+  assert.deepStrictEqual(DevStats.windowParams(DevStats.defaultWindow(first, last), first, last), {});  // the default needs no parameters
+  assert.deepStrictEqual(DevStats.windowParams({ from: first, to: last }, first, last), { last: "all" });
+});
