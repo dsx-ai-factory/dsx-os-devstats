@@ -377,7 +377,7 @@ const DevStats = (() => {
   // No query string means the last DEFAULT_DAYS days (or all the data when it is shorter). `?last=all` is the whole range, `?last=24h`
   // the last 24 hours, `?from=&to=` any dates. A start date can be any day in the past; the page clamps it to `firstDay`, where the
   // collected data begins.
-  const DEFAULT_DAYS = 90;
+  const DEFAULT_DAYS = 30;  // the same as the summary card (tools/pulse.js)
   const defaultWindow = (firstDay, lastDay) => { const from = addDays(lastDay, 1 - DEFAULT_DAYS); return { from: from < firstDay ? firstDay : from, to: lastDay }; };
   // The window a query string asks for; `get` reads one parameter (null when absent). `{ hours: true }` is the last 24 hours.
   const parseWindow = (get, firstDay, lastDay) => {
