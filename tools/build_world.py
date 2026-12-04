@@ -6,7 +6,7 @@
     python3 tools/build_world.py countries-110m.json
 
 Only needed to change the map; site/world.json is committed. The page draws these paths as inline SVG, so nothing is loaded from
-outside. Names are the ones in config/locations.yml, so a country there lines up with its outline.
+outside. The world-atlas license notice is in NOTICES at the repository root; keep it with world.json. Names are the ones in config/locations.yml, so a country there lines up with its outline.
 """
 import json
 import math
