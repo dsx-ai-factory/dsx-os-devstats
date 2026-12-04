@@ -1,0 +1,42 @@
+#!/bin/sh
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+#
+# Reject a commit whose message has no `Signed-off-by:` line, the Developer Certificate
+# of Origin sign-off that the `DCO` check requires (see CONTRIBUTING.md). Turn it on once
+# per clone with:  git config core.hooksPath .githooks
+#
+# Not required, because the DCO app does not require it either: merge commits, and the
+# remediation commit the app tells you to add ("I, Name, hereby add my Signed-off-by ...").
+# A merge commit is recognised by Git's own state (MERGE_HEAD exists while one is being made), not by a "Merge" title:
+# an ordinary commit that happens to be titled "Merge ..." still needs the sign-off, and a merge with any title does not.
+
+msg_file=$1
+# the message as git will store it: without comment lines (`git stripspace` uses core.commentChar, so a configured character
+# works, not just "#") and without trailing whitespace (git strips it after this hook has run, so a stray space after the
+# sign-off must not fail it)
+msg=$(git stripspace --strip-comments < "$msg_file")
+
+if git rev-parse -q --verify MERGE_HEAD >/dev/null 2>&1; then
+  exit 0
+fi
+if printf '%s\n' "$msg" | grep -q -E '^I, .+ hereby add my Signed-off-by to this commit: [0-9a-f]{40}$'; then
+  exit 0
+fi
+if printf '%s\n' "$msg" | grep -q -E '^Signed-off-by: .+ <.+>$'; then
+  exit 0
+fi
+
+cat >&2 <<'MSG'
+This commit message has no "Signed-off-by:" line, so the DCO check would fail.
+Commit again with the sign-off:
+
+  git commit -s
+
+To add it to the commit you just tried to make, keep the message and run:
+
+  git commit -s -e -F "$(git rev-parse --git-path COMMIT_EDITMSG)"
+
+(See CONTRIBUTING.md, "Signing Off Your Work".)
+MSG
+exit 1
