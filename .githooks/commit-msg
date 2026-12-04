@@ -8,14 +8,16 @@
 #
 # Not required, because the DCO app does not require it either: merge commits, and the
 # remediation commit the app tells you to add ("I, Name, hereby add my Signed-off-by ...").
+# A merge commit is recognised by Git's own state (MERGE_HEAD exists while one is being made), not by a "Merge" title:
+# an ordinary commit that happens to be titled "Merge ..." still needs the sign-off, and a merge with any title does not.
 
 msg_file=$1
 # the message without the comment lines git adds
 msg=$(sed '/^#/d' "$msg_file")
 
-case $msg in
-  "Merge "*) exit 0 ;;
-esac
+if git rev-parse -q --verify MERGE_HEAD >/dev/null 2>&1; then
+  exit 0
+fi
 if printf '%s\n' "$msg" | grep -q -E '^I, .+ hereby add my Signed-off-by to this commit: [0-9a-f]{40}$'; then
   exit 0
 fi
