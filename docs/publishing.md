@@ -33,7 +33,9 @@ The four steps of [architecture](architecture.md), as the Actions log labels the
 
 The dashboard is live when the deploy step succeeds, a few seconds after Collect ends; a browser can show the old page for a minute
 or two. If the deploy fails (it has happened on GitHub's side), the old page stays and the collected data is already in the cache, so
-run the workflow again: it rebuilds and deploys in about a minute.
+run the workflow again. If the saved data qualifies (a finished full run under 24 hours old, for the same repositories and starts; see
+"Refreshing after a config change"), the run only rebuilds and deploys, in about a minute. Otherwise, for example after a run limited
+with **args**, it fetches as usual.
 
 ## Runs one at a time
 
