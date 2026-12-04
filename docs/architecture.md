@@ -30,10 +30,10 @@ flowchart LR
 |---|---|---|---|
 | Collect | `config/repos.yml`, GitHub API, `GITHUB_TOKEN` | `data/raw/` (git-ignored) | Slow and rate-limited. Comment text is never stored |
 | Aggregate | `data/raw/`, `config/affiliations.yml`, `config/metrics.yml`, `config/repos.yml` (groups), `config/locations.yml` | `site/data.json` | Takes seconds, so affiliation or metric changes re-run offline without re-fetching |
-| Dashboard | `site/data.json`, `site/stats.js` | nothing | Static page, no server logic. Recomputes every number in the browser for the selected date window |
+| Dashboard (in the browser, after the deploy) | `site/data.json`, `site/stats.js` | nothing | Static page, no server logic. Recomputes every number in the browser for the selected date window |
 | Pulse | `site/data.json`, `site/stats.js` | `site/pulse.json`, `site/pulse.svg` | Headline numbers for slides and other sites. Runs under Node |
-| Cache (Actions only) | `data/raw/` from the previous run | `data/raw/` for the next run | Restored before Collect and saved after it, even when Collect stops part-way, so a repo it finished is not fetched again |
-| Upload and deploy (Actions only) | the files in `site/` | the live GitHub Pages site | The page is live when the deploy step succeeds, a few seconds after Collect ends. If the deploy fails the old page stays, the collected data is already in the cache, and a re-run only rebuilds and deploys |
+| Cache (Actions only, around Collect) | `data/raw/` from the previous run | `data/raw/` for the next run | Restored before Collect and saved after it, even when Collect stops part-way, so a repo it finished is not fetched again |
+| Upload and deploy (Actions only, last) | the files in `site/` | the live GitHub Pages site | The page is live when the deploy step succeeds, a few seconds after Collect ends. If the deploy fails the old page stays, the collected data is already in the cache, and a re-run only rebuilds and deploys |
 
 Python 3.11+ with one dependency, PyYAML, for the config files. `data.json` carries daily activity rows (person, repo, day,
 counts per type) and merged PRs by merge day (`activity.merged`), which is what lets the page recompute for any date window.
@@ -80,19 +80,63 @@ the whole page to it and is kept in the URL as `?group=`.
 
 ## What the dashboard shows
 
-The page has four sections, linked from the bar at the top, in this order:
+A date window card sets the dates for the whole page. Below it are four sections, linked from the bar at the top, in this order.
 
-- **Date window card**, above the sections because it sets the window for the whole page: a heading that names the window and gives its dates once, the preset buttons with the start and end date inputs beside them, and a repository or group line only when one is picked.
-- **Overview**: the headline cards. A slim line under the top bar repeats the scope ("Showing the last 30 days · all 58 repositories", with a "change" link beside the dates, which goes to the scope card, and one beside the repositories, which opens the By repository list to pick a group or a repository, and "show all" when a repository or group is picked), so it stays in view while you scroll. Contributions, merged PRs and contributors each carry an NVIDIA / external / unaffiliated bar, and one card is about External PRs: the typical first reply and the share with no response (from PR handling, so they follow the same window), then how many are open, their typical age and the oldest (open PRs do not follow the window; with a window of hours there is no first reply, so the card leads with the age). It is not there when the data has no PR times. Each card ends in a link to where its numbers are read in detail: over time (Activity), PR handling, by contributor, by company, by repository. A link into a view that is not showing opens it.
+**Date window card**
+
+- Names the window and gives its dates once.
+- Preset buttons, with the start and end date inputs beside them.
+- A repository or group line, only when one is picked.
+
+**Scope line**, pinned under the top bar so it stays in view while you scroll
+
+- Repeats the scope, for example "Showing the last 30 days · all 58 repositories".
+- "change" beside the dates goes to the window card. "change" beside the repositories opens By repository to pick a group or a repository. "show all" appears when one is picked.
+
+**Sections**
+
+- **Overview**: the headline cards.
+  - Contributions, merged PRs and contributors each carry an NVIDIA / external / unaffiliated bar.
+  - The External PRs card shows the typical first reply and the share with no response (both follow the window), then how many are open, their typical age and the oldest (open PRs do not follow the window). With a window of hours there is no first reply, so the card leads with the age. It is not there when the data has no PR times.
+  - Each card ends in a link to the detail: Activity, PR handling, by contributor, by company or by repository. A link into a view that is not showing opens it.
 - **Activity**: running total, per month, or active contributors split into new and returning, with a From filter.
-- **Health**: a View choice. **Summary** has bus factor, elephant factor, active-contributor momentum, new contributors and how concentrated the work is. **PR handling** shows how quickly PRs are answered and which are still open, by who opened them, and any number can be clicked to list its PRs (see [metrics](metrics.md#pr-handling)); the choice is not there when the data has no PR times.
-- **Contributions**: one card with a View choice, each view showing a headline count (people, companies, repositories, countries): **By contributor** has the contributor tiers on top (click a tier to limit the table to it) and a filterable contributor table with a Tier column and the basis for each affiliation, with a collapsed list of excluded accounts (bots, service accounts) under it whose totals are all-time and do not follow the window. **By company** is a table of contributing companies (click one to list its contributors) or a company-by-month heatmap, under its own Show choice; Include NVIDIA applies to both. The table has a Repositories column (the number of repositories the company contributes to and the three where the company has the most contributions, all of them on hover); it is on by default, and clearing Show repositories hides it. With it on, an expanded company also lists each person's repositories. **By repository** is contributors per repository with the day its collected history begins (Start), bus factor and elephant factor, and a roll-up per group (see "Which repos are tracked"); a search box narrows the repository table by repository or group name; clicking a repository or a group filters the whole page to it, and the page stays on this view. **By country** is contributors per country, as a table or a world map, from the location on their GitHub profile (see [metrics](metrics.md#countries)); counts only, and the view is not there when the data has no countries.
+- **Health**: a View choice. It is not there when the data has no PR times.
+  - **Summary**: bus factor, elephant factor, active-contributor momentum, new contributors and how concentrated the work is.
+  - **PR handling**: how quickly PRs are answered and which are still open, by who opened them. Any number can be clicked to list its PRs (see [metrics](metrics.md#pr-handling)).
+- **Contributions**: one card with a View choice, each view showing a headline count.
+  - **By contributor**: the contributor tiers on top (click one to limit the table to it), and a filterable table with a Tier column and the basis for each affiliation. A collapsed list of excluded accounts (bots, service accounts) sits under it; its totals are all-time and do not follow the window.
+  - **By company**: a table (click a company to list its contributors) or a company-by-month heatmap, under its own Show choice. Include NVIDIA applies to both. The table has a Repositories column: how many repositories the company contributes to and the three with the most contributions, all of them on hover. It is on by default, and clearing Show repositories hides it. With it on, an expanded company also lists each person's repositories.
+  - **By repository**: contributors per repository, with its Start (the day its collected history begins), bus factor and elephant factor, and a roll-up per group (see "Which repos are tracked"). A search box narrows the table by repository or group name. Clicking a repository or a group filters the whole page to it, and the page stays on this view.
+  - **By country**: contributors per country, as a table or a world map, from the location on their GitHub profile (see [metrics](metrics.md#countries)). Counts only. The view is not there when the data has no countries.
 
-**Affiliation changes.** The page links to GitHub's editor for `config/affiliations.yml` (see [affiliation](affiliation.md#declaring-affiliations)) from the By contributor count line, from an "add" link beside each unaffiliated person, from the line under the By company table, from an "Add people to <company>" row in an expanded company, and from the Overview note and the definition. The editor forks the repository and opens a pull request; it cannot be prefilled.
+**Affiliation changes.** The page links to GitHub's editor for `config/affiliations.yml` (see [affiliation](affiliation.md#declaring-affiliations)) from:
 
-**Conventions.** The same things are called the same everywhere: the three groups of people are **NVIDIA**, **External** (a company other than NVIDIA was identified) and **Unaffiliated** (no company identified, so not counted as external), in every legend, table and tooltip. Numbers in tables have thousands separators. Times are Pacific time (the nightly run is at midnight Pacific): when the data was collected in the top bar, the "as of" time of the open PRs, and the labels of the last-24-hours window, with the UTC time in the top bar's tooltip. The days in the data are UTC days, so the dates in the windows are dates and not times; a hover on the window title says so. **Show** is for filters (which kinds of people or contribution a table includes), **Display** is for switching between two ways of drawing the same data (Table | Map, Table | By month), and **Count** is for which kinds of contribution a chart or a table counts. A label with a definition on hover has a dotted underline. The **?** beside a section title opens a note about that section in a small box, always in the same shape: one sentence on what the section shows, then the terms it uses (what counts as a contribution is explained once, in Overview); the "contributions" links in the text show the full definition in a box (there is no definition card at the bottom; click the ? again, click elsewhere or press Escape to close it).
+- the By contributor count line
+- an "add" link beside each unaffiliated person
+- the line under the By company table
+- an "Add people to <company>" row in an expanded company
+- the Overview note and the definition
 
-**Views.** A card with a View choice (drawn as tabs; the radio buttons underneath carry the state and the keyboard) shows one pane at a time, and the choice is kept in the URL: `?contributions=companies`, `repositories` or `countries`, and `?health=handling`, with nothing in the URL for the first view. They sit beside the window and repository parameters (`from`, `to`, `last`, `repo`, `group`), so a link can open any view of any slice. A link to something inside a view that is not showing, such as `#cocard` or `#conc`, shows that view first, because fragment navigation does not reveal hidden content. One helper (`makeViews` in `site/index.html`) does this for every card. The rule for new measures: a new measure is a view in the section it belongs to, and a new section needs a reason. The title in the top bar links to the page without parameters or a fragment, so clicking it reloads the page with every choice (dates, repository, views, searches) back to its default.
+The editor forks the repository and opens a pull request. It cannot be prefilled.
+
+**Conventions**
+
+- **Groups of people**: **NVIDIA**, **External** (a company other than NVIDIA was identified) and **Unaffiliated** (no company identified, so not counted as external), in every legend, table and tooltip.
+- **Numbers** in tables have thousands separators.
+- **Times** are Pacific time (the nightly run is at midnight Pacific): when the data was collected in the top bar, the "as of" time of the open PRs, and the labels of the last-24-hours window. The UTC time is in the top bar's tooltip.
+- **Days** in the data are UTC days, so the dates in the windows are dates, not times. A hover on the window title says so.
+- **Show** is for filters (which kinds of people or contribution a table includes). **Display** switches between two ways of drawing the same data (Table | Map, Table | By month). **Count** is for which kinds of contribution a chart or a table counts.
+- A label with a definition on hover has a dotted underline.
+- The **?** beside a section title opens a short note: one sentence on what the section shows, then the terms it uses. The "contributions" links show the full definition. Click the ? again, click elsewhere or press Escape to close it.
+
+**Views**
+
+- A card with a View choice shows one pane at a time. It is drawn as tabs; the radio buttons underneath carry the state and the keyboard.
+- The choice is kept in the URL: `?contributions=companies`, `repositories` or `countries`, and `?health=handling`. The first view has nothing in the URL.
+- These sit beside the window and repository parameters (`from`, `to`, `last`, `repo`, `group`), so a link can open any view of any slice.
+- A link to something inside a view that is not showing, such as `#cocard` or `#conc`, shows that view first, because fragment navigation does not reveal hidden content. One helper, `makeViews` in `site/index.html`, does this for every card.
+- A new measure is a view in the section it belongs to. A new section needs a reason.
+- The title in the top bar links to the page without parameters or a fragment, so clicking it puts every choice (dates, repository, views, searches) back to its default.
 
 Definitions are in [metrics](metrics.md) and how
 companies are assigned is in [affiliation](affiliation.md).
