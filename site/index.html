@@ -363,8 +363,8 @@ fetch("data.json").then(r => r.json()).then(d => {
   // ---- window state (URL-backed)
   const qs = new URLSearchParams(location.search);
   const valid = v => /^\d{4}-\d{2}-\d{2}$/.test(v || "");
-  let win = HAS_RECENT && qs.get("last") === "24h" ? { from: H24_FROM, to: AS_OF, hours: true }
-    : { from: valid(qs.get("from")) ? qs.get("from") : firstDay, to: valid(qs.get("to")) ? qs.get("to") : lastDay };
+  const asked = DevStats.parseWindow(k => qs.get(k), firstDay, lastDay);  // no query string: the last 90 days
+  let win = HAS_RECENT && asked.hours ? { from: H24_FROM, to: AS_OF, hours: true } : asked.hours ? DevStats.defaultWindow(firstDay, lastDay) : asked;
   let rangeWin = win.hours ? { from: valid(qs.get("from")) ? qs.get("from") : firstDay, to: valid(qs.get("to")) ? qs.get("to") : lastDay } : win;  // the last date range chosen, for views that cannot use 24 hours
   const rowsNow = () => win.hours ? RECENT_ROWS : A.rows;
   const GROUP = "group:", groupOf = scope => scope && scope.startsWith(GROUP) ? (d.groups || []).find(g => g.name === scope.slice(GROUP.length)) : null;
@@ -377,22 +377,28 @@ fetch("data.json").then(r => r.json()).then(d => {
     history.replaceState(null, "", url); render();
   };
   const fromEl = document.getElementById("from"), toEl = document.getElementById("to"), errEl = document.getElementById("winerr");
-  fromEl.min = toEl.min = firstDay; fromEl.max = toEl.max = lastDay;
-  const PRESETS = [["All time", firstDay, lastDay],
+  if (!win.hours) {  // dates from the URL get the same fit as the picker: an early start is clamped and says so, bad dates fall back to the default
+    const c = DevStats.clampWindow(win.from, win.to, firstDay, lastDay);
+    if (c.error) { win = rangeWin = DevStats.defaultWindow(firstDay, lastDay); errEl.textContent = c.error; }
+    else { win = rangeWin = { from: c.from, to: c.to }; errEl.textContent = c.note; }
+  }
+  fromEl.max = toEl.max = lastDay;  // no minimum: any past start date is accepted and clamped to where the data starts (firstDay)
+  const PRESETS = [
     ...(HAS_RECENT ? [["Last 24 hours", H24_FROM, AS_OF, "The 24 hours before the data was refreshed, down to the minute", true]] : []),
-    ["Last 7 days", addDays(lastDay, -6), lastDay], ["Last 30 days", addDays(lastDay, -29), lastDay], ["Last 90 days", addDays(lastDay, -89), lastDay], ["Last 12 months", addDays(lastDay, -364), lastDay]];
+    ["Last 7 days", addDays(lastDay, -6), lastDay], ["Last 30 days", addDays(lastDay, -29), lastDay], ["Last 90 days", addDays(lastDay, -89), lastDay], ["Last 6 months", addDays(lastDay, -181), lastDay], ["Last 12 months", addDays(lastDay, -364), lastDay]];
   const setWindow = (from, to) => {
     if (!valid(from) || !valid(to)) { errEl.textContent = "Enter both dates."; return; }
-    if (from > to) { errEl.textContent = "Start date must be on or before the end date."; return; }
-    const f = from < firstDay ? firstDay : from, t = to > lastDay ? lastDay : to;
-    if (f > t) { errEl.textContent = `No data for those dates: pick dates between ${firstDay} and ${lastDay}.`; return; }
-    errEl.textContent = ""; win = rangeWin = { from: f, to: t };
-    const url = new URL(location); url.searchParams.delete("last"); win.from === firstDay && win.to === lastDay ? (url.searchParams.delete("from"), url.searchParams.delete("to")) : (url.searchParams.set("from", win.from), url.searchParams.set("to", win.to));
+    const c = DevStats.clampWindow(from, to, firstDay, lastDay);
+    if (c.error) { errEl.textContent = c.error; return; }
+    errEl.textContent = c.note; win = rangeWin = { from: c.from, to: c.to };
+    const url = new URL(location); for (const k of ["last", "from", "to"]) url.searchParams.delete(k);
+    for (const [k, v] of Object.entries(DevStats.windowParams(win, firstDay, lastDay))) url.searchParams.set(k, v);
     history.replaceState(null, "", url); render();
   };
   const setHours = () => {
     errEl.textContent = ""; win = { from: H24_FROM, to: AS_OF, hours: true };
-    const url = new URL(location); url.searchParams.delete("from"); url.searchParams.delete("to"); url.searchParams.set("last", "24h");
+    const url = new URL(location); for (const k of ["last", "from", "to"]) url.searchParams.delete(k);
+    for (const [k, v] of Object.entries(DevStats.windowParams(win, firstDay, lastDay))) url.searchParams.set(k, v);
     history.replaceState(null, "", url); render();
   };
   fromEl.onchange = toEl.onchange = () => setWindow(fromEl.value, toEl.value);
@@ -555,7 +561,7 @@ fetch("data.json").then(r => r.json()).then(d => {
     fromEl.value = win.from.slice(0, 10); toEl.value = win.to.slice(0, 10);
     document.getElementById("winlabel").textContent = win.hours ? `Contributions in the last 24 hours (${ptOf(win.from)} to ${ptOf(win.to)})` : `Contributions from ${win.from} to ${win.to} (${days} day${days === 1 ? "" : "s"})`;
     document.getElementById("winlabel").title = "The days in the data are UTC days, so these are dates; times elsewhere on the page are in Pacific time.";
-    document.getElementById("winnote").textContent = win.hours ? `Everything below covers the 24 hours before the data was refreshed (${ptOf(AS_OF)}), by the minute.` : `Everything below follows this window. Data starts ${firstDay}, the earliest date you can pick.`;
+    document.getElementById("winnote").textContent = win.hours ? `Everything below covers the 24 hours before the data was refreshed (${ptOf(AS_OF)}), by the minute.` : `Everything below follows this window. Data starts ${firstDay}; an earlier start date is accepted but starts there.`;
     const pr = document.getElementById("presets"); pr.innerHTML = "";
     PRESETS.forEach(([name, f, t, tip, hrs]) => { const b = document.createElement("button"); b.textContent = name; if (tip) b.title = tip; b.className = hrs ? (win.hours ? "on" : "") : (!win.hours && f === win.from && t === win.to ? "on" : ""); b.onclick = () => hrs ? setHours() : setWindow(f, t); pr.appendChild(b); });
 
@@ -566,7 +572,7 @@ fetch("data.json").then(r => r.json()).then(d => {
     if (gp) bar.innerHTML = `Showing only the <b>${esc(gp.name)}</b> group (${gp.repos.length} ${gp.repos.length === 1 ? "repository" : "repositories"}) · <a href="#" id="clearrepo">Show all repositories</a>
       <div class="members">${[...gp.repos].sort((a, b) => a.toLowerCase().localeCompare(b.toLowerCase())).map(n => `<a href="#" class="pick" data-repo="${esc(n)}" title="Show only this repository">${esc(n)}</a>`).join("")}</div>`;
     // the scope line pinned under the top bar: what every number below is about
-    const winText = win.hours ? "the last 24 hours" : win.from === firstDay && win.to === lastDay ? `all time (${win.from} to ${win.to})` : `${win.from} to ${win.to}`;
+    const winText = win.hours ? "the last 24 hours" : win.from === firstDay && win.to === lastDay ? `all the collected data (${win.from} to ${win.to})` : `${win.from} to ${win.to}`;
     document.getElementById("scopetext").innerHTML = `Showing <b>${esc(winText)}</b> <a href="#windowcard" aria-label="Change dates" title="Change the dates">change</a> · <b>${gp ? esc(gp.name) + " group" : rp ? esc(rp.name) : "all " + d.repos.length + " repositories"}</b> <a href="#repolist" aria-label="Change repository or group" title="Pick a group or a repository">change</a>${rp || gp ? ' · <a href="#" id="scopeclear">show all</a>' : ""}`;
     const sc = document.getElementById("scopeclear"); if (sc) sc.onclick = e => { e.preventDefault(); setRepo(repoSel); };
     if (rp || gp) document.getElementById("clearrepo").onclick = e => { e.preventDefault(); setRepo(repoSel); };

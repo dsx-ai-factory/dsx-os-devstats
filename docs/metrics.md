@@ -16,13 +16,18 @@ happened (its creation date).
 
 ## Time window
 
-The dashboard shows contributions for a **selectable window**: choose a preset (all time, last 24 hours, last 7, 30 or 90
-days, last 12 months) or set a start and end date. Every card, table, the heatmap and the trend chart are recalculated for the window,
-and an activity counts only if its date falls inside it, start and end dates included. The window is stored in the URL
-(`?from=YYYY-MM-DD&to=YYYY-MM-DD`) so a view can be shared.
+The dashboard shows contributions for a **selectable window**. It opens on the **last 90 days**; choose a preset (last 24 hours,
+last 7, 30 or 90 days, last 6 or 12 months) or set a start and end date. Every card, table, the heatmap and the
+trend chart are recalculated for the window, and an activity counts only if its date falls inside it, start and end dates included.
 
-The earliest selectable date is the collector's `--since` date (default 2025-01-01), shown on the page; the latest is
-the date of the last data refresh. "Contributors" means people with any activity in the window, including commits.
+The window is stored in the URL so a view can be shared: no parameters is the last 90 days (or all the data when it is shorter),
+`?last=all` is all the collected data (what a start date before the data clamps to), `?last=24h` is the last 24 hours, and `?from=YYYY-MM-DD&to=YYYY-MM-DD` is any dates. A link made before the
+default changed, with no parameters, now opens on the last 90 days instead of all the data, and there is no "All time" button: pick a start date before the data to see everything.
+
+A start date can be any day in the past. The data begins at the collector's `--since` date (default 2025-01-01, shown on the
+page), so an earlier start date is accepted but the window starts there and the page says so; the latest date is the date of the
+last data refresh. Going further back needs a collection from an earlier `--since`. "Contributors" means people with any activity
+in the window, including commits.
 Company attribution does not depend on the window.
 
 ## Not counted
