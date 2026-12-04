@@ -19,7 +19,8 @@ happened (its creation date).
 The dashboard shows contributions for a **selectable window**. It opens on the **last 30 days**, the same window as the summary card;
 choose a preset (last 24 hours, last 7, 30 or 90 days, last 6 or 12 months) or set a start and end date. The window is exactly the
 dates you choose, start and end included. Every card, table and chart is recalculated for it, and an activity counts only if its date
-falls inside it. The latest date is the date of the last data refresh.
+falls inside it, except "Open PRs now" and the totals under "Excluded accounts", which are not limited to the window. The latest date
+is the date of the last data refresh.
 
 The window is kept in the URL so a view can be shared: no parameters is the last 30 days (or all the data when it is shorter),
 `?last=all` is all the collected data, `?last=24h` is the last 24 hours, and `?from=YYYY-MM-DD&to=YYYY-MM-DD` is any dates.
@@ -89,7 +90,8 @@ would begin before the data.
   - **New**: the person's first month with a counted contribution in the data, whatever the window, repository or From filter.
     **Returning**: any later month.
   - **Retention**: the share of people active in the month before who were active again, for the latest complete month. It uses both
-    whole months, not just the days in the window, and follows the From filter (NVIDIA, external companies or unaffiliated).
+    whole months, not just the days in the window, and follows the From filter (NVIDIA, external companies or unaffiliated). It is not
+    shown when there is no complete month yet or nobody was active in the month before.
 
 ## PR handling
 
@@ -98,7 +100,7 @@ External PRs" shows two figures from it: the External typical time to first repl
 
 **PRs opened in the window**, by who opened them (NVIDIA, External, Unaffiliated and all together). Every row is about those PRs as
 they stand now, and counts show their share of the PRs opened. With "the last 24 hours" selected the view uses the date range chosen
-before it, since a day is too short to measure how long PRs take.
+before it (all dates if none), since a day is too short to measure how long PRs take.
 
 *Volume*
 - **PRs opened:** the denominator for everything else.
@@ -110,8 +112,8 @@ before it, since a day is too short to measure how long PRs take.
   is the first comment on the PR from someone other than its author, not counting bots and the accounts under "Excluded accounts". A
   bare approval or a merge with no comment is not a reply. A "was" figure beside it is the same for the window of equal length before.
 - **9 in 10 first replies come within:** the 90th percentile of the same PRs. It is about replies, not all PRs, so the share of all
-  PRs replied to within this time is lower. The median hides the PRs that wait a long time. It is shown only for 20 or more PRs, since
-  with fewer the top tenth is one or two PRs.
+  PRs replied to within this time is lower. The median hides the PRs that wait a long time. It is shown only when at least 20 PRs
+  were replied to (not 20 opened), since with fewer the top tenth is one or two PRs.
 - **No response:** PRs that got no reply and are not merged (closed without a merge, or still open). It is the one figure that counts
   silent PRs, and the two rows below add up to it. A merged PR with no comment is not counted: a merge is a response, and internal PRs
   are often merged without a comment.
@@ -121,10 +123,9 @@ before it, since a day is too short to measure how long PRs take.
 
 *Throughput*
 - **Typical time to merge** and **9 in 10 merged PRs were merged within:** from opening to the merge, among merged PRs: the median and
-  the 90th percentile, with the same 20-PR rule and "was" figure.
+  the 90th percentile, with the same rule (at least 20 merged PRs) and "was" figure.
 
-A **dash** means there is nothing to show (no PRs in the group, or fewer than 20 for a 9-in-10 time). A real zero shows as **0**. Any
-number can be clicked to list the PRs behind it.
+A **dash** means there is nothing to show (no PRs in the group, or fewer than 20 replied to or merged for a 9-in-10 time). A real zero shows as **0**.
 
 **Open PRs now:** the PRs still open when the data was fetched (not limited to the window), by how long they have been open (under 7
 days, 7 to 30, 30 to 90, over 90) and by who opened them. The **typical age** (the middle open PR) and the **oldest** are given for each
