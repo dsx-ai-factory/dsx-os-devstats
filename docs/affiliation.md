@@ -45,8 +45,8 @@ Anyone can say which company they, or people at their company, work for, with a 
 3. Say in the pull request that you are that person, or are authorised to speak for them: the company next to each login
    appears on the dashboard, and the pull request is public. The [affiliation pull request
    template](https://github.com/dsx-ai-factory/dsx-os-devstats/compare?template=affiliation.md) has this wording.
-4. Every commit needs a sign-off (see [CONTRIBUTING.md](../CONTRIBUTING.md)). If the `DCO` check fails on a commit made in
-   the browser, follow the instructions the check prints.
+4. Every commit needs a sign-off (see [CONTRIBUTING.md](../CONTRIBUTING.md)). Commits made in GitHub's editor are signed off
+   for you, because the repository requires it for web-based commits.
 
 Changes are reviewed like any other pull request. The `DCO` check and the tests run on it.
 

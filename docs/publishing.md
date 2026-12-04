@@ -16,6 +16,9 @@ Setup:
    [Failure alerts](#failure-alerts)).
 4. Run the workflow once by hand, then leave the schedule to refresh it.
 5. Check the Pages visibility matches who should see the dashboard.
+6. Under **Settings → General → Commits**, tick **Require contributors to sign off on web-based commits**. Affiliation fixes are
+   made in GitHub's editor ([affiliation](affiliation.md#declaring-affiliations)); with this on, those commits carry the
+   `Signed-off-by` line and pass the `DCO` check.
 
 ## Limiting a run
 
