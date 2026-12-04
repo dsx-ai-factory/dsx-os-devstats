@@ -35,7 +35,8 @@ flowchart LR
 
 **Then the dashboard**: a static page with no server logic. In the viewer's browser it recomputes every number for the selected date
 window from `site/data.json` (daily activity rows by person, repo and day, merged PRs by merge day, and a compact row per PR for PR
-handling) and `site/stats.js`.
+handling) and `site/stats.js`. For the exact "last 24 hours" window `data.json` also keeps a timestamp for every event in the last 48
+hours (`activity.recent` and `activity.merged_recent`, a few kilobytes); older events keep only their date.
 
 ## Pulse
 
