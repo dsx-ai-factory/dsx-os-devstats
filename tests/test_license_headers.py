@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Every source file starts with the SPDX license header (see CONTRIBUTING.md, "License headers")."""
 import re
+import shlex
 import subprocess
 import unittest
 from pathlib import Path
@@ -16,7 +17,11 @@ LICENSE = "SPDX-License-Identifier: Apache-2.0"
 
 def interpreter(shebang):
     """The command a shebang line runs: `#!/usr/bin/env -S node --x` and `#!/usr/bin/node` both give "node"."""
-    words = shebang[2:].decode("utf-8", "replace").split()
+    text = shebang[2:].decode("utf-8", "replace")
+    try:
+        words = shlex.split(text)  # drops the quotes in `env -S "node"`
+    except ValueError:  # an unbalanced quote: fall back to plain words
+        words = text.split()
     if words and Path(words[0]).name == "env":
         rest, skip = words[1:], False
         words = []
@@ -96,8 +101,8 @@ class ScriptHeaderTest(unittest.TestCase):
         self.assertFalse(has_header("bad", root))       # "#" lines are not JavaScript comments
 
     def test_the_interpreter_is_the_command_not_a_directory_name(self):
-        root = self._root({"py": "#!/opt/node/bin/python3\n" + self.HEADER, "n1": "#!/usr/bin/node\n", "n2": "#!/usr/bin/env -S node --x\n", "n3": "#!/usr/bin/env -S -u NODE_OPTIONS node\n"})
-        self.assertEqual([comment_prefix(n, root) for n in ("py", "n1", "n2", "n3")], ["#", "//", "//", "//"])
+        root = self._root({"py": "#!/opt/node/bin/python3\n" + self.HEADER, "n1": "#!/usr/bin/node\n", "n2": "#!/usr/bin/env -S node --x\n", "n3": "#!/usr/bin/env -S -u NODE_OPTIONS node\n", "n4": "#!/usr/bin/env -S \"node\" --x\n"})
+        self.assertEqual([comment_prefix(n, root) for n in ("py", "n1", "n2", "n3", "n4")], ["#", "//", "//", "//", "//"])
 
     def test_a_stray_non_utf8_byte_in_the_body_does_not_crash(self):
         root = self._root({})
