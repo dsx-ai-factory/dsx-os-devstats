@@ -21,9 +21,13 @@ def comment_prefix(path, root=ROOT):
         return prefix
     try:
         with (root / path).open("rb") as f:
-            return "#" if f.read(2) == b"#!" else None  # a script with no known extension, such as .githooks/commit-msg
+            first = f.readline(200)
     except OSError:
         return None
+    if not first.startswith(b"#!"):
+        return None
+    # A script with no known extension, such as .githooks/commit-msg. Node reads "//" comments, so its header uses those.
+    return "//" if re.search(rb"\bnode(js)?\b", first) else "#"
 
 
 def sources():
@@ -35,7 +39,7 @@ def sources():
 
 def has_header(path, root=ROOT):
     """The two header lines, exactly, as the first lines of the file (after a shebang if there is one)."""
-    lines = (root / path).read_text(encoding="utf-8").splitlines()
+    lines = (root / path).read_text(encoding="utf-8", errors="replace").splitlines()  # only the first lines matter, so a stray byte later must not crash
     if lines and lines[0].startswith("#!"):
         lines = lines[1:]
     prefix = comment_prefix(path, root)
@@ -68,6 +72,18 @@ class ScriptHeaderTest(unittest.TestCase):
         self.assertEqual(comment_prefix("hook", root), "#")
         self.assertTrue(has_header("hook", root))       # the header after the shebang
         self.assertFalse(has_header("bare", root))      # a script with none
+
+    def test_a_node_script_with_no_extension_uses_slash_comments(self):
+        header = self.HEADER.replace("# ", "// ")
+        root = self._root({"cli": "#!/usr/bin/env node\n" + header + "run()\n", "bad": "#!/usr/bin/env node\n" + self.HEADER + "run()\n"})
+        self.assertEqual(comment_prefix("cli", root), "//")
+        self.assertTrue(has_header("cli", root))
+        self.assertFalse(has_header("bad", root))       # "#" lines are not JavaScript comments
+
+    def test_a_stray_non_utf8_byte_in_the_body_does_not_crash(self):
+        root = self._root({})
+        (root / "tool").write_bytes(b"#!/bin/sh\n" + self.HEADER.encode() + b"# caf\xe9\n")
+        self.assertTrue(has_header("tool", root))
 
     def test_a_dot_sh_file_needs_the_header_even_without_a_shebang(self):
         root = self._root({"a.sh": "echo hi\n", "b.sh": self.HEADER + "echo hi\n"})
