@@ -27,8 +27,8 @@ token, how to run the dashboard locally, and how to run the tests.
 
 ## License headers
 
-Every new source file (`.py`, `.js`) starts with these two lines, in the file's own comment syntax. A shebang stays on
-line 1 and the header follows it. Nothing else comes before it, not even a docstring or a blank line.
+Every new source file (`.py`, `.js`, `.sh`, or any script that starts with a shebang) starts with these two lines, in the file's own
+comment syntax. A shebang stays on line 1 and the header follows it. Nothing else comes before it, not even a docstring or a blank line.
 
 ```python
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
