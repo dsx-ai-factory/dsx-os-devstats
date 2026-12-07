@@ -18,7 +18,14 @@ def interpreter(shebang):
     """The command a shebang line runs: `#!/usr/bin/env -S node --x` and `#!/usr/bin/node` both give "node"."""
     words = shebang[2:].decode("utf-8", "replace").split()
     if words and Path(words[0]).name == "env":
-        words = [w for w in words[1:] if not w.startswith("-") and "=" not in w]
+        rest, skip = words[1:], False
+        words = []
+        for w in rest:  # env's options, some with an operand of their own (-u NAME), and NAME=value settings come before the command
+            if skip: skip = False
+            elif w in ("-u", "-C", "-P", "--unset", "--chdir", "--split-string-path"): skip = True
+            elif not w.startswith("-") and "=" not in w:
+                words = rest[rest.index(w):]
+                break
     return Path(words[0]).name if words else ""
 
 
@@ -89,8 +96,8 @@ class ScriptHeaderTest(unittest.TestCase):
         self.assertFalse(has_header("bad", root))       # "#" lines are not JavaScript comments
 
     def test_the_interpreter_is_the_command_not_a_directory_name(self):
-        root = self._root({"py": "#!/opt/node/bin/python3\n" + self.HEADER, "n1": "#!/usr/bin/node\n", "n2": "#!/usr/bin/env -S node --x\n"})
-        self.assertEqual([comment_prefix(n, root) for n in ("py", "n1", "n2")], ["#", "//", "//"])
+        root = self._root({"py": "#!/opt/node/bin/python3\n" + self.HEADER, "n1": "#!/usr/bin/node\n", "n2": "#!/usr/bin/env -S node --x\n", "n3": "#!/usr/bin/env -S -u NODE_OPTIONS node\n"})
+        self.assertEqual([comment_prefix(n, root) for n in ("py", "n1", "n2", "n3")], ["#", "//", "//", "//"])
 
     def test_a_stray_non_utf8_byte_in_the_body_does_not_crash(self):
         root = self._root({})
