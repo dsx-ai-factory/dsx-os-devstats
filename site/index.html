@@ -383,6 +383,8 @@ fetch("data.json").then(r => r.json()).then(d => {
     url.search = url.search.replace(/%2C/g, ",");  // keep the list readable
     history.replaceState(null, "", url); render();
   };
+  // render() rebuilds the tables, so a keyboard user's checkbox is replaced; put focus on its twin so they can keep ticking
+  const refocus = (table, key, value) => { const el = [...document.querySelectorAll(`${table} input[data-${key}]`)].find(i => i.dataset[key] === value); if (el) el.focus(); };
   const isSel = n => !!repoSel && repoSel.includes(n);
   const toggleRepo = n => setSel(isSel(n) ? repoSel.filter(x => x !== n) : [...(repoSel || []), n]);
   const soloRepo = n => setSel(repoSel && repoSel.length === 1 && repoSel[0] === n ? [] : [n]);  // from a table row: that repo alone, or back to all
@@ -810,8 +812,8 @@ fetch("data.json").then(r => r.json()).then(d => {
       }
     }
 
-    document.querySelectorAll("#repos input[data-toggle]").forEach(i => i.onchange = () => toggleRepo(i.dataset.toggle));
-    document.querySelectorAll("#groups input[data-pickgroup]").forEach(i => i.onchange = () => toggleGroup(i.dataset.pickgroup));
+    document.querySelectorAll("#repos input[data-toggle]").forEach(i => i.onchange = () => { toggleRepo(i.dataset.toggle); refocus("#repos", "toggle", i.dataset.toggle); });
+    document.querySelectorAll("#groups input[data-pickgroup]").forEach(i => i.onchange = () => { toggleGroup(i.dataset.pickgroup); refocus("#groups", "pickgroup", i.dataset.pickgroup); });
     document.querySelectorAll("#repos a.pick").forEach(a => a.onclick = e => { e.preventDefault(); if (a.dataset.group) soloGroup(a.dataset.group); else soloRepo(a.dataset.repo); });
 
     // external companies with drilldown
