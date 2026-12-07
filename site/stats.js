@@ -22,17 +22,15 @@ const DevStats = (() => {
   const factor = values => leaders([...values].map(value => ({ value }))).count;
 
   // Everything for one window. `rows` are the daily activity rows (or the recent-event rows), `win` is {from, to},
-  // `repoName` limits the numbers to one repo, or to a group of repos when it is "group:<name>" (the repositories list always covers every repo).
+  // `repoName` limits the numbers to one repo, to a group of repos when it is "group:<name>", or to any list of repo names when it is an array
+  // (the repositories list always covers every repo).
   const GROUP = "group:";
-  // The repos a scope picks, as a test on the repo index; null for everything. A scope that matches nothing is ignored.
+  // The repos a scope picks, as a test on the repo index; null for everything. Names that are not repos are dropped, and a scope that matches nothing is ignored.
   const repoMatch = (d, scope) => {
     if (!scope) return null;
-    if (scope.startsWith(GROUP)) {
-      const g = (d.groups || []).find(x => x.name === scope.slice(GROUP.length)), set = new Set(g ? g.repos.map(n => d.repos.findIndex(r => r.name === n)) : []);
-      return set.size ? ri => set.has(ri) : null;
-    }
-    const i = d.repos.findIndex(r => r.name === scope);
-    return i < 0 ? null : ri => ri === i;
+    const names = Array.isArray(scope) ? scope : typeof scope === "string" && scope.startsWith(GROUP) ? ((d.groups || []).find(x => x.name === scope.slice(GROUP.length)) || { repos: [] }).repos : [scope];
+    const set = new Set(names.map(n => d.repos.findIndex(r => r.name === n)).filter(i => i >= 0));
+    return set.size ? ri => set.has(ri) : null;
   };
   const repoCount = (d, scope) => { const m = repoMatch(d, scope); return m ? d.repos.filter((r, i) => m(i)).length : d.repos.length; };
   // `merged` are the merged-PR entries, [contributor, repo, day, count] or, for a window of hours, [contributor, repo, timestamp].

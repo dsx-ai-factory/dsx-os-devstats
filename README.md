@@ -8,7 +8,7 @@ easy to see. It is rebuilt every night at midnight Pacific, and the top bar show
 
 ## What the dashboard shows
 
-Four sections. Pick the dates and the repositories (all, one, or a group) and every section follows. Most numbers are
+Four sections. Pick the dates and the repositories (all, one, a group, or any few you tick) and every section follows. Most numbers are
 split **NVIDIA / External / Unaffiliated**.
 
 - **Overview:** headline numbers: contributions, merged PRs, contributors, new contributors, companies, and how quickly

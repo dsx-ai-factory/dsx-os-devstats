@@ -224,7 +224,7 @@
     </div>
     <div id="ctmap" hidden></div>
     </div>
-    <div id="repolist" hidden><p class="lede">Contributors per repo, split by NVIDIA, external and unaffiliated. Click a repository or a group to filter the page to it. <b>Bus factor</b> is the fewest people who account for half of a repository's contributions, and <b>elephant factor</b> is the same for companies; <b>external companies</b> are companies other than NVIDIA.</p><div class="legend"><span title="NVIDIA and other internal companies"><i class="nv"></i>NVIDIA</span><span title="A company other than NVIDIA was identified"><i class="ext"></i>External</span><span title="No company identified, so not counted as external"><i class="una"></i>Unaffiliated</span></div><div id="groupsbox"><h3>Groups</h3><table id="groups"></table><h3>Repositories</h3></div><div class="controls"><input type="search" id="rq" placeholder="Search repositories"><span class="sub" id="rqcount" aria-live="polite"></span></div><table id="repos"></table></div>
+    <div id="repolist" hidden><p class="lede">Contributors per repo, split by NVIDIA, external and unaffiliated. Click a repository or a group to filter the page to it, or tick several to combine them. <b>Bus factor</b> is the fewest people who account for half of a repository's contributions, and <b>elephant factor</b> is the same for companies; <b>external companies</b> are companies other than NVIDIA.</p><div class="legend"><span title="NVIDIA and other internal companies"><i class="nv"></i>NVIDIA</span><span title="A company other than NVIDIA was identified"><i class="ext"></i>External</span><span title="No company identified, so not counted as external"><i class="una"></i>Unaffiliated</span></div><div id="groupsbox"><h3>Groups</h3><table id="groups"></table><h3>Repositories</h3></div><div class="controls"><input type="search" id="rq" placeholder="Search repositories"><span class="sub" id="rqcount" aria-live="polite"></span></div><table id="repos"></table></div>
     </details></div>
 
   <div id="definition" hidden>  <!-- the source of the definition box (the "?" notes and the links to "contributions" show it) -->
@@ -368,15 +368,28 @@ fetch("data.json").then(r => r.json()).then(d => {
   let win = HAS_RECENT && asked.hours ? { from: H24_FROM, to: AS_OF, hours: true } : asked.hours ? DevStats.defaultWindow(firstDay, lastDay) : asked;
   let rangeWin = win.hours ? { from: valid(qs.get("from")) ? qs.get("from") : firstDay, to: valid(qs.get("to")) ? qs.get("to") : lastDay } : win;  // the last date range chosen, for views that cannot use 24 hours
   const rowsNow = () => win.hours ? RECENT_ROWS : A.rows;
-  const GROUP = "group:", groupOf = scope => scope && scope.startsWith(GROUP) ? (d.groups || []).find(g => g.name === scope.slice(GROUP.length)) : null;
-  // the page follows one repo ("name"), one group ("group:name") or everything (null); the URL carries ?repo= or ?group=
-  let repoSel = d.repos.some(r => r.name === qs.get("repo")) ? qs.get("repo") : (d.groups || []).some(g => g.name === qs.get("group")) ? GROUP + qs.get("group") : null;
-  const setRepo = name => {
-    repoSel = repoSel === name ? null : name;
-    const url = new URL(location); url.searchParams.delete("repo"); url.searchParams.delete("group");
-    if (repoSel) url.searchParams.set(groupOf(repoSel) ? "group" : "repo", groupOf(repoSel) ? repoSel.slice(GROUP.length) : repoSel);
+  // the page follows a list of repos (repoSel, in the order of the config), or everything (null). The URL carries it as ?group= when the list is exactly one group,
+  // ?repo= for one repo, and ?repos=a,b,c otherwise. A link may combine them, and names that are not repos are dropped.
+  const repoNames = d.repos.map(r => r.name), groupByName = name => (d.groups || []).find(g => g.name === name);
+  const orderedSel = names => { const s = new Set(names); const a = repoNames.filter(n => s.has(n)); return a.length ? a : null; };
+  let repoSel = orderedSel([...(qs.get("repos") || "").split(","), qs.get("repo"), ...((groupByName(qs.get("group")) || { repos: [] }).repos)]);
+  const sameRepos = (a, b) => !!a && a.length === b.length && b.every(n => a.includes(n));
+  const groupOfSel = () => repoSel && (d.groups || []).find(g => sameRepos(repoSel, g.repos)) || null;  // the group the selection is exactly, if any
+  const setSel = names => {
+    repoSel = orderedSel(names);
+    const url = new URL(location), g = groupOfSel();
+    ["repo", "repos", "group"].forEach(k => url.searchParams.delete(k));
+    if (g) url.searchParams.set("group", g.name); else if (repoSel && repoSel.length === 1) url.searchParams.set("repo", repoSel[0]); else if (repoSel) url.searchParams.set("repos", repoSel.join(","));
+    url.search = url.search.replace(/%2C/g, ",");  // keep the list readable
     history.replaceState(null, "", url); render();
   };
+  // render() rebuilds the tables, so a keyboard user's checkbox is replaced; put focus on its twin so they can keep ticking
+  const refocus = (table, key, value) => { const el = [...document.querySelectorAll(`${table} input[data-${key}]`)].find(i => i.dataset[key] === value); if (el) el.focus(); };
+  const isSel = n => !!repoSel && repoSel.includes(n);
+  const toggleRepo = n => setSel(isSel(n) ? repoSel.filter(x => x !== n) : [...(repoSel || []), n]);
+  const soloRepo = n => setSel(repoSel && repoSel.length === 1 && repoSel[0] === n ? [] : [n]);  // from a table row: that repo alone, or back to all
+  const soloGroup = name => setSel(groupOfSel() && groupOfSel().name === name ? [] : groupByName(name).repos);
+  const toggleGroup = name => { const g = groupByName(name).repos; setSel(g.every(isSel) ? repoSel.filter(n => !g.includes(n)) : [...(repoSel || []), ...g]); };
   const fromEl = document.getElementById("from"), toEl = document.getElementById("to"), errEl = document.getElementById("winerr");
   if (!win.hours) {  // dates from the URL are checked like the picker's: reversed dates fall back to the default window
     const c = DevStats.checkWindow(win.from, win.to, lastDay);
@@ -569,18 +582,27 @@ fetch("data.json").then(r => r.json()).then(d => {
     const pr = document.getElementById("presets"); pr.innerHTML = "";
     PRESETS.forEach(([name, f, t, tip, hrs]) => { const b = document.createElement("button"); b.textContent = name; if (tip) b.title = tip; b.className = hrs ? (win.hours ? "on" : "") : (!win.hours && f === win.from && t === win.to ? "on" : ""); b.setAttribute("aria-pressed", b.className === "on" ? "true" : "false"); b.onclick = () => hrs ? setHours() : setWindow(f, t); pr.appendChild(b); });
 
-    const bar = document.getElementById("repobar"), gp = groupOf(repoSel), rp = !gp && repoSel && d.repos.find(r => r.name === repoSel);
-    bar.hidden = !rp && !gp;  // the sticky top bar already says "all N repositories"; this line is for a chosen repository or group
-    if (!rp && !gp) bar.innerHTML = "";
-    if (rp) bar.innerHTML = `Showing only <b>${esc(rp.name)}</b> <span class="sub">${esc(rp.description || "")}</span> · <a href="${esc(rp.url)}">View on GitHub ↗</a> · <a href="#" id="clearrepo">Show all repositories</a>`;
-    if (gp) bar.innerHTML = `Showing only the <b>${esc(gp.name)}</b> group (${gp.repos.length} ${gp.repos.length === 1 ? "repository" : "repositories"}) · <a href="#" id="clearrepo">Show all repositories</a>
-      <div class="members">${[...gp.repos].sort((a, b) => a.toLowerCase().localeCompare(b.toLowerCase())).map(n => `<a href="#" class="pick" data-repo="${esc(n)}" title="Show only this repository">${esc(n)}</a>`).join("")}</div>`;
+    const bar = document.getElementById("repobar"), gp = groupOfSel(), rp = !gp && repoSel && repoSel.length === 1 && d.repos.find(r => r.name === repoSel[0]);
+    const scoped = !!repoSel, scopeName = gp ? `${gp.name} group` : rp ? rp.name : repoSel ? `${repoSel.length} selected repositories` : "";
+    bar.hidden = !scoped;  // the sticky top bar already says "all N repositories"; this line is for a chosen repository, group or selection
+    if (!scoped) bar.innerHTML = "";
+    else {
+      const tail = ' · <a href="#" id="copylink">Copy link</a> · <a href="#" id="clearrepo">Show all repositories</a>';
+      bar.innerHTML = (rp ? `Showing only <b>${esc(rp.name)}</b> <span class="sub">${esc(rp.description || "")}</span> · <a href="${esc(rp.url)}">View on GitHub ↗</a>`
+        : gp ? `Showing only the <b>${esc(gp.name)}</b> group (${gp.repos.length} ${gp.repos.length === 1 ? "repository" : "repositories"})`
+        : `Showing only <b>${repoSel.length}</b> selected repositories`) + tail
+        + (rp ? "" : `<div class="members">${repoSel.map(n => `<a href="#" class="pick" data-repo="${esc(n)}" title="Remove from the selection">${esc(n)} ×</a>`).join("")}</div>`);
+    }
     // the scope line pinned under the top bar: what every number below is about
     const winText = win.hours ? "the last 24 hours" : win.from === firstDay && win.to === lastDay ? `all the collected data (${win.from} to ${win.to})` : `${win.from} to ${win.to}`;
-    document.getElementById("scopetext").innerHTML = `Showing <b>${esc(winText)}</b> <a href="#windowcard" aria-label="Change dates" title="Change the dates">change</a> · <b>${gp ? esc(gp.name) + " group" : rp ? esc(rp.name) : "all " + d.repos.length + " repositories"}</b> <a href="#repolist" aria-label="Change repository or group" title="Pick a group or a repository">change</a>${rp || gp ? ' · <a href="#" id="scopeclear">show all</a>' : ""}`;
-    const sc = document.getElementById("scopeclear"); if (sc) sc.onclick = e => { e.preventDefault(); setRepo(repoSel); };
-    if (rp || gp) document.getElementById("clearrepo").onclick = e => { e.preventDefault(); setRepo(repoSel); };
-    bar.querySelectorAll(".members a.pick").forEach(a => a.onclick = e => { e.preventDefault(); setRepo(a.dataset.repo); });
+    document.getElementById("scopetext").innerHTML = `Showing <b>${esc(winText)}</b> <a href="#windowcard" aria-label="Change dates" title="Change the dates">change</a> · <b>${scoped ? esc(scopeName) : "all " + d.repos.length + " repositories"}</b> <a href="#repolist" aria-label="Change repository or group" title="Pick a group or a repository">change</a>${scoped ? ' · <a href="#" id="scopeclear">show all</a>' : ""}`;
+    const sc = document.getElementById("scopeclear"); if (sc) sc.onclick = e => { e.preventDefault(); setSel([]); };
+    if (scoped) {
+      document.getElementById("clearrepo").onclick = e => { e.preventDefault(); setSel([]); };
+      const cl = document.getElementById("copylink");
+      cl.onclick = e => { e.preventDefault(); const done = ok => { cl.textContent = ok ? "Copied" : "Copy failed"; setTimeout(() => { cl.textContent = "Copy link"; }, 1500); }; try { navigator.clipboard.writeText(location.href).then(() => done(true), () => done(false)); } catch (x) { done(false); } };
+    }
+    bar.querySelectorAll(".members a.pick").forEach(a => a.onclick = e => { e.preventDefault(); toggleRepo(a.dataset.repo); });
 
     // the PR handling numbers, for the Overview card and for the PR handling view. 24 hours is too short to measure how long PRs take, so with that window they use the last date range chosen (all dates if none)
     const rWin = win.hours ? rangeWin : win, RP = DevStats.responsiveness(d, rWin, repoSel);
@@ -593,7 +615,7 @@ fetch("data.json").then(r => r.json()).then(d => {
     const splitText = g => SPLIT.map(([k, n]) => `${g[k + "_label"]} ${n === "NVIDIA" ? n : n.toLowerCase()}`).join(" · ");  // 62% NVIDIA · 30% external · 8% unaffiliated
     const splitBar = g => `<div class="stack" style="margin:8px 0 6px">${SPLIT.map(([k, n, c]) => g[k] ? `<i class="${c}" title="${n}: ${n0(g[k])} (${g[k + "_label"]})" style="flex:${g[k]}"></i>` : "").join("")}</div>`;
     document.getElementById("kpis").innerHTML = [
-      [K.repositories, K.repositories === 1 ? "repository" : "repositories", gp ? `${esc(gp.name)} group` : repoSel || "", null, ["#repolist", "by repository"]],
+      [K.repositories, K.repositories === 1 ? "repository" : "repositories", gp ? `${esc(gp.name)} group` : scoped ? scopeName : "", null, ["#repolist", "by repository"]],
       [n0(K.contributions.total), "contributions", splitText(K.contributions), K.contributions, ["#overtime", "activity"]],
       [n0(M.total), "merged PRs", splitText(M), M, RP ? ["#hresp", "PR handling"] : ["#health", "health"]],
       // one card for how External PRs are handled: the typical first reply, the share with no response, and how long the open ones have waited (the age of the open PRs does not follow the window; with a window of hours there is no first reply, so the card leads with the age)
@@ -742,24 +764,26 @@ fetch("data.json").then(r => r.json()).then(d => {
     if (R.groups.length) {
       const maxGroup = Math.max(1, ...R.groups.map(g => g.contributors));
       table("groups", [
-        { k: "name", h: "Group", f: g => `<a href="#" class="pick" data-group="${esc(g.name)}" title="Show only this group"${GROUP + g.name === repoSel ? ' style="font-weight:700"' : ""}>${esc(g.name)}</a>` },
+        { k: "pick", h: "<span title='Tick to add or remove the whole group'>☑</span>", f: g => `<input type="checkbox" data-pickgroup="${esc(g.name)}"${groupByName(g.name) && groupByName(g.name).repos.every(isSel) ? " checked" : ""} aria-label="Select the ${esc(g.name)} group">` },
+        { k: "name", h: "Group", f: g => `<a href="#" class="pick" data-group="${esc(g.name)}" title="Show only this group"${gp && gp.name === g.name ? ' style="font-weight:700"' : ""}>${esc(g.name)}</a>` },
         { k: "repos", h: "Repositories", n: 1 },
         { k: "contributors", h: "Contributors", f: g => stackCell(g, maxGroup) },
         { k: "external_companies", h: "<span title='Distinct companies other than NVIDIA'>External companies</span>", n: 1 },
         { k: "bus_factor", h: "<span title='People who account for half of this group&#39;s contributions'>Bus factor</span>", n: 1 },
         { k: "elephant_factor", h: "<span title='Companies who account for half of this group&#39;s contributions'>Elephant factor</span>", n: 1 },
       ], () => R.groups, null);  // in the order of the config until a column is clicked
-      document.querySelectorAll("#groups a.pick").forEach(a => a.onclick = e => { e.preventDefault(); setRepo(GROUP + a.dataset.group); });
+      document.querySelectorAll("#groups a.pick").forEach(a => a.onclick = e => { e.preventDefault(); soloGroup(a.dataset.group); });
     }
     table("repos", [
-      { k: "name", h: "Repository", f: r => `<a href="#" class="pick" data-repo="${esc(r.name)}" title="Show only this repository"${r.name === repoSel ? ' style="font-weight:700"' : ""}>${esc(r.name)}</a> <a href="${esc(r.url)}" class="sub" title="Open on GitHub">↗</a>` },
+      { k: "pick", h: "<span title='Tick to add or remove a repository, to combine several'>☑</span>", f: r => `<input type="checkbox" data-toggle="${esc(r.name)}"${isSel(r.name) ? " checked" : ""} aria-label="Select ${esc(r.name)}">` },
+      { k: "name", h: "Repository", f: r => `<a href="#" class="pick" data-repo="${esc(r.name)}" title="Show only this repository"${isSel(r.name) ? ' style="font-weight:700"' : ""}>${esc(r.name)}</a> <a href="${esc(r.url)}" class="sub" title="Open on GitHub">↗</a>` },
       { k: "start", h: "<span title='The day this repository&#39;s collected data begins: its oldest commit or the day it was created, unless a start set for it in the config limits it'>Start</span>", f: r => r.start || "" },
       ...(d.groups && d.groups.length ? [{ k: "group", h: "Group", f: r => r.group ? `<a href="#" class="pick gpick" data-group="${esc(r.group)}" title="Show only this group">${esc(r.group)}</a>` : "" }] : []),
       { k: "contributors", h: "Contributors", f: r => stackCell(r, maxRepo) },
       { k: "external_companies", h: "<span title='Distinct companies other than NVIDIA'>External companies</span>", n: 1 },
       { k: "bus_factor", h: "<span title='People who account for half of this repository&#39;s contributions'>Bus factor</span>", n: 1 },
       { k: "elephant_factor", h: "<span title='Companies who account for half of this repository&#39;s contributions'>Elephant factor</span>", n: 1 },
-    ], () => R.repos.filter(r => !rq.value.trim() || `${r.name} ${r.group || ""}`.toLowerCase().includes(rq.value.trim().toLowerCase())), "name", Infinity, r => !gp ? "" : gp.repos.includes(r.name) ? "member" : "dim", "No repository matches the search.");  // with a group selected, its repositories come first and stand out, the rest are dimmed
+    ], () => R.repos.filter(r => !rq.value.trim() || `${r.name} ${r.group || ""}`.toLowerCase().includes(rq.value.trim().toLowerCase())), "name", Infinity, r => !repoSel ? "" : isSel(r.name) ? "member" : "dim", "No repository matches the search.");  // with a selection, its repositories come first and stand out, the rest are dimmed
 
     // countries, a view of the Contributions card: follows the window and the selected repo or group like the rest of the page
     const CT = R.countries, hasCt = CT.length > 0;
@@ -788,7 +812,9 @@ fetch("data.json").then(r => r.json()).then(d => {
       }
     }
 
-    document.querySelectorAll("#repos a.pick").forEach(a => a.onclick = e => { e.preventDefault(); setRepo(a.dataset.group ? GROUP + a.dataset.group : a.dataset.repo); });
+    document.querySelectorAll("#repos input[data-toggle]").forEach(i => i.onchange = () => { toggleRepo(i.dataset.toggle); refocus("#repos", "toggle", i.dataset.toggle); });
+    document.querySelectorAll("#groups input[data-pickgroup]").forEach(i => i.onchange = () => { toggleGroup(i.dataset.pickgroup); refocus("#groups", "pickgroup", i.dataset.pickgroup); });
+    document.querySelectorAll("#repos a.pick").forEach(a => a.onclick = e => { e.preventDefault(); if (a.dataset.group) soloGroup(a.dataset.group); else soloRepo(a.dataset.repo); });
 
     // external companies with drilldown
     const incNv = conv.checked;
