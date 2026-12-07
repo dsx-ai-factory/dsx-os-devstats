@@ -239,6 +239,15 @@ test("concentration of an empty window is empty", () => {
   assert.strictEqual(DevStats.concentration(concPeople([]), concData, "contributors", 50).count, 0);
 });
 
+test("a list of repos is a scope: its repos count, unknown names are dropped, and nothing known means everything", () => {
+  const d = { ...data, repos: [{ name: "a" }, { name: "b" }, { name: "c" }], groups: [] };
+  assert.deepStrictEqual([0, 1, 2].map(DevStats.repoMatch(d, ["a", "c"])), [true, false, true]);
+  assert.deepStrictEqual([0, 1, 2].map(DevStats.repoMatch(d, ["b", "nope"])), [false, true, false]);
+  assert.strictEqual(DevStats.repoMatch(d, ["nope"]), null);
+  assert.strictEqual(DevStats.repoMatch(d, []), null);
+  assert.deepStrictEqual([["a", "c"], ["a"], ["nope"]].map(s => DevStats.repoCount(d, s)), [2, 1, 3]);
+});
+
 test("a group scope covers its repos, a repo scope one repo, and an unknown scope everything", () => {
   const d = { ...data, repos: [{ name: "a" }, { name: "b" }, { name: "c" }], groups: [{ name: "Ab", repos: ["a", "b"] }, { name: "Gone", repos: [] }] };
   const m = DevStats.repoMatch(d, "group:Ab");
