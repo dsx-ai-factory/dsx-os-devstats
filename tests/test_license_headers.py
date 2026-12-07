@@ -14,6 +14,14 @@ COPYRIGHT = r"SPDX-FileCopyrightText: Copyright \(c\) \d{4} NVIDIA CORPORATION &
 LICENSE = "SPDX-License-Identifier: Apache-2.0"
 
 
+def interpreter(shebang):
+    """The command a shebang line runs: `#!/usr/bin/env -S node --x` and `#!/usr/bin/node` both give "node"."""
+    words = shebang[2:].decode("utf-8", "replace").split()
+    if words and Path(words[0]).name == "env":
+        words = [w for w in words[1:] if not w.startswith("-") and "=" not in w]
+    return Path(words[0]).name if words else ""
+
+
 def comment_prefix(path, root=ROOT):
     """The comment syntax of a file that needs the header, or None for a file that does not."""
     prefix = COMMENT.get(Path(path).suffix)
@@ -27,7 +35,7 @@ def comment_prefix(path, root=ROOT):
     if not first.startswith(b"#!"):
         return None
     # A script with no known extension, such as .githooks/commit-msg. Node reads "//" comments, so its header uses those.
-    return "//" if re.search(rb"\bnode(js)?\b", first) else "#"
+    return "//" if interpreter(first) in ("node", "nodejs") else "#"
 
 
 def sources():
@@ -79,6 +87,10 @@ class ScriptHeaderTest(unittest.TestCase):
         self.assertEqual(comment_prefix("cli", root), "//")
         self.assertTrue(has_header("cli", root))
         self.assertFalse(has_header("bad", root))       # "#" lines are not JavaScript comments
+
+    def test_the_interpreter_is_the_command_not_a_directory_name(self):
+        root = self._root({"py": "#!/opt/node/bin/python3\n" + self.HEADER, "n1": "#!/usr/bin/node\n", "n2": "#!/usr/bin/env -S node --x\n"})
+        self.assertEqual([comment_prefix(n, root) for n in ("py", "n1", "n2")], ["#", "//", "//"])
 
     def test_a_stray_non_utf8_byte_in_the_body_does_not_crash(self):
         root = self._root({})
