@@ -39,9 +39,9 @@ today, see [affiliation](affiliation.md)), so for older windows people who have 
 - **Comments on your own PR or issue.** Replying to reviewers on your own work is not engagement with someone else's. Set
   `exclude_self_comments` to `false` to count them.
 - **Review approvals** that carry no comment, edits to comments, reactions, and stars.
-- **Bots, service accounts and deleted accounts.** They are listed under "Excluded accounts" at the bottom of the dashboard with
+- **Bots, service accounts, deleted accounts and unlinked commit authors.** They are listed under "Excluded accounts" at the bottom of the dashboard with
   all-time counts, so it is visible what was left out. The lists are in `config/affiliations.yml` (`bots`, `service_accounts`,
-  `deleted_accounts`).
+  `deleted_accounts`, `unlinked_authors`).
 - Comment text is never stored, only who commented, where and when.
 
 ## Merged PRs

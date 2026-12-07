@@ -796,11 +796,14 @@ class ExcludedAccountsTest(unittest.TestCase):
         self.assertTrue(all(c["login"] not in by for c in out["contributors"]))     # excluded accounts are not contributors
         self.assertEqual(aggregate.excluded_kind("circleci-runai", cfg), "service account")
         self.assertEqual(aggregate.excluded_kind("ghost", cfg), "deleted account")
-        for robot in ("k8s-ci-robot", "K8s-Triage-Robot", "k8s-infra-cherrypick-robot", "nvidia-ci-cd", "kaipilotbot", "codecov-commenter", "svcrenovate-bot", "dpf-release"):  # automation is not a company or a person
+        for robot in ("k8s-ci-robot", "K8s-Triage-Robot", "k8s-infra-cherrypick-robot", "nvidia-ci-cd", "kaipilotbot", "codecov-commenter", "svcrenovate-bot", "dpf-release", "runai-infra-team", "svcrunai-triage", "psap-ci-robot"):  # automation is not a company or a person
             self.assertEqual(aggregate.excluded_kind(robot, cfg), "service account", robot)
-        for author in ("NVCF OSS Bot", "burn_bot", "svc-cloud-orch-ci", "nvidia-ci-cd", "dpf-release-bot"):  # commit authors with no login are matched by name
+        for author in ("NVCF OSS Bot", "burn_bot", "svc-cloud-orch-ci", "nvidia-ci-cd", "dpf-release-bot", "Renovate Bot"):  # commit authors with no login are matched by name
             self.assertTrue(aggregate.is_bot(None, author, cfg), author)
         self.assertFalse(aggregate.is_bot(None, "Ebot Ndip-Agbor", cfg))                  # a person whose name only contains "bot"
+        self.assertFalse(aggregate.is_bot("ndipebot", "Ebot Ndip-Agbor", cfg))            # ...and so is the login, with 1,076 contributions
+        self.assertFalse(aggregate.is_bot("sysbot", "Bao Nguyen", cfg))                   # another person whose login ends in "bot"
+        self.assertEqual(aggregate.excluded_kind("invalid-email-address", cfg), "unlinked email")  # not a deleted account: an email GitHub could not link
         self.assertTrue(aggregate.is_bot("circleci-runai", None, cfg) and aggregate.is_bot("ghost", None, cfg))
 
 
@@ -828,6 +831,13 @@ class DirectCommitTest(unittest.TestCase):
         self.assertEqual(by["dev"]["commits"], 1)
         self.assertEqual(by["dev"]["contributions"], 1)
         self.assertEqual(by["other"]["contributions"], 1)       # the PR itself
+
+    def test_an_excluded_author_known_only_by_name_is_not_a_github_login(self):
+        c = lambda sha, login, name: {"sha": sha, "login": login, "name": name, "email": "x@example.org", "date": "2026-10-01T00:00:00Z", "signoffs": [], "pr": False, "merge": False}
+        out = self._aggregate([c("a", None, "Renovate Bot"), c("b", "dependabot[bot]", "dependabot[bot]")], [])
+        by = {e["login"]: e for e in out["excluded"]}
+        self.assertIs(by["Renovate Bot"]["is_login"], False)   # the page shows the name as text, not a link to github.com/Renovate Bot
+        self.assertIs(by["dependabot[bot]"]["is_login"], True)
 
     def test_commits_of_prs_still_help_to_find_the_company(self):
         c = {"sha": "a", "login": "dev", "name": "Dev", "email": "d@suse.com", "date": "2026-10-01T00:00:00Z", "signoffs": [], "pr": True, "merge": False}
