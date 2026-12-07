@@ -26,8 +26,8 @@ The window is kept in the URL so a view can be shared: no parameters is the last
 `?last=all` is all the collected data, `?last=24h` is the last 24 hours, and `?from=YYYY-MM-DD&to=YYYY-MM-DD` is any dates.
 
 The repositories are kept in the URL the same way: `?repo=name` is one repository, `?group=Name` is one group, and `?repos=a,b,c` is any list.
-They combine with the window, and names that are not tracked repositories are ignored. In the By repository view, tick the boxes to build
-a list, then use **Copy link** to share it.
+They combine with the window, and names that are not tracked repositories are ignored. Build a list by typing in **Add a repository or group** in the window card (a group name adds all of its repositories), or by ticking boxes in the
+By repository view, then use **Copy link** to share it.
 
 Each repository's data begins on its own day: its oldest commit, or the day it was created if that is earlier (its **Start** under By
 repository, limited only if `config/repos.yml` sets a `start`). Days before that count as no activity. "Contributors" means people

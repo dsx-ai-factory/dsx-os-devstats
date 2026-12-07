@@ -27,6 +27,7 @@
   #gen svg { vertical-align:-1px; } #gen.stale { color:var(--una); font-weight:600; }
   #secnav { display:flex; gap:18px; padding:6px 24px 8px; font-size:13px; overflow-x:auto; white-space:nowrap; }
   #scopebar { max-width:1200px; margin:0 auto; padding:3px 16px 5px; text-align:center; font-size:12px; color:var(--muted); border-top:1px solid var(--line); white-space:normal; } #scopebar b { color:var(--fg); font-weight:600; }
+  .addrepo { margin-top:10px; } .addrepo input { width:100%; max-width:340px; }
   #repobar { margin-top:10px; padding-top:10px; border-top:1px solid var(--line); }
   #secnav a:first-child { margin-left:auto; } #secnav a:last-child { margin-right:auto; }  /* centred, and still scrollable from the left on a narrow screen */
   .card, .kpis, .pair, #overview, #ppeople, #cocard, #pcountries, #repolist, #hresp, #hsummary { scroll-margin-top:var(--banner-h, 110px); }  /* so a jump to a section is not hidden under the banner */ #overview { margin:14px 2px 8px; }
@@ -118,6 +119,7 @@
       <span class="dates"><input type="date" id="from" aria-label="Start date"> <span aria-hidden="true">–</span> <input type="date" id="to" aria-label="End date"></span>
       <span class="err" id="winerr"></span>
     </div>
+    <div class="addrepo"><input type="search" id="addrepo" list="repochoices" placeholder="Add a repository or group" aria-label="Add a repository or group to the selection" autocomplete="off"><datalist id="repochoices"></datalist></div>
     <div id="repobar"></div>
   </div>
   <h2 id="overview">Overview <a class="help" href="#definition" data-help="overview" title="About this section">?</a></h2>
@@ -565,6 +567,14 @@ fetch("data.json").then(r => r.json()).then(d => {
   document.querySelectorAll("input[name=ctview], input[name=ctshade]").forEach(r => r.onchange = () => { ctSync(); render(); });
   const ctq = document.getElementById("ctq"); ctq.oninput = () => render();
   const rq = document.getElementById("rq"); rq.oninput = () => render();
+  // type-ahead to add a repository (or a whole group) to the selection; a name that matches nothing is left for the reader to fix
+  const addEl = document.getElementById("addrepo");
+  addEl.onchange = () => {
+    const v = addEl.value.trim().toLowerCase(), n = repoNames.find(x => x.toLowerCase() === v), g = (d.groups || []).find(x => x.name.toLowerCase() === v);
+    if (!v || (!n && !g)) return;
+    setSel([...(repoSel || []), ...(n ? [n] : g.repos)]);
+    addEl.value = ""; addEl.focus();
+  };
   let world = null;  // the outlines for the map (site/world.json), fetched the first time the map is shown
   const coSync = () => { const m = document.querySelector("input[name=coview]:checked").value === "month"; document.getElementById("cotable").hidden = m; document.getElementById("comonth").hidden = !m; };
   document.querySelectorAll("input[name=coview]").forEach(r => r.onchange = coSync); coSync();  // also on load, in case the browser restored a choice
@@ -584,6 +594,7 @@ fetch("data.json").then(r => r.json()).then(d => {
 
     const bar = document.getElementById("repobar"), gp = groupOfSel(), rp = !gp && repoSel && repoSel.length === 1 && d.repos.find(r => r.name === repoSel[0]);
     const scoped = !!repoSel, scopeName = gp ? `${gp.name} group` : rp ? rp.name : repoSel ? `${repoSel.length} selected repositories` : "";
+    document.getElementById("repochoices").innerHTML = [...(d.groups || []).map(g => `<option value="${esc(g.name)}" label="group, ${g.repos.length} ${g.repos.length === 1 ? "repository" : "repositories"}">`), ...repoNames.filter(n => !isSel(n)).map(n => `<option value="${esc(n)}">`)].join("");  // repositories already chosen are not offered again
     bar.hidden = !scoped;  // the sticky top bar already says "all N repositories"; this line is for a chosen repository, group or selection
     if (!scoped) bar.innerHTML = "";
     else {
