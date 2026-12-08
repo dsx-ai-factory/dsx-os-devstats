@@ -569,12 +569,14 @@ fetch("data.json").then(r => r.json()).then(d => {
   const rq = document.getElementById("rq"); rq.oninput = () => render();
   // type-ahead to add a repository (or a whole group) to the selection; a name that matches nothing is left for the reader to fix
   const addEl = document.getElementById("addrepo");
-  addEl.onchange = () => {
+  const addNamed = () => {
     const v = addEl.value.trim().toLowerCase(), n = repoNames.find(x => x.toLowerCase() === v), g = (d.groups || []).find(x => x.name.toLowerCase() === v);
     if (!v || (!n && !g)) return;
     setSel([...(repoSel || []), ...(n ? [n] : g.repos)]);
     addEl.value = ""; addEl.focus();
   };
+  addEl.onchange = addNamed;
+  addEl.oninput = e => { if (!e.inputType || e.inputType === "insertReplacementText") addNamed(); };  // a suggestion picked from the list; Firefox waits to fire "change" until the field loses focus, typed letters are "insertText"
   let world = null;  // the outlines for the map (site/world.json), fetched the first time the map is shown
   const coSync = () => { const m = document.querySelector("input[name=coview]:checked").value === "month"; document.getElementById("cotable").hidden = m; document.getElementById("comonth").hidden = !m; };
   document.querySelectorAll("input[name=coview]").forEach(r => r.onchange = coSync); coSync();  // also on load, in case the browser restored a choice
@@ -594,7 +596,7 @@ fetch("data.json").then(r => r.json()).then(d => {
 
     const bar = document.getElementById("repobar"), gp = groupOfSel(), rp = !gp && repoSel && repoSel.length === 1 && d.repos.find(r => r.name === repoSel[0]);
     const scoped = !!repoSel, scopeName = gp ? `${gp.name} group` : rp ? rp.name : repoSel ? `${repoSel.length} selected repositories` : "";
-    document.getElementById("repochoices").innerHTML = [...(d.groups || []).map(g => `<option value="${esc(g.name)}" label="group, ${g.repos.length} ${g.repos.length === 1 ? "repository" : "repositories"}">`), ...repoNames.filter(n => !isSel(n)).map(n => `<option value="${esc(n)}">`)].join("");  // repositories already chosen are not offered again
+    document.getElementById("repochoices").innerHTML = [...(d.groups || []).map(g => `<option value="${esc(g.name)}" label="${esc(g.name)} (group, ${g.repos.length} ${g.repos.length === 1 ? "repository" : "repositories"})">`), ...repoNames.filter(n => !isSel(n)).map(n => `<option value="${esc(n)}">`)].join("");  // repositories already chosen are not offered again
     bar.hidden = !scoped;  // the sticky top bar already says "all N repositories"; this line is for a chosen repository, group or selection
     if (!scoped) bar.innerHTML = "";
     else {
