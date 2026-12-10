@@ -495,7 +495,7 @@ def main(argv=None):
     t = out["totals"]
     print(f"affiliation sources: {t['attribution']} (coverage {t['coverage']:.0%})")
     if out["unmapped_domains"]:
-        print(f"email domains of unaffiliated people (informational, companies are not inferred from them), top 25 of {len(out['unmapped_domains'])}:", dict(list(out["unmapped_domains"].items())[:25]))
+        print(f"unmapped email domains (add to config/affiliations.yml?), top 25 of {len(out['unmapped_domains'])}:", dict(list(out["unmapped_domains"].items())[:25]))
     print(f"{t['contributors']} contributors ({t['external_contributors']} external) from {t['companies']} companies across {t['repos']} repos")
 
 

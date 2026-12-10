@@ -5,15 +5,15 @@ DevStats names a company only when the evidence is firm. Each contributor gets a
 
 1. `manual`: the person declared themselves, with a pull request that adds a `login_overrides` line
 2. `dated`: the person declared their employers over time, under `dated_affiliations` ([employers over time](#employers-over-time)); today's employer is used
-3. `email`: the author email is `@nvidia.com` (a host under it counts, `a.colossus.nvidia.com` is NVIDIA); the most recent mapped email wins
+3. `email`: the author email's domain is in `email_domains` (`nvidia.com` is NVIDIA, `redhat.com` is Red Hat); a host under a mapped domain counts (`a.colossus.nvidia.com` is NVIDIA) and an exact entry beats its parent; the most recent mapped email wins, so job changes are handled. NVIDIA is named only by `nvidia.com`
 4. `signoff`: the same for a `Signed-off-by:` (DCO) trailer, which is often corporate even when the author email is a `noreply` one
 5. `org`: public membership of an NVIDIA-owned GitHub org (`org_companies`: `nvidia`, `dsx-ai-factory`). Only NVIDIA people can be members, and only a public membership is visible
 6. otherwise `Unaffiliated / Unknown`
 
-**Nothing else names a company.** A personal email, the company field of a GitHub profile, emails in someone's other commits,
+**Nothing else names a company.** A personal email, the company field of a GitHub profile, a profile email or emails in someone's other commits,
 another company's GitHub org, or a hand-made guess is not used: a commit made with a personal address is treated as made in a
 personal capacity. This is deliberate: DevStats never infers an employer that the person has not declared or that a company address does not show.
-A person who is not NVIDIA by email or org is **Unaffiliated** until they declare a company with a pull request.
+A person with no company email on a commit, who is not in an NVIDIA org, is **Unaffiliated** until they declare a company with a pull request.
 
 `Co-authored-by:` trailers are not used either: they name other people, so they can't be tied to a login.
 PR-only contributors have no commit email, so they can only be attributed by org membership or their own pull request.
@@ -45,6 +45,9 @@ comment saying who the person is, and a company that is already in the file must
 To change or withdraw your entry, open another pull request.
 
 NVIDIA people who are not shown as NVIDIA (a private org membership, or no `@nvidia.com` commits) declare it the same way.
+
+A company's email domain is mapped by a maintainer under `email_domains` (`example.com: Example Corp`), which covers everyone who commits with it. `data.json` lists
+`unmapped_domains`, the most common non-free domains seen on unaffiliated contributors, as candidates. NVIDIA is never added this way except `nvidia.com`.
 
 ## Company names
 

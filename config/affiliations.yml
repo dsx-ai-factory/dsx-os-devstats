@@ -1,6 +1,7 @@
 # Who works where. A company is named only by: a login declared by that person in a pull request (login_overrides, then
-# dated_affiliations), an @nvidia.com author or Signed-off-by email, or public membership of an NVIDIA-owned GitHub org.
-# Everyone else is Unaffiliated. Nothing is inferred from profile text, other emails or other companies' orgs (docs/affiliation.md).
+# dated_affiliations), a company email on a commit or Signed-off-by trailer (email_domains; NVIDIA only for @nvidia.com), or
+# public membership of an NVIDIA-owned GitHub org. Everyone else is Unaffiliated. Nothing is inferred from profile text,
+# a profile or other-commit email, or other companies' orgs (docs/affiliation.md).
 # login_overrides: only the person themselves adds their own line (tools/check_affiliations.py checks the pull request author).
 # People with employers over time (docs/affiliation.md): `from` is the first day at a company, `until` the first day after it.
 # `emails` are for commits that carry no login. Add a comment saying who the entry is for and why.
@@ -14,7 +15,79 @@ internal_companies:
 - NVIDIA
 email_domains:
   nvidia.com: NVIDIA
-
+  cornell.edu: Cornell University
+  suse.com: SUSE
+  redhat.com: Red Hat
+  google.com: Google
+  microsoft.com: Microsoft
+  vmware.com: Broadcom
+  broadcom.com: Broadcom
+  canonical.com: Canonical
+  intel.com: Intel
+  amd.com: AMD
+  ibm.com: IBM
+  oracle.com: Oracle
+  dell.com: Dell
+  hpe.com: HPE
+  coreweave.com: CoreWeave
+  vcluster.com: Loft Labs
+  loft.sh: Loft Labs
+  together.ai: Together AI
+  crusoe.ai: Crusoe
+  mirantis.com: Mirantis
+  mistral.ai: Mistral AI
+  lambdal.com: Lambda
+  vessl.ai: VESSL AI
+  daocloud.io: DaoCloud
+  ucsb.edu: UC Santa Barbara
+  seas.upenn.edu: University of Pennsylvania
+  sktelecom.com: SK Telecom
+  reflection.ai: Reflection AI
+  reflectionai.com: Reflection AI
+  kanzhun.com: Kanzhun
+  mundiapolis.ma: Mundiapolis University
+  nutanix.com: Nutanix
+  meshy.ai: Meshy AI
+  clockwork.io: Clockwork
+  philips.com: Philips
+  kaiko.ai: Kaiko
+  armada.ai: Armada
+  brainomix.com: Brainomix
+  lakala.com: Lakala
+  volkswagen.co.in: Volkswagen
+  sjtu.edu.cn: Shanghai Jiao Tong University
+  ucsd.edu: UC San Diego
+  ucla.edu: UC Los Angeles
+  eng.ox.ac.uk: University of Oxford
+  sap.com: SAP
+  baseten.co: Baseten
+  bytedance.com: ByteDance
+  heygen.com: HeyGen
+  hcompany.ai: H Company
+  lyceum.technology: Lyceum
+  latitude.sh: Latitude.sh
+  osc.edu: Ohio Supercomputer Center
+  usc.edu: University of Southern California
+  umich.edu: University of Michigan
+  applied.co: Applied Intuition
+  lambda.ai: Lambda
+  anthropic.com: Anthropic
+  canva.com: Canva
+  cast.ai: Cast AI
+  siderolabs.com: Sidero Labs
+  inworld.ai: Inworld AI
+  opera.com: Opera
+  musinsa.com: Musinsa
+  zattoo.com: Zattoo
+  postfinance.ch: PostFinance
+  parallel.ai: Parallel Web Systems
+  interval360.com: Interval 360
+  jh.edu: Johns Hopkins University
+  uw.edu: University of Washington
+  siu.edu: Southern Illinois University Carbondale
+  g.skku.edu: Sungkyunkwan University
+  robots.ox.ac.uk: University of Oxford
+  mail.polimi.it: Politecnico di Milano
 company_aliases:
   aws: AWS
   datadog: Datadog

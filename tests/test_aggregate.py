@@ -268,10 +268,10 @@ class NormalizeCompaniesTest(unittest.TestCase):
 class RealConfigPolicyTest(unittest.TestCase):
     """config/affiliations.yml names a company only through @nvidia.com email, an NVIDIA-owned org, or a person's own pull request."""
 
-    def test_the_shipped_config_maps_only_nvidia(self):
+    def test_the_shipped_config_maps_nvidia_only_by_nvidia_com_and_its_orgs(self):
         import yaml
         raw = yaml.safe_load((ROOT / "config" / "affiliations.yml").read_text(encoding="utf-8"))
-        self.assertEqual(raw["email_domains"], {"nvidia.com": "NVIDIA"})
+        self.assertEqual([d for d, c in raw["email_domains"].items() if c == "NVIDIA"], ["nvidia.com"])  # not run.ai, not a misspelling
         self.assertEqual(set(raw["org_companies"].values()), {"NVIDIA"})
         self.assertNotIn("non_companies", raw)  # profile text is not read at all
 
@@ -281,7 +281,8 @@ class RealConfigPolicyTest(unittest.TestCase):
         self.assertEqual(aggregate.resolve_company("x", p, {}, cfg), ("NVIDIA", "email"))
         self.assertEqual(aggregate.resolve_company("x", {"emails": {}, "signoffs": {"a@nvidia.com": "2026-01-01"}}, {}, cfg), ("NVIDIA", "signoff"))
         self.assertEqual(aggregate.resolve_company("x", {"emails": {}, "signoffs": {}}, {"orgs": ["dsx-ai-factory"]}, cfg), ("NVIDIA", "org"))
-        for p, profile in (({"emails": {"dev@redhat.com": "2026-01-01"}, "signoffs": {}}, {}),
+        self.assertEqual(aggregate.resolve_company("x", {"emails": {"dev@redhat.com": "2026-01-01"}, "signoffs": {}}, {}, cfg), ("Red Hat", "email"))  # a company email names the company
+        for p, profile in (({"emails": {"dev@run.ai": "2026-01-01"}, "signoffs": {}}, {}),
                            ({"emails": {}, "signoffs": {}}, {"orgs": ["redhat", "google"]}),
                            ({"emails": {}, "signoffs": {}}, {"company": "NVIDIA", "email": "x@nvidia.com", "event_emails": ["x@nvidia.com"]})):
             self.assertEqual(aggregate.resolve_company("x", p, profile, cfg), (aggregate.UNKNOWN, "unknown"))
