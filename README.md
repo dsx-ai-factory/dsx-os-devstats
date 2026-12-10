@@ -26,6 +26,9 @@ split **NVIDIA / External / Unaffiliated**.
 ## Using the dashboard
 
 - A "?" beside each section explains its terms.
+- To look at a few repositories together, tick them in the Groups and Repositories tables, or type a name in **Add a
+  repository or group**. **Copy link** in the selection bar shares exactly that selection
+  (`?repos=a,b,c`; `?repo=name` and `?group=name` also work), and **Show all repositories** clears it.
 - The dates, the repository or group, and the open Contributions and Health view are in the page address, so a link opens
   the same slice (a choice such as Table or Map, and the search boxes, are not). Clicking the title in the top bar resets
   everything.
@@ -44,6 +47,11 @@ split **NVIDIA / External / Unaffiliated**.
 
 Inspired by [CNCF DevStats](https://devstats.cncf.io/).
 
+## Contributing
+
+Pull requests are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md), [GOVERNANCE.md](GOVERNANCE.md) and
+[MAINTAINERS.md](MAINTAINERS.md). Report security issues as described in [SECURITY.md](SECURITY.md).
+
 ## Quick start
 
 ```bash
@@ -56,8 +64,9 @@ Requires Python 3.11+ and PyYAML (`requirements.txt`).
 
 ## Documentation
 
-See [docs/](docs/README.md): [architecture](docs/architecture.md), [company affiliation](docs/affiliation.md),
-[development](docs/development.md), [publishing](docs/publishing.md), [roadmap](docs/roadmap.md).
+See [docs/](docs/README.md): [architecture](docs/architecture.md), [metrics](docs/metrics.md),
+[company affiliation](docs/affiliation.md), [development](docs/development.md), [publishing](docs/publishing.md),
+[roadmap](docs/roadmap.md).
 
 ## License and notices
 
