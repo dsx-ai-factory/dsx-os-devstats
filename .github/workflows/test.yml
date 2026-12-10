@@ -22,4 +22,5 @@ jobs:
         if: github.event_name == 'pull_request'
         env:
           BASE_REF: ${{ github.base_ref }}
-        run: python tools/check_affiliations.py --base "origin/$BASE_REF"
+          AUTHOR: ${{ github.event.pull_request.user.login }}
+        run: python tools/check_affiliations.py --base "origin/$BASE_REF" --author "$AUTHOR"

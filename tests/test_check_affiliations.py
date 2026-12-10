@@ -22,10 +22,10 @@ def new_text(*added):
     return BASE + "".join(f"  {x}\n" for x in added)
 
 
-def run(*added):
+def run(*added, author=None):
     text = new_text(*added)
     n = len(BASE.splitlines())
-    return ca.problems(text, BASE, set(range(n + 1, n + 1 + len(added))))
+    return ca.problems(text, BASE, set(range(n + 1, n + 1 + len(added))), author)
 
 
 class AddedLinesTest(unittest.TestCase):
@@ -99,6 +99,29 @@ class ProblemsTest(unittest.TestCase):
     def test_the_companys_own_pr_does_not_set_the_spelling(self):
         # two new lines spelling one new company two ways: neither is "already spelled" in the base config
         self.assertEqual(run("a: Newco Inc.  # A", "b: Newco  # B"), [])
+
+    def test_a_person_can_only_declare_themselves(self):
+        self.assertEqual(run("alice: NVIDIA  # Alice Smith", author="alice"), [])
+        self.assertEqual(run("alice: NVIDIA  # Alice Smith", author="ALICE"), [])  # logins are not case sensitive
+        out = run("alice: NVIDIA  # Alice Smith", author="bob")
+        self.assertEqual(len(out), 1)
+        self.assertIn("not the pull request author", out[0][1])
+
+    def test_without_an_author_any_login_passes(self):
+        self.assertEqual(run("alice: NVIDIA  # Alice Smith"), [])
+
+    def test_lines_that_were_already_there_are_not_held_to_the_author(self):
+        text = new_text("alice: NVIDIA  # Alice Smith")
+        self.assertEqual(ca.problems(text, BASE, set(), "bob"), [])
+
+    def test_a_dated_entry_is_also_the_authors_own(self):
+        text = BASE + "dated_affiliations:\n  alice:\n    employers:\n      - {company: NVIDIA}\n"
+        n = len(BASE.splitlines())
+        added = set(range(n + 1, n + 5))
+        self.assertEqual(ca.problems(text, BASE, added, "alice"), [])
+        out = ca.problems(text, BASE, added, "bob")
+        self.assertEqual(len(out), 1)
+        self.assertIn("alice", out[0][1])
 
 
 if __name__ == "__main__":

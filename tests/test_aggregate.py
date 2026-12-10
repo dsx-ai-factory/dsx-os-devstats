@@ -14,14 +14,14 @@ import repo_config  # noqa: E402
 
 class AggregateTest(unittest.TestCase):
     def setUp(self):
-        cfg = aggregate.load_cfg(ROOT / "config" / "affiliations.yml")
+        cfg = aggregate.load_cfg(ROOT / "tests" / "fixtures" / "affiliations.yml")
         self.out = aggregate.aggregate(ROOT / "tests" / "fixtures" / "raw", cfg)
         self.by_login = {c["login"]: c for c in self.out["contributors"]}
 
     def test_affiliation_sources(self):
         self.assertEqual(self.by_login["nvdev"]["company"], "NVIDIA")          # email domain
         self.assertEqual(self.by_login["suse-dev"]["company"], "SUSE")         # email domain
-        self.assertEqual(self.by_login["profile-dev"]["company"], "NVIDIA")    # profile "@NVIDIA" alias
+        self.assertEqual(self.by_login["profile-dev"]["company"], aggregate.UNKNOWN)  # profile text names no company
         self.assertEqual(self.by_login["nobody"]["company"], aggregate.UNKNOWN)
 
     def test_signal_sources_and_precedence(self):
@@ -29,11 +29,11 @@ class AggregateTest(unittest.TestCase):
         self.assertEqual(src["nvdev"], "email")
         self.assertEqual(src["signoff-dev"], "signoff")      # noreply author, corporate Signed-off-by
         self.assertEqual(self.by_login["signoff-dev"]["company"], "Red Hat")
-        self.assertEqual(src["event-dev"], "event_email")
-        self.assertEqual(self.by_login["event-dev"]["company"], "AMD")
-        self.assertEqual(src["org-dev"], "org")              # org beats the free-text profile company
+        self.assertEqual(src["event-dev"], "unknown")        # emails in other public commits name no company
+        self.assertEqual(self.by_login["event-dev"]["company"], aggregate.UNKNOWN)
+        self.assertEqual(src["org-dev"], "org")
         self.assertEqual(self.by_login["org-dev"]["company"], "SUSE")
-        self.assertEqual(src["profile-dev"], "profile")
+        self.assertEqual(src["profile-dev"], "unknown")      # profile text names no company
         self.assertEqual(src["nobody"], "unknown")
 
     def test_most_recent_email_wins(self):
@@ -41,8 +41,8 @@ class AggregateTest(unittest.TestCase):
 
     def test_coverage_and_unmapped_domains(self):
         t = self.out["totals"]
-        self.assertEqual(t["attribution"]["unknown"], 2)  # nobody, commenter-only
-        self.assertAlmostEqual(t["coverage"], 1 - 2 / t["contributors"], places=3)
+        self.assertEqual(t["attribution"]["unknown"], 4)  # nobody, commenter-only, profile-dev, event-dev
+        self.assertAlmostEqual(t["coverage"], 1 - 4 / t["contributors"], places=3)
         self.assertIn("example.org", self.out["unmapped_domains"])
 
     def test_subdomain_of_a_mapped_domain_has_the_same_company(self):
@@ -58,7 +58,7 @@ class AggregateTest(unittest.TestCase):
         self.assertGreater(aggregate.UNMAPPED_DOMAINS, 25)
         aggregate.UNMAPPED_DOMAINS, was = 0, aggregate.UNMAPPED_DOMAINS
         try:
-            out = aggregate.aggregate(ROOT / "tests" / "fixtures" / "raw", aggregate.load_cfg(ROOT / "config" / "affiliations.yml"))
+            out = aggregate.aggregate(ROOT / "tests" / "fixtures" / "raw", aggregate.load_cfg(ROOT / "tests" / "fixtures" / "affiliations.yml"))
         finally:
             aggregate.UNMAPPED_DOMAINS = was
         self.assertEqual(out["unmapped_domains"], {})
@@ -80,7 +80,7 @@ class AggregateTest(unittest.TestCase):
         self.assertEqual(self.out["counted"], list(aggregate.DEFAULT_COUNTED))
 
     def test_counted_types_are_configurable(self):
-        cfg = aggregate.load_cfg(ROOT / "config" / "affiliations.yml")
+        cfg = aggregate.load_cfg(ROOT / "tests" / "fixtures" / "affiliations.yml")
         out = aggregate.aggregate(ROOT / "tests" / "fixtures" / "raw", cfg, counted=("commit",))
         by = {c["login"]: c for c in out["contributors"]}
         self.assertEqual(by["nvdev"]["contributions"], 1)
@@ -94,7 +94,7 @@ class AggregateTest(unittest.TestCase):
         self.assertEqual(m["issue_comments"], 0)
 
     def test_self_comments_excluded_unless_configured(self):
-        cfg = aggregate.load_cfg(ROOT / "config" / "affiliations.yml")
+        cfg = aggregate.load_cfg(ROOT / "tests" / "fixtures" / "affiliations.yml")
         out = aggregate.aggregate(ROOT / "tests" / "fixtures" / "raw", cfg, exclude_self_comments=False)
         by = {c["login"]: c for c in out["contributors"]}
         self.assertEqual(by["suse-dev"]["issue_comments"], 2)
@@ -120,15 +120,14 @@ class AggregateTest(unittest.TestCase):
     def test_repo_row_counts(self):
         row = self.out["repos"][0]
         self.assertEqual(row["contributors"], 9)
-        self.assertEqual(row["external_contributors"], 7)  # everyone but the 2 NVIDIA people, incl. 2 with no company
-        self.assertEqual(row["external_companies"], 3)     # SUSE, Red Hat, AMD; NVIDIA and unknown excluded
+        self.assertEqual(row["external_contributors"], 8)  # everyone but the NVIDIA person, incl. 4 with no company
+        self.assertEqual(row["external_companies"], 2)     # SUSE, Red Hat; NVIDIA and unknown excluded
 
-    def test_profile_company_matches_known_names_case_insensitively(self):
-        cfg = aggregate.load_cfg(ROOT / "config" / "affiliations.yml")
+    def test_profile_text_names_no_company(self):
+        cfg = aggregate.load_cfg(ROOT / "tests" / "fixtures" / "affiliations.yml")
         p = {"emails": {}, "signoffs": {}}
-        self.assertEqual(aggregate.resolve_company("x", p, {"company": "Nvidia"}, cfg), ("NVIDIA", "profile"))
-        self.assertEqual(aggregate.resolve_company("x", p, {"company": " @NVIDIA "}, cfg), ("NVIDIA", "profile"))
-        self.assertEqual(aggregate.resolve_company("x", p, {"company": "Acme Inc"}, cfg), ("Acme Inc", "profile"))
+        for text in ("Nvidia", " @NVIDIA ", "Acme Inc", "Red Hat"):
+            self.assertEqual(aggregate.resolve_company("x", p, {"company": text}, cfg), (aggregate.UNKNOWN, "unknown"), text)
 
     def test_load_metrics_rejects_unknown_type(self):
         import tempfile
@@ -145,10 +144,10 @@ class AggregateTest(unittest.TestCase):
         self.assertFalse(self.by_login["nobody"]["external"])  # unknown is not counted as external
         s = self.by_login["suse-dev"]
         self.assertEqual((s["commits"], s["prs"], s["merged_prs"]), (1, 1, 1))
-        self.assertEqual(self.out["totals"]["external_companies"], 3)  # SUSE, Red Hat, AMD
+        self.assertEqual(self.out["totals"]["external_companies"], 2)  # SUSE, Red Hat
 
     def test_login_override_wins(self):
-        cfg = aggregate.load_cfg(ROOT / "config" / "affiliations.yml")
+        cfg = aggregate.load_cfg(ROOT / "tests" / "fixtures" / "affiliations.yml")
         cfg["login_overrides"] = {"nobody": "Acme"}
         out = aggregate.aggregate(ROOT / "tests" / "fixtures" / "raw", cfg)
         self.assertEqual({c["login"]: c for c in out["contributors"]}["nobody"]["company"], "Acme")
@@ -199,7 +198,7 @@ class DotenvTest(unittest.TestCase):
 
 class NormalizeCompaniesTest(unittest.TestCase):
     def setUp(self):
-        self.cfg = aggregate.load_cfg(ROOT / "config" / "affiliations.yml")
+        self.cfg = aggregate.load_cfg(ROOT / "tests" / "fixtures" / "affiliations.yml")
 
     def profile(self, text):
         return aggregate.resolve_company("x", {"emails": {}, "signoffs": {}}, {"company": text}, self.cfg)[0]
@@ -246,13 +245,13 @@ class NormalizeCompaniesTest(unittest.TestCase):
         self.assertEqual(aggregate.merge_variants(counts, self.cfg), {})
 
     def test_aliases_fix_brand_spellings(self):
-        self.assertEqual([self.profile(x) for x in ("aws", "Aws", "VMWARE", "vmware", "Lambda.ai")], ["AWS", "AWS", "VMware", "VMware", "Lambda"])
+        self.assertEqual([aggregate.apply_alias(x, self.cfg) for x in ("aws", "Aws", "VMWARE", "vmware", "Lambda.ai")], ["AWS", "AWS", "VMware", "VMware", "Lambda"])
 
     def test_aliases_apply_after_the_profile_prefix_is_removed(self):
-        self.assertEqual([self.profile(x) for x in ("@Lambda.ai", " @Mistral ", "@AWS")], ["Lambda", "Mistral AI", "AWS"])
+        self.assertEqual([aggregate.apply_alias(x, self.cfg) for x in ("@Lambda.ai", " @Mistral ", "@AWS")], ["Lambda", "Mistral AI", "AWS"])
 
     def test_aliases_apply_to_every_signal(self):
-        cfg = aggregate.load_cfg(ROOT / "config" / "affiliations.yml")
+        cfg = aggregate.load_cfg(ROOT / "tests" / "fixtures" / "affiliations.yml")
         cfg["login_overrides"]["nvdev"] = "Mistral"  # a manual mapping, not a profile
         out = aggregate.aggregate(ROOT / "tests" / "fixtures" / "raw", cfg)
         self.assertEqual({c["login"]: c for c in out["contributors"]}["nvdev"]["company"], "Mistral AI")
@@ -260,22 +259,32 @@ class NormalizeCompaniesTest(unittest.TestCase):
     def test_aliases_apply_to_a_manual_mapping_with_a_leading_at(self):
         for text, want in (("@Mistral", "Mistral AI"), (" @Lambda.ai ", "Lambda"), ("@nvidia", "NVIDIA"), ("@Unlisted Co", "@Unlisted Co")):
             self.assertEqual(aggregate.apply_alias(text, self.cfg), want, text)
-        cfg = aggregate.load_cfg(ROOT / "config" / "affiliations.yml")
+        cfg = aggregate.load_cfg(ROOT / "tests" / "fixtures" / "affiliations.yml")
         cfg["login_overrides"]["nvdev"] = "@Mistral"
         out = aggregate.aggregate(ROOT / "tests" / "fixtures" / "raw", cfg)
         self.assertEqual({c["login"]: c for c in out["contributors"]}["nvdev"]["company"], "Mistral AI")
 
-    def test_profile_text_that_is_not_an_employer_is_unaffiliated(self):
-        for text in ("Unemployed (open for work)", "Independent Consultant", "Self-employed Contractor", "Available for Hire!", "Formerly @RekkaLabs", "Funemployed"):
-            self.assertEqual(self.profile(text), aggregate.UNKNOWN, text)
 
-    def test_real_employers_are_not_mistaken_for_non_companies(self):
-        for text in ("Red Hat", "Exodus", "Excellent Co", "Stripe"):
-            self.assertEqual(self.profile(text), text)
+class RealConfigPolicyTest(unittest.TestCase):
+    """config/affiliations.yml names a company only through @nvidia.com email, an NVIDIA-owned org, or a person's own pull request."""
 
-    def test_a_non_company_does_not_override_a_stronger_signal(self):
-        p = {"emails": {"dev@suse.com": "2026-01-01"}, "signoffs": {}}
-        self.assertEqual(aggregate.resolve_company("x", p, {"company": "Independent"}, self.cfg), ("SUSE", "email"))
+    def test_the_shipped_config_maps_only_nvidia(self):
+        import yaml
+        raw = yaml.safe_load((ROOT / "config" / "affiliations.yml").read_text(encoding="utf-8"))
+        self.assertEqual(raw["email_domains"], {"nvidia.com": "NVIDIA"})
+        self.assertEqual(set(raw["org_companies"].values()), {"NVIDIA"})
+        self.assertNotIn("non_companies", raw)  # profile text is not read at all
+
+    def test_the_shipped_config_resolves_nvidia_only_by_email_or_org(self):
+        cfg = aggregate.load_cfg(ROOT / "config" / "affiliations.yml")
+        p = {"emails": {"dev@nvidia.com": "2026-01-01"}, "signoffs": {}}
+        self.assertEqual(aggregate.resolve_company("x", p, {}, cfg), ("NVIDIA", "email"))
+        self.assertEqual(aggregate.resolve_company("x", {"emails": {}, "signoffs": {"a@nvidia.com": "2026-01-01"}}, {}, cfg), ("NVIDIA", "signoff"))
+        self.assertEqual(aggregate.resolve_company("x", {"emails": {}, "signoffs": {}}, {"orgs": ["dsx-ai-factory"]}, cfg), ("NVIDIA", "org"))
+        for p, profile in (({"emails": {"dev@redhat.com": "2026-01-01"}, "signoffs": {}}, {}),
+                           ({"emails": {}, "signoffs": {}}, {"orgs": ["redhat", "google"]}),
+                           ({"emails": {}, "signoffs": {}}, {"company": "NVIDIA", "email": "x@nvidia.com", "event_emails": ["x@nvidia.com"]})):
+            self.assertEqual(aggregate.resolve_company("x", p, profile, cfg), (aggregate.UNKNOWN, "unknown"))
 
 
 if __name__ == "__main__":
@@ -305,7 +314,7 @@ class StartTest(unittest.TestCase):
             meta = json.loads((raw / "meta.json").read_text()) if (raw / "meta.json").exists() else {}
             meta.pop("since", None)
             (raw / "meta.json").write_text(json.dumps({**meta, "start": "2024-03-01"}))
-            out = aggregate.aggregate(raw, aggregate.load_cfg(ROOT / "config" / "affiliations.yml"))
+            out = aggregate.aggregate(raw, aggregate.load_cfg(ROOT / "tests" / "fixtures" / "affiliations.yml"))
         self.assertEqual(out["window"]["since"], "2024-03-01")
         self.assertNotIn("start", out["window"])
 
@@ -482,7 +491,7 @@ class NoStartTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             raw = Path(d) / "raw"
             shutil.copytree(ROOT / "tests" / "fixtures" / "raw", raw)
-            cfg = aggregate.load_cfg(ROOT / "config" / "affiliations.yml")
+            cfg = aggregate.load_cfg(ROOT / "tests" / "fixtures" / "affiliations.yml")
             (raw / "meta.json").write_text(json.dumps({"start": "2025-01-01", "repo_state": {"demo": {"start": "2020-01-01"}}}))
             self.assertEqual(aggregate.aggregate(raw, cfg)["window"]["since"], "2020-01-01")
             (raw / "meta.json").write_text(json.dumps({"start": "2025-01-01"}))  # older metadata with no repo state
@@ -495,7 +504,7 @@ class NoStartTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             raw = Path(d) / "raw"
             shutil.copytree(ROOT / "tests" / "fixtures" / "raw", raw)
-            cfg = aggregate.load_cfg(ROOT / "config" / "affiliations.yml")
+            cfg = aggregate.load_cfg(ROOT / "tests" / "fixtures" / "affiliations.yml")
             (raw / "meta.json").write_text(json.dumps({"start": None, "repo_state": {"demo": {"start": "2019-02-26"}}}))
             self.assertEqual(aggregate.aggregate(raw, cfg)["repos"][0]["start"], "2019-02-26")
             (raw / "meta.json").write_text(json.dumps({"start": "2025-01-01"}))  # older metadata with no repo state
@@ -509,7 +518,7 @@ class NoStartTest(unittest.TestCase):
             raw = Path(d) / "raw"
             shutil.copytree(ROOT / "tests" / "fixtures" / "raw", raw)
             (raw / "meta.json").write_text(json.dumps({"start": None, "repo_state": {"demo": {"start": "2019-02-26"}, "removed": {"start": "2017-04-14"}}}))
-            out = aggregate.aggregate(raw, aggregate.load_cfg(ROOT / "config" / "affiliations.yml"))
+            out = aggregate.aggregate(raw, aggregate.load_cfg(ROOT / "tests" / "fixtures" / "affiliations.yml"))
         self.assertEqual(out["window"]["since"], "2019-02-26")  # a repo that is no longer tracked does not move the start
 
 
@@ -518,7 +527,7 @@ class MissingDataTest(unittest.TestCase):
         import tempfile
         with tempfile.TemporaryDirectory() as d:
             with self.assertRaises(SystemExit) as cm:
-                aggregate.aggregate(d, aggregate.load_cfg(ROOT / "config" / "affiliations.yml"))
+                aggregate.aggregate(d, aggregate.load_cfg(ROOT / "tests" / "fixtures" / "affiliations.yml"))
             self.assertIn("devstats.py", str(cm.exception))
 
 
@@ -692,12 +701,13 @@ class ProfileCapTest(unittest.TestCase):
 
 class ProfileEmailTest(unittest.TestCase):
     def setUp(self):
-        self.cfg = aggregate.load_cfg(ROOT / "config" / "affiliations.yml")
+        self.cfg = aggregate.load_cfg(ROOT / "tests" / "fixtures" / "affiliations.yml")
 
-    def test_profile_email_domain_names_the_company_after_the_commit_signals(self):
+    def test_profile_email_event_emails_and_profile_text_name_no_company(self):
         p = {"emails": {}, "signoffs": {}}
-        self.assertEqual(aggregate.resolve_company("x", p, {"email": "x@nutanix.com", "company": "Elsewhere"}, self.cfg), ("Nutanix", "profile_email"))
-        self.assertEqual(aggregate.resolve_company("x", p, {"email": "x@gmail.com"}, self.cfg)[1], "unknown")  # free mail says nothing
+        profile = {"email": "x@nutanix.com", "event_emails": ["x@amd.com"], "company": "Elsewhere"}
+        self.assertEqual(aggregate.resolve_company("x", p, profile, self.cfg), (aggregate.UNKNOWN, "unknown"))
+        self.assertEqual(aggregate.resolve_company("x", {"emails": {"x@suse.com": "2026-01-01"}, "signoffs": {}}, profile, self.cfg), ("SUSE", "email"))
         self.assertEqual(aggregate.resolve_company("x", {"emails": {"x@suse.com": ""}, "signoffs": {}}, {"email": "x@nutanix.com"}, self.cfg), ("SUSE", "email"))
 
 
@@ -720,7 +730,7 @@ class PulseTest(unittest.TestCase):
         import tempfile
         if not shutil.which("node"):
             self.skipTest("node is not installed")
-        out = aggregate.aggregate(ROOT / "tests" / "fixtures" / "raw", aggregate.load_cfg(ROOT / "config" / "affiliations.yml"))
+        out = aggregate.aggregate(ROOT / "tests" / "fixtures" / "raw", aggregate.load_cfg(ROOT / "tests" / "fixtures" / "affiliations.yml"))
         with tempfile.TemporaryDirectory() as d:
             (Path(d) / "data.json").write_text(json.dumps(out))
             subprocess.run(["node", str(ROOT / "tools" / "pulse.js"), str(Path(d) / "data.json"), d], check=True, capture_output=True)
@@ -750,14 +760,14 @@ class PulseTest(unittest.TestCase):
         self.assertGreaterEqual(k["bus_factor"], 1)
         self.assertIsNone(pulse["windows"]["all"]["previous"])                       # nothing precedes all time
         top = pulse["windows"]["all"]["top_external_companies"]
-        self.assertEqual(len(top), 3)                                                 # SUSE, Red Hat, AMD in the fixtures
+        self.assertEqual(len(top), 2)                                                 # SUSE, Red Hat in the fixtures
         self.assertEqual([c["contributions"] for c in top], sorted((c["contributions"] for c in top), reverse=True))
         self.assertEqual(sum(k["types"].values()), k["contributions"]["total"])  # the four types add up to the contribution total
 
 
 class MergedAndTiersTest(unittest.TestCase):
     def setUp(self):
-        self.out = aggregate.aggregate(ROOT / "tests" / "fixtures" / "raw", aggregate.load_cfg(ROOT / "config" / "affiliations.yml"))
+        self.out = aggregate.aggregate(ROOT / "tests" / "fixtures" / "raw", aggregate.load_cfg(ROOT / "tests" / "fixtures" / "affiliations.yml"))
 
     def test_merged_prs_are_listed_by_merge_day(self):
         merged = self.out["activity"]["merged"]
@@ -788,7 +798,7 @@ class PercentLabelTest(unittest.TestCase):
 
 class ExcludedAccountsTest(unittest.TestCase):
     def test_excluded_accounts_are_listed_with_their_kind_and_counts(self):
-        cfg = aggregate.load_cfg(ROOT / "config" / "affiliations.yml")
+        cfg = aggregate.load_cfg(ROOT / "tests" / "fixtures" / "affiliations.yml")
         out = aggregate.aggregate(ROOT / "tests" / "fixtures" / "raw", cfg)
         by = {e["login"]: e for e in out["excluded"]}
         self.assertEqual({"dependabot[bot]", "renovate[bot]"} & set(by), {"dependabot[bot]", "renovate[bot]"})
@@ -816,7 +826,7 @@ class DirectCommitTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             (Path(d) / "repos.json").write_text(json.dumps([{"name": "r", "full_name": "o/r", "stargazers_count": 0, "html_url": "u"}]))
             (Path(d) / "r.json").write_text(json.dumps({"commits": commits, "prs": prs, "issues": [], "comments": []}))
-            return aggregate.aggregate(d, aggregate.load_cfg(ROOT / "config" / "affiliations.yml"))
+            return aggregate.aggregate(d, aggregate.load_cfg(ROOT / "tests" / "fixtures" / "affiliations.yml"))
 
     def test_only_direct_commits_count(self):
         c = lambda sha, **kw: {"sha": sha, "login": "dev", "name": "Dev", "email": "d@example.org", "date": "2026-10-01T00:00:00Z", "signoffs": [], **kw}
@@ -864,7 +874,7 @@ class PrTimelineTest(unittest.TestCase):
     def build(self, prs, comments):
         import json
         import tempfile
-        cfg = aggregate.load_cfg(ROOT / "config" / "affiliations.yml")
+        cfg = aggregate.load_cfg(ROOT / "tests" / "fixtures" / "affiliations.yml")
         with tempfile.TemporaryDirectory() as tmp:
             raw = Path(tmp)
             (raw / "repos.json").write_text(json.dumps([{"name": "r", "full_name": "o/r", "stargazers_count": 0, "html_url": "u"}]), encoding="utf-8")
@@ -906,7 +916,7 @@ class PrTimelineTest(unittest.TestCase):
 class CountryTest(unittest.TestCase):
     def setUp(self):
         import locations
-        self.cfg = aggregate.load_cfg(ROOT / "config" / "affiliations.yml")
+        self.cfg = aggregate.load_cfg(ROOT / "tests" / "fixtures" / "affiliations.yml")
         self.loc = locations.load_locations(ROOT / "config" / "locations.yml")
         self.raw = ROOT / "tests" / "fixtures" / "raw"
 
@@ -985,7 +995,7 @@ class GroupsTest(unittest.TestCase):
         self.assertEqual(self.load("repos: [Org/Repo]\ngroups:\n  - {name: G, repos: [org/repo]}\n"), [("G", ["org/repo"])])
 
     def test_aggregate_lists_groups_and_marks_each_repo(self):
-        cfg = aggregate.load_cfg(ROOT / "config" / "affiliations.yml")
+        cfg = aggregate.load_cfg(ROOT / "tests" / "fixtures" / "affiliations.yml")
         out = aggregate.aggregate(ROOT / "tests" / "fixtures" / "raw", cfg, groups=[("Empty", ["o/other"]), ("Demo", ["o/demo"])])
         self.assertEqual(out["groups"], [{"name": "Ungrouped", "repos": ["demo"]}])  # the fixture repo has no full name, so it matches neither
         self.assertEqual(out["repos"][0]["group"], "Ungrouped")

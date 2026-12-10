@@ -92,8 +92,6 @@ def load_cfg(path):
                        **{b.lower(): "unlinked email" for b in cfg.get("unlinked_authors", [])}}
     names = [*cfg["internal_companies"], *cfg["email_domains"].values(), *cfg["org_companies"].values(), *cfg["company_aliases"].values()]
     cfg["canonical"] = {n.lower(): n for n in names}  # "Nvidia" / "NVIDIA " in a profile -> "NVIDIA"
-    # profile text that says what someone does or did, not who employs them ("Unemployed", "Independent", "Formerly @x")
-    cfg["non_company_re"] = re.compile("|".join(f"(?:{p})" for p in cfg.get("non_companies", [])), re.I) if cfg.get("non_companies") else None
     return cfg
 
 
@@ -172,7 +170,7 @@ def _domain_company(emails, cfg):
 
 
 def resolve_company(login, p, profile, cfg):
-    """Return (company, source). Sources, strongest first: manual, dated, email, signoff, event_email, profile_email, org, profile."""
+    """Return (company, source). Sources, strongest first: manual, dated (both declared in a pull request), email, signoff, org. Nothing else names a company."""
     entry = cfg["dated"].find(login, p["emails"])  # a hand-written entry with dates; p["history"] keeps the periods whichever signal wins
     if entry:
         p["history"] = entry["periods"]
@@ -188,22 +186,10 @@ def resolve_company(login, p, profile, cfg):
     company = _domain_company(p["signoffs"], cfg)
     if company:
         return company, "signoff"
-    company = _domain_company({e: "" for e in profile.get("event_emails", [])}, cfg)
-    if company:
-        return company, "event_email"
-    company = _domain_company({profile["email"]: ""} if profile.get("email") else {}, cfg)  # the email shown on their GitHub profile
-    if company:
-        return company, "profile_email"
     for org in profile.get("orgs", []):
         company = cfg["org_companies"].get(org.lower())
         if company:
             return company, "org"
-    c = (profile.get("company") or "").strip()
-    if c and not (cfg.get("non_company_re") and cfg["non_company_re"].search(c)):
-        key = c.lstrip("@").strip().lower()
-        name = cfg["company_aliases"].get(c.lower()) or cfg["company_aliases"].get(key) or cfg["canonical"].get(key) or c.lstrip("@").strip()
-        if name:
-            return name, "profile"
     return UNKNOWN, "unknown"
 
 
@@ -509,7 +495,7 @@ def main(argv=None):
     t = out["totals"]
     print(f"affiliation sources: {t['attribution']} (coverage {t['coverage']:.0%})")
     if out["unmapped_domains"]:
-        print(f"unmapped email domains (add to config/affiliations.yml?), top 25 of {len(out['unmapped_domains'])}:", dict(list(out["unmapped_domains"].items())[:25]))
+        print(f"email domains of unaffiliated people (informational, companies are not inferred from them), top 25 of {len(out['unmapped_domains'])}:", dict(list(out["unmapped_domains"].items())[:25]))
     print(f"{t['contributors']} contributors ({t['external_contributors']} external) from {t['companies']} companies across {t['repos']} repos")
 
 
