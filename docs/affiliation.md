@@ -1,7 +1,7 @@
 # Company affiliation
 
 DevStats names a company only when the evidence is firm. Each contributor gets a company **and the signal that decided it**
-(the "Basis" in the dashboard). Signals, strongest first (configured in `config/affiliations.yml`):
+(shown when you hover a company in the contributor table). Signals, strongest first (configured in `config/affiliations.yml`):
 
 1. `manual`: the person declared themselves, with a pull request that adds a `login_overrides` line
 2. `dated`: the person declared their employers over time, under `dated_affiliations` ([employers over time](#employers-over-time)); today's employer is used
