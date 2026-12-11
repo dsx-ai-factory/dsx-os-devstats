@@ -14,9 +14,10 @@ flowchart LR
 3. `signoff`: the same for a `Signed-off-by:` (DCO) trailer
 4. `profile_email`: the same for the email the person shows publicly on their GitHub profile
 5. `org`: public membership of a company's own GitHub org, listed in `org_companies` (`nvidia` and `dsx-ai-factory` for NVIDIA, `redhat` for Red Hat)
-6. `profile`: the company typed in the company field of their GitHub profile; NVIDIA only when it says exactly "NVIDIA" or "Run:ai" (which NVIDIA owns). Text that is not an employer ("Unemployed", "Independent") is skipped. It is the weakest signal, because GitHub does not verify the field
+6. `profile`: the company typed in the company field of their GitHub profile, never NVIDIA (text that names NVIDIA is skipped). Text that is not an employer ("Unemployed", "Independent") is skipped too. It is the weakest signal, because GitHub does not verify the field
 
-NVIDIA is named only by `nvidia.com` and `run.ai` (Run:ai, which NVIDIA owns), by an NVIDIA org, or by exactly "NVIDIA" or "Run:ai" on a profile.
+NVIDIA is named only by an `nvidia.com` email, an NVIDIA org, or a person's own pull request. A profile that says "NVIDIA" does not count, and neither does a `run.ai` email.
+Run:ai is a company of its own here: someone who types "Run:ai" on their profile shows as Run:ai until they join the NVIDIA GitHub org (public membership), and the next nightly run then shows them as NVIDIA.
 
 **Nothing else names a company.** A personal email, emails the person used in commits outside the tracked repositories, or a hand-made guess are not used. Everyone
 else is **Unaffiliated** until they declare a company with a pull request. `Co-authored-by:` trailers are not used either: they name
@@ -46,7 +47,7 @@ comment saying who the person is, and a company that is already in the file must
 To change or withdraw your entry, open another pull request.
 
 A company's email domain is mapped by a maintainer under `email_domains` (`example.com: Example Corp`), which covers everyone who commits with it. `data.json` lists
-`unmapped_domains`, the most common non-free domains seen on unaffiliated contributors, as candidates. NVIDIA is never added this way except `nvidia.com` and `run.ai`.
+`unmapped_domains`, the most common non-free domains seen on unaffiliated contributors, as candidates. NVIDIA is never added this way except `nvidia.com`.
 
 ## Company names
 

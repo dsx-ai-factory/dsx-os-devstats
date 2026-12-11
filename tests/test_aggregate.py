@@ -21,7 +21,7 @@ class AggregateTest(unittest.TestCase):
     def test_affiliation_sources(self):
         self.assertEqual(self.by_login["nvdev"]["company"], "NVIDIA")          # email domain
         self.assertEqual(self.by_login["suse-dev"]["company"], "SUSE")         # email domain
-        self.assertEqual(self.by_login["profile-dev"]["company"], "NVIDIA")    # "@NVIDIA" typed on the profile
+        self.assertEqual(self.by_login["profile-dev"]["company"], aggregate.UNKNOWN)  # "@NVIDIA" typed on the profile does not make anyone NVIDIA
         self.assertEqual(self.by_login["nobody"]["company"], aggregate.UNKNOWN)
 
     def test_signal_sources_and_precedence(self):
@@ -33,7 +33,7 @@ class AggregateTest(unittest.TestCase):
         self.assertEqual(self.by_login["event-dev"]["company"], aggregate.UNKNOWN)
         self.assertEqual(src["org-dev"], "org")
         self.assertEqual(self.by_login["org-dev"]["company"], "SUSE")
-        self.assertEqual(src["profile-dev"], "profile")      # exactly "NVIDIA" on the profile
+        self.assertEqual(src["profile-dev"], "unknown")      # NVIDIA typed on the profile is not a signal
         self.assertEqual(src["nobody"], "unknown")
 
     def test_most_recent_email_wins(self):
@@ -41,8 +41,8 @@ class AggregateTest(unittest.TestCase):
 
     def test_coverage_and_unmapped_domains(self):
         t = self.out["totals"]
-        self.assertEqual(t["attribution"]["unknown"], 3)  # nobody, commenter-only, event-dev
-        self.assertAlmostEqual(t["coverage"], 1 - 3 / t["contributors"], places=3)
+        self.assertEqual(t["attribution"]["unknown"], 4)  # nobody, commenter-only, event-dev, profile-dev
+        self.assertAlmostEqual(t["coverage"], 1 - 4 / t["contributors"], places=3)
         self.assertIn("example.org", self.out["unmapped_domains"])
 
     def test_subdomain_of_a_mapped_domain_has_the_same_company(self):
@@ -120,18 +120,21 @@ class AggregateTest(unittest.TestCase):
     def test_repo_row_counts(self):
         row = self.out["repos"][0]
         self.assertEqual(row["contributors"], 9)
-        self.assertEqual(row["external_contributors"], 7)  # everyone but the two NVIDIA people, incl. 3 with no company
+        self.assertEqual(row["external_contributors"], 8)  # everyone but the one NVIDIA person, incl. 4 with no company
         self.assertEqual(row["external_companies"], 2)     # SUSE, Red Hat; NVIDIA and unknown excluded
 
-    def test_profile_text_names_a_company_and_nvidia_only_when_exact(self):
+    def test_profile_text_names_a_company_but_never_nvidia(self):
         cfg = aggregate.load_cfg(ROOT / "tests" / "fixtures" / "affiliations.yml")
         p = {"emails": {}, "signoffs": {}}
-        for text in ("@NVIDIA-AI-IOT", "NVIDIA Research", "Formerly NVIDIA", "Run:ai Labs", "Formerly Run.ai", "Unemployed", "Independent", "Independent Software Engineer", "student", "A Student", "PhD Student at MIT", "Student @MIT", "CS student", "Retired", "Retired from Acme", ""):
+        for text in ("NVIDIA", "Nvidia", " @NVIDIA ", "@nvidia", "@NVIDIA-AI-IOT", "NVIDIA Research", "Formerly NVIDIA", "Formerly Run.ai", "Unemployed", "Independent", "Independent Software Engineer", "student", "A Student", "PhD Student at MIT", "Student @MIT", "CS student", "Retired", "Retired from Acme", ""):
             self.assertEqual(aggregate.resolve_company("x", p, {"company": text}, cfg), (aggregate.UNKNOWN, "unknown"), text)
         for text in ("Independent Security Labs", "Student Beans", "Retired Games", "Studentbeans"):  # an employer whose name starts with a status word
             self.assertEqual(aggregate.resolve_company("x", p, {"company": text}, cfg), (text, "profile"), text)
-        for text in ("NVIDIA", "Nvidia", "nvidia", " @NVIDIA ", "@nvidia", "Run:ai", "Run.ai", "Run AI", "RunAI", "@runai"):  # exactly NVIDIA or Run:ai (NVIDIA-owned), with or without the @
-            self.assertEqual(aggregate.resolve_company("x", p, {"company": text}, cfg), ("NVIDIA", "profile"), text)
+        for text, shown in (("Run:ai", "Run:ai"), ("RunAI", "Run:ai"), (" @runai ", "Run:ai"), ("Run:ai Labs", "Run:ai Labs")):  # Run:ai is an ordinary company on a profile, not NVIDIA
+            self.assertEqual(aggregate.resolve_company("x", p, {"company": text}, cfg), (shown, "profile"), text)
+        self.assertEqual(aggregate.resolve_company("x", p, {"company": "NVIDIA", "orgs": ["nvidia"]}, cfg), ("NVIDIA", "org"))        # NVIDIA org membership is what makes NVIDIA
+        self.assertEqual(aggregate.resolve_company("x", p, {"company": "Run:ai", "orgs": ["nvidia"]}, cfg), ("NVIDIA", "org"))       # a Run:ai person who joins the org becomes NVIDIA
+        self.assertEqual(aggregate.resolve_company("x", {"emails": {"x@run.ai": "2026-01-01"}, "signoffs": {}}, {}, cfg), (aggregate.UNKNOWN, "unknown"))  # run.ai is not mapped
         self.assertEqual(aggregate.resolve_company("x", p, {"company": "@upbound"}, cfg), ("upbound", "profile"))
         self.assertEqual(aggregate.resolve_company("x", p, {"company": "CMU Silicon Valley"}, cfg), ("CMU Silicon Valley", "profile"))
         self.assertEqual(aggregate.resolve_company("x", p, {"company": " red hat "}, cfg), ("Red Hat", "profile"))  # the configured spelling
@@ -279,13 +282,13 @@ class RealConfigPolicyTest(unittest.TestCase):
     def test_the_shipped_config_maps_nvidia_only_by_nvidia_com_and_nvidia_orgs(self):
         import yaml
         raw = yaml.safe_load((ROOT / "config" / "affiliations.yml").read_text(encoding="utf-8"))
-        self.assertEqual([d for d, c in raw["email_domains"].items() if c == "NVIDIA"], ["nvidia.com", "run.ai"])  # NVIDIA and Run:ai, no misspellings
+        self.assertEqual([d for d, c in raw["email_domains"].items() if c == "NVIDIA"], ["nvidia.com"])  # only nvidia.com: no Run:ai, no misspellings
         self.assertEqual({o for o, c in raw["org_companies"].items() if c == "NVIDIA"}, {"nvidia", "dsx-ai-factory"})  # the NVIDIA-owned orgs
         self.assertEqual(raw["org_companies"]["redhat"], "Red Hat")  # other companies map their own orgs too
         self.assertIn("non_companies", raw)  # profile text that is not an employer is skipped
         self.assertIn("opt_out", raw)  # the list people add themselves to (see docs/affiliation.md#leaving-the-dashboard)
 
-    def test_the_shipped_config_resolves_nvidia_by_email_org_or_exact_profile_text(self):
+    def test_the_shipped_config_resolves_nvidia_by_email_or_org_only(self):
         cfg = aggregate.load_cfg(ROOT / "config" / "affiliations.yml")
         p = {"emails": {"dev@nvidia.com": "2026-01-01"}, "signoffs": {}}
         self.assertEqual(aggregate.resolve_company("x", p, {}, cfg), ("NVIDIA", "email"))
@@ -295,7 +298,12 @@ class RealConfigPolicyTest(unittest.TestCase):
         self.assertEqual(aggregate.resolve_company("x", {"emails": {}, "signoffs": {}}, {"orgs": ["redhat"]}, cfg), ("Red Hat", "org"))
         self.assertEqual(aggregate.resolve_company("x", {"emails": {}, "signoffs": {}}, {"orgs": ["redhat"], "email": "x@suse.com"}, cfg), ("SUSE", "profile_email"))  # a profile email beats an org
         self.assertEqual(aggregate.resolve_company("x", {"emails": {}, "signoffs": {}}, {"orgs": ["redhat"], "company": "Acme"}, cfg), ("Red Hat", "org"))  # and an org beats the profile text
-        for p, profile in (({"emails": {"dev@nvdia.com": "2026-01-01"}, "signoffs": {}}, {}),
+        none = {"emails": {}, "signoffs": {}}
+        self.assertEqual(aggregate.resolve_company("x", none, {"company": "Run:ai"}, cfg), ("Run:ai", "profile"))           # Run:ai on a profile is a company of its own
+        self.assertEqual(aggregate.resolve_company("x", none, {"company": "RunAI", "orgs": ["nvidia"]}, cfg), ("NVIDIA", "org"))  # until they join the NVIDIA org
+        for p, profile in (({"emails": {"dev@run.ai": "2026-01-01"}, "signoffs": {}}, {}),                      # run.ai is not an NVIDIA signal
+                           (none, {"company": "NVIDIA"}), (none, {"company": "@NVIDIA"}),                      # nor is NVIDIA typed on a profile
+                           ({"emails": {"dev@nvdia.com": "2026-01-01"}, "signoffs": {}}, {}),
                            ({"emails": {}, "signoffs": {}}, {"orgs": ["kubernetes", "cncf"]}),  # not a company's own org
                            ({"emails": {}, "signoffs": {}}, {"company": "NVIDIA Research", "event_emails": ["x@nvidia.com"]})):  # other commits' emails and longer profile text do not name NVIDIA
             self.assertEqual(aggregate.resolve_company("x", p, profile, cfg), (aggregate.UNKNOWN, "unknown"))
