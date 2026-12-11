@@ -173,11 +173,13 @@ def _domain_company(emails, cfg):
 
 def _profile_company(text, cfg):
     """(company, "profile") from the company the person typed on their GitHub profile, else (UNKNOWN, "unknown").
-    Text that is not an employer ("Unemployed") or that mentions an internal company is skipped: NVIDIA is named only by email, org or a pull request."""
+    Text that is not an employer ("Unemployed") is skipped, and so is any longer text that mentions an internal company ("Formerly NVIDIA", "NVIDIA-AI-IOT")."""
     text = (text or "").strip()
     if not text or (cfg.get("non_company_re") and cfg["non_company_re"].search(text)):
         return UNKNOWN, "unknown"
     key = text.lstrip("@").strip().lower()
+    if key == "nvidia":  # exactly NVIDIA, with or without the @ that links the org: a longer value ("Formerly NVIDIA", "NVIDIA-AI-IOT") is not taken as NVIDIA
+        return "NVIDIA", "profile"
     name = cfg["company_aliases"].get(text.lower()) or cfg["company_aliases"].get(key) or cfg["canonical"].get(key) or text.lstrip("@").strip()
     if not name or any(i.lower() in f"{key} {name}".lower() for i in cfg["internal_companies"]) or re.search(r"\brun:?ai\b", key):
         return UNKNOWN, "unknown"
@@ -185,7 +187,7 @@ def _profile_company(text, cfg):
 
 
 def resolve_company(login, p, profile, cfg):
-    """Return (company, source). Sources, strongest first: manual, dated (both declared in a pull request), email, signoff, org, profile (the company the person typed on their own GitHub profile). Profile text never names an internal company such as NVIDIA."""
+    """Return (company, source). Sources, strongest first: manual, dated (both declared in a pull request), email, signoff, org, profile (the company the person typed on their own GitHub profile). Profile text names NVIDIA only when it is exactly "NVIDIA" (any case, with or without the @)."""
     entry = cfg["dated"].find(login, p["emails"])  # a hand-written entry with dates; p["history"] keeps the periods whichever signal wins
     if entry:
         p["history"] = entry["periods"]
