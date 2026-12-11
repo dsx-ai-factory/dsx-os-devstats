@@ -83,7 +83,7 @@ def problems(new_text, base_text, added, author=None):
     """[(line number, message)] for the added lines of the new text. With `author`, an added login must be the author's own."""
     known, section, dated_key, flagged, out = configured_names(base_text), None, None, set(), []
     for number, line in enumerate(new_text.splitlines(), 1):
-        top = re.match(r"^([A-Za-z_]+):(.*)$", line)
+        top = re.match(r"^[\"']?([A-Za-z_]+)[\"']?\s*:(.*)$", line)  # YAML also allows a quoted key and a space before the colon
         if top:
             section, dated_key = top[1], None
             rest = top[2].strip()

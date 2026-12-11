@@ -70,4 +70,4 @@ dated_affiliations:
 ```
 
 One entry per person, found by the GitHub login (the key); only the person themselves adds it. An employer without dates is always
-true, and `Independent` marks a period with no employer. An entry beats the other signals, and a `login_overrides` entry beats it.
+true, and `Independent` marks a period with no employer. An entry beats the other signals once it gives an employer (today's, or the latest one that has started); an entry whose periods are all in the future, or that names no employer, leaves the other signals to decide. A `login_overrides` entry beats it.

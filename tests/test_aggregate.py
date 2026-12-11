@@ -126,9 +126,9 @@ class AggregateTest(unittest.TestCase):
     def test_profile_text_names_a_company_and_nvidia_only_when_exact(self):
         cfg = aggregate.load_cfg(ROOT / "tests" / "fixtures" / "affiliations.yml")
         p = {"emails": {}, "signoffs": {}}
-        for text in ("@NVIDIA-AI-IOT", "NVIDIA Research", "Formerly NVIDIA", "Run:ai Labs", "Formerly Run.ai", "Unemployed", "Independent", "student", "A Student", "Student at MIT", ""):
+        for text in ("@NVIDIA-AI-IOT", "NVIDIA Research", "Formerly NVIDIA", "Run:ai Labs", "Formerly Run.ai", "Unemployed", "Independent", "Independent Software Engineer", "student", "A Student", "PhD Student at MIT", "Student @MIT", "CS student", "Retired", "Retired from Acme", ""):
             self.assertEqual(aggregate.resolve_company("x", p, {"company": text}, cfg), (aggregate.UNKNOWN, "unknown"), text)
-        for text in ("Independent Security Labs", "Student Beans", "Retired Games"):  # an employer whose name starts with a status word
+        for text in ("Independent Security Labs", "Student Beans", "Retired Games", "Studentbeans"):  # an employer whose name starts with a status word
             self.assertEqual(aggregate.resolve_company("x", p, {"company": text}, cfg), (text, "profile"), text)
         for text in ("NVIDIA", "Nvidia", "nvidia", " @NVIDIA ", "@nvidia", "Run:ai", "Run.ai", "Run AI", "RunAI", "@runai"):  # exactly NVIDIA or Run:ai (NVIDIA-owned), with or without the @
             self.assertEqual(aggregate.resolve_company("x", p, {"company": text}, cfg), ("NVIDIA", "profile"), text)

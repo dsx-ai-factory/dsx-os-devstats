@@ -132,6 +132,14 @@ class ProblemsTest(unittest.TestCase):
         self.assertIn("`bob`", out[0][1])
         self.assertEqual(ca.problems(text, base, {n + 3}, "bob"), [])  # bob editing his own entry is fine
 
+    def test_a_quoted_or_spaced_section_header_does_not_hide_the_author_check(self):
+        for header in ('"login_overrides":', "'login_overrides':", "login_overrides :"):
+            text = BASE.replace("login_overrides:", header) + "  bob: NVIDIA  # Bob\n"
+            n = len(BASE.splitlines())
+            out = ca.problems(text, BASE, {n + 1}, "alice")
+            self.assertEqual(len(out), 1, header)
+            self.assertIn("not the pull request author", out[0][1])
+
     def test_an_inline_dated_affiliations_is_rejected_but_the_empty_form_is_not(self):
         n = len(BASE.splitlines())
         inline = BASE + "dated_affiliations: {bob: {employers: [{company: Intel}]}}\n"
