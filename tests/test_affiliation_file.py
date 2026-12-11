@@ -107,7 +107,7 @@ class ResolveTest(unittest.TestCase):
 
     def test_nobody_identified_is_unknown(self):
         self.assertEqual(aggregate.resolve_company("dave", self.person(), {}, self.cfg), (aggregate.UNKNOWN, "unknown"))
-        self.assertEqual(aggregate.resolve_company("dave", self.person(), {"company": "Acme"}, self.cfg), (aggregate.UNKNOWN, "unknown"))  # profile text names no company
+        self.assertEqual(aggregate.resolve_company("dave", self.person(), {"company": "Acme"}, self.cfg), ("Acme", "profile"))  # the company typed on the profile
 
     def test_override_matches_the_login_in_any_capitalisation(self):
         self.cfg["login_overrides"]["octocat"] = "Acme"

@@ -92,6 +92,8 @@ def load_cfg(path):
                        **{b.lower(): "unlinked email" for b in cfg.get("unlinked_authors", [])}}
     names = [*cfg["internal_companies"], *cfg["email_domains"].values(), *cfg["org_companies"].values(), *cfg["company_aliases"].values()]
     cfg["canonical"] = {n.lower(): n for n in names}  # "Nvidia" / "NVIDIA " in a profile -> "NVIDIA"
+    # profile text that says what someone does or did, not who employs them ("Unemployed", "Independent", "Formerly @x")
+    cfg["non_company_re"] = re.compile("|".join(f"(?:{p})" for p in cfg.get("non_companies", [])), re.I) if cfg.get("non_companies") else None
     return cfg
 
 
@@ -169,8 +171,21 @@ def _domain_company(emails, cfg):
     return None
 
 
+def _profile_company(text, cfg):
+    """(company, "profile") from the company the person typed on their GitHub profile, else (UNKNOWN, "unknown").
+    Text that is not an employer ("Unemployed") or that mentions an internal company is skipped: NVIDIA is named only by email, org or a pull request."""
+    text = (text or "").strip()
+    if not text or (cfg.get("non_company_re") and cfg["non_company_re"].search(text)):
+        return UNKNOWN, "unknown"
+    key = text.lstrip("@").strip().lower()
+    name = cfg["company_aliases"].get(text.lower()) or cfg["company_aliases"].get(key) or cfg["canonical"].get(key) or text.lstrip("@").strip()
+    if not name or any(i.lower() in f"{key} {name}".lower() for i in cfg["internal_companies"]) or re.search(r"\brun:?ai\b", key):
+        return UNKNOWN, "unknown"
+    return name, "profile"
+
+
 def resolve_company(login, p, profile, cfg):
-    """Return (company, source). Sources, strongest first: manual, dated (both declared in a pull request), email, signoff, org. Nothing else names a company."""
+    """Return (company, source). Sources, strongest first: manual, dated (both declared in a pull request), email, signoff, org, profile (the company the person typed on their own GitHub profile). Profile text never names an internal company such as NVIDIA."""
     entry = cfg["dated"].find(login, p["emails"])  # a hand-written entry with dates; p["history"] keeps the periods whichever signal wins
     if entry:
         p["history"] = entry["periods"]
@@ -190,7 +205,7 @@ def resolve_company(login, p, profile, cfg):
         company = cfg["org_companies"].get(org.lower())
         if company:
             return company, "org"
-    return UNKNOWN, "unknown"
+    return _profile_company(profile.get("company"), cfg)
 
 
 RECENT_HOURS = 48  # events newer than this keep their timestamp so the page can answer "last 24 hours" exactly

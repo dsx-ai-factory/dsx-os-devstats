@@ -21,7 +21,7 @@ class AggregateTest(unittest.TestCase):
     def test_affiliation_sources(self):
         self.assertEqual(self.by_login["nvdev"]["company"], "NVIDIA")          # email domain
         self.assertEqual(self.by_login["suse-dev"]["company"], "SUSE")         # email domain
-        self.assertEqual(self.by_login["profile-dev"]["company"], aggregate.UNKNOWN)  # profile text names no company
+        self.assertEqual(self.by_login["profile-dev"]["company"], aggregate.UNKNOWN)  # "@NVIDIA" in a profile never names NVIDIA
         self.assertEqual(self.by_login["nobody"]["company"], aggregate.UNKNOWN)
 
     def test_signal_sources_and_precedence(self):
@@ -33,7 +33,7 @@ class AggregateTest(unittest.TestCase):
         self.assertEqual(self.by_login["event-dev"]["company"], aggregate.UNKNOWN)
         self.assertEqual(src["org-dev"], "org")
         self.assertEqual(self.by_login["org-dev"]["company"], "SUSE")
-        self.assertEqual(src["profile-dev"], "unknown")      # profile text names no company
+        self.assertEqual(src["profile-dev"], "unknown")      # NVIDIA is not named by profile text
         self.assertEqual(src["nobody"], "unknown")
 
     def test_most_recent_email_wins(self):
@@ -123,11 +123,15 @@ class AggregateTest(unittest.TestCase):
         self.assertEqual(row["external_contributors"], 8)  # everyone but the NVIDIA person, incl. 4 with no company
         self.assertEqual(row["external_companies"], 2)     # SUSE, Red Hat; NVIDIA and unknown excluded
 
-    def test_profile_text_names_no_company(self):
+    def test_profile_text_names_a_non_nvidia_company_only(self):
         cfg = aggregate.load_cfg(ROOT / "tests" / "fixtures" / "affiliations.yml")
         p = {"emails": {}, "signoffs": {}}
-        for text in ("Nvidia", " @NVIDIA ", "Acme Inc", "Red Hat"):
+        for text in ("Nvidia", " @NVIDIA ", "@NVIDIA-AI-IOT", "NVIDIA Research", "Run:ai", "Unemployed", "Independent", "student", ""):
             self.assertEqual(aggregate.resolve_company("x", p, {"company": text}, cfg), (aggregate.UNKNOWN, "unknown"), text)
+        self.assertEqual(aggregate.resolve_company("x", p, {"company": "@upbound"}, cfg), ("upbound", "profile"))
+        self.assertEqual(aggregate.resolve_company("x", p, {"company": "CMU Silicon Valley"}, cfg), ("CMU Silicon Valley", "profile"))
+        self.assertEqual(aggregate.resolve_company("x", p, {"company": " red hat "}, cfg), ("Red Hat", "profile"))  # the configured spelling
+        self.assertEqual(aggregate.resolve_company("x", {"emails": {"x@suse.com": "2026-01-01"}, "signoffs": {}}, {"company": "Acme"}, cfg), ("SUSE", "email"))  # a company email wins
 
     def test_load_metrics_rejects_unknown_type(self):
         import tempfile
@@ -273,7 +277,7 @@ class RealConfigPolicyTest(unittest.TestCase):
         raw = yaml.safe_load((ROOT / "config" / "affiliations.yml").read_text(encoding="utf-8"))
         self.assertEqual([d for d, c in raw["email_domains"].items() if c == "NVIDIA"], ["nvidia.com", "run.ai"])  # NVIDIA and Run:ai, no misspellings
         self.assertEqual(set(raw["org_companies"].values()), {"NVIDIA"})
-        self.assertNotIn("non_companies", raw)  # profile text is not read at all
+        self.assertIn("non_companies", raw)  # profile text that is not an employer is skipped
 
     def test_the_shipped_config_resolves_nvidia_only_by_email_or_org(self):
         cfg = aggregate.load_cfg(ROOT / "config" / "affiliations.yml")
@@ -284,7 +288,8 @@ class RealConfigPolicyTest(unittest.TestCase):
         self.assertEqual(aggregate.resolve_company("x", {"emails": {"dev@redhat.com": "2026-01-01"}, "signoffs": {}}, {}, cfg), ("Red Hat", "email"))  # a company email names the company
         for p, profile in (({"emails": {"dev@nvdia.com": "2026-01-01"}, "signoffs": {}}, {}),
                            ({"emails": {}, "signoffs": {}}, {"orgs": ["redhat", "google"]}),
-                           ({"emails": {}, "signoffs": {}}, {"company": "NVIDIA", "email": "x@nvidia.com", "event_emails": ["x@nvidia.com"]})):
+                           ({"emails": {}, "signoffs": {}}, {"company": "NVIDIA", "email": "x@nvidia.com", "event_emails": ["x@nvidia.com"]}),  # profile text and other emails never name NVIDIA
+                           ({"emails": {}, "signoffs": {}}, {"company": "@nvidia"})):
             self.assertEqual(aggregate.resolve_company("x", p, profile, cfg), (aggregate.UNKNOWN, "unknown"))
 
 
@@ -704,10 +709,11 @@ class ProfileEmailTest(unittest.TestCase):
     def setUp(self):
         self.cfg = aggregate.load_cfg(ROOT / "tests" / "fixtures" / "affiliations.yml")
 
-    def test_profile_email_event_emails_and_profile_text_name_no_company(self):
+    def test_profile_email_and_event_emails_name_no_company(self):
         p = {"emails": {}, "signoffs": {}}
-        profile = {"email": "x@nutanix.com", "event_emails": ["x@amd.com"], "company": "Elsewhere"}
+        profile = {"email": "x@nutanix.com", "event_emails": ["x@amd.com"]}
         self.assertEqual(aggregate.resolve_company("x", p, profile, self.cfg), (aggregate.UNKNOWN, "unknown"))
+        self.assertEqual(aggregate.resolve_company("x", p, {**profile, "company": "Elsewhere"}, self.cfg), ("Elsewhere", "profile"))
         self.assertEqual(aggregate.resolve_company("x", {"emails": {"x@suse.com": "2026-01-01"}, "signoffs": {}}, profile, self.cfg), ("SUSE", "email"))
         self.assertEqual(aggregate.resolve_company("x", {"emails": {"x@suse.com": ""}, "signoffs": {}}, {"email": "x@nutanix.com"}, self.cfg), ("SUSE", "email"))
 

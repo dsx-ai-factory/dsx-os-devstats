@@ -8,12 +8,14 @@ DevStats names a company only when the evidence is firm. Each contributor gets a
 3. `email`: the author email's domain is in `email_domains` (`nvidia.com` is NVIDIA, `redhat.com` is Red Hat); a host under a mapped domain counts (`a.colossus.nvidia.com` is NVIDIA) and an exact entry beats its parent; the most recent mapped email wins, so job changes are handled. NVIDIA is named only by `nvidia.com` and `run.ai` (Run:ai, which NVIDIA owns)
 4. `signoff`: the same for a `Signed-off-by:` (DCO) trailer, which is often corporate even when the author email is a `noreply` one
 5. `org`: public membership of an NVIDIA-owned GitHub org (`org_companies`: `nvidia`, `dsx-ai-factory`). Only NVIDIA people can be members, and only a public membership is visible
-6. otherwise `Unaffiliated / Unknown`
+6. `profile`: the company the person typed in the company field of their own GitHub profile, shown as written (a leading `@` is dropped and a spelling listed in `company_aliases` is used). Profile text **never names NVIDIA**: a value that mentions NVIDIA or Run:ai is ignored, and text that is not an employer (`non_companies`: "Unemployed", "Independent", "Student" and similar) is skipped. It is the weakest signal, because GitHub does not verify the field
+7. otherwise `Unaffiliated / Unknown`
 
-**Nothing else names a company.** A personal email, the company field of a GitHub profile, a profile email or emails in someone's other commits,
+**Nothing else names a company.** A personal email, a profile email or emails in someone's other commits,
 another company's GitHub org, or a hand-made guess is not used: a commit made with a personal address is treated as made in a
-personal capacity. This is deliberate: DevStats never infers an employer that the person has not declared or that a company address does not show.
-A person with no company email on a commit, who is not in an NVIDIA org, is **Unaffiliated** until they declare a company with a pull request.
+personal capacity. This is deliberate: DevStats never infers an employer that the person has not stated or that a company address does not show.
+A person with no company email on a commit, no NVIDIA org membership and no company on their profile is **Unaffiliated** until they declare a company with a pull request.
+The dashboard shows each person's basis, so a company that comes from profile text is labelled "company listed on their GitHub profile".
 
 `Co-authored-by:` trailers are not used either: they name other people, so they can't be tied to a login.
 PR-only contributors have no commit email, so they can only be attributed by org membership or their own pull request.
