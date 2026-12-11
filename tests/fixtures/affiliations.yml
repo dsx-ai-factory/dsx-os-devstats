@@ -17,7 +17,6 @@ internal_companies:
 - NVIDIA
 email_domains:
   nvidia.com: NVIDIA
-  run.ai: NVIDIA
   cornell.edu: Cornell University
   suse.com: SUSE
   redhat.com: Red Hat
@@ -98,6 +97,7 @@ company_aliases:
   vmware: VMware
   lambda.ai: Lambda
   mistral: Mistral AI
+  runai: Run:ai
   '@nvidia': NVIDIA
   nvidia corporation: NVIDIA
   nvidia corp: NVIDIA
