@@ -79,7 +79,7 @@ jobs:
       - name: Summarize
         run: node tools/pulse.js
       - name: "Publish: gather the site files"
-        run: mkdir -p public && cp site/index.html site/stats.js site/data.json site/world.json site/repos.yml site/NOTICES.txt site/pulse.json site/pulse.svg public/
+        run: mkdir -p public && cp site/index.html site/stats.js site/data.json site/world.json site/repos.yml site/NOTICES.txt site/pulse.json site/pulse.md site/pulse.svg site/llms.txt public/
       - name: "Publish: configure Pages"
         uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
       - name: "Publish: upload the artifact"

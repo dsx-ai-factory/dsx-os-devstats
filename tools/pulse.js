@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 // SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
-// Writes pulse.json (headline numbers) and pulse.svg (a card of them) from site/data.json, using the same
-// calculation as the dashboard (site/stats.js). The card shows the last 30 days unless --window says otherwise.
+// Writes pulse.json (headline numbers), pulse.md (the same numbers as plain text for people and AI agents) and
+// pulse.svg (a card of them) from site/data.json, using the same calculation as the dashboard (site/stats.js).
+// The card shows the last 30 days unless --window says otherwise.
 // Usage: node tools/pulse.js [data.json] [output dir] [--window all|last_7_days|last_30_days]
 const fs = require("fs");
 const path = require("path");
@@ -120,14 +121,46 @@ ${out.join("\n")}
 `;
 }
 
+// The same numbers as pulse.json, as plain Markdown with the definitions an agent needs to read them correctly.
+const who = g => `NVIDIA ${n0(g.nvidia)} (${g.nvidia_label}), External ${n0(g.external)} (${g.external_label}), Unaffiliated ${n0(g.unaffiliated)} (${g.unaffiliated_label})`;
+const vs = (cur, prev) => prev == null ? "" : prev === 0 ? (cur ? "; the previous period had none" : "") : `; ${cur >= prev ? "up" : "down"} ${Math.abs(Math.round(100 * (cur - prev) / prev))}% from ${n0(prev)} in the previous period`;
+
+function digest(p) {
+  const lines = [
+    "# DSX OS DevStats: summary", "",
+    `Refreshed ${pacific(p.generated)}. Data since ${p.since}. ${p.repos.length} repositories: ${p.repos.join(", ")}.`, "",
+    "These are the same numbers the dashboard shows, computed by the same code. `pulse.json` has them as JSON, `data.json` has the full data, and `llms.txt` lists every file.", ""];
+  for (const [name, k] of Object.entries(p.windows)) {
+    const prev = k.previous, t = k.types, nc = k.new_contributors, ph = k.pr_handling;
+    lines.push(`## ${WINDOW_NAMES[name]} (${k.from} to ${k.to})`, "",
+      `- Contributions: ${n0(k.contributions.total)}${vs(k.contributions.total, prev?.contributions.total)}. By who: ${who(k.contributions)}.`,
+      `- By type: ${n0(t.commits)} direct commits, ${n0(t.prs)} PRs, ${n0(t.issues)} issues, ${n0(t.pr_comments)} PR comments, ${n0(t.issue_comments)} issue comments.`,
+      `- Merged PRs: ${n0(k.merged_prs.total)}${vs(k.merged_prs.total, prev?.merged_prs.total)}. By who: ${who(k.merged_prs)}.`,
+      `- Contributors: ${n0(k.contributors.total)}${vs(k.contributors.total, prev?.contributors.total)}. By who: ${who(k.contributors)}.`,
+      `- New contributors: ${n0(nc.total)}${vs(nc.total, nc.previous)}. By who: NVIDIA ${n0(nc.nvidia)}, External ${n0(nc.external)}, Unaffiliated ${n0(nc.unaffiliated)}.`,
+      `- External companies: ${n0(k.external_companies)}${vs(k.external_companies, prev?.external_companies)}. Unaffiliated people are not counted as a company.`,
+      `- Bus factor ${k.bus_factor} (people who account for half of all contributions). Elephant factor ${k.elephant_factor} (companies who account for half of what identified companies contributed).`);
+    if (ph) lines.push(`- PR handling: External PRs opened ${n0(ph.external.opened)}, typical first reply ${dur(ph.external.median_first_reply_minutes)}, ${n0(ph.external.no_response)} with no response. NVIDIA PRs opened ${n0(ph.nvidia.opened)}, typical first reply ${dur(ph.nvidia.median_first_reply_minutes)}.`);
+    if (k.top_external_companies.length) lines.push(`- Top external companies by contributions: ${k.top_external_companies.map(c => `${c.company} ${n0(c.contributions)} (${c.contributors} ${c.contributors === 1 ? "person" : "people"})`).join("; ")}.`);
+    lines.push(`- Contributor tiers: ${k.tiers.map(x => `${x.name} (${x.max == null ? x.min + "+" : x.min === x.max ? x.min : x.min + "-" + x.max} contributions) ${n0(x.total)} people`).join("; ")}.`, "");
+  }
+  lines.push("## Definitions", "",
+    "- **NVIDIA, External, Unaffiliated:** NVIDIA is a person whose company resolves to NVIDIA (including Run:ai). External is a person with another company. Unaffiliated is a person with no public evidence of a company. The rules are in `docs/affiliation.md`.",
+    "- **Contribution:** a direct commit, a PR, an issue, a PR comment or an issue comment. Bots and a person's comments on their own PRs and issues are not counted.",
+    "- **Previous period:** the period of equal length just before the window. Not shown when the data does not cover it.",
+    "- **Typical first reply:** the median time from a PR being opened to its first reply.", "");
+  return lines.join("\n");
+}
+
 if (require.main === module) {
   const args = process.argv.slice(2), i = args.indexOf("--window"), window = i < 0 ? "last_30_days" : args.splice(i, 2)[1];
   if (!WINDOW_NAMES[window]) { console.error(`error: --window must be one of ${Object.keys(WINDOW_NAMES).join(", ")}`); process.exit(2); }
   const [input = "site/data.json", dir = "site"] = args;
   const p = pulse(JSON.parse(fs.readFileSync(input, "utf8")));
   fs.writeFileSync(path.join(dir, "pulse.json"), JSON.stringify(p, null, 1) + "\n");
+  fs.writeFileSync(path.join(dir, "pulse.md"), digest(p));
   fs.writeFileSync(path.join(dir, "pulse.svg"), card(p, window));
   const k = p.windows[window];
-  console.log(`pulse (${WINDOW_NAMES[window].toLowerCase()}): ${k.merged_prs.total} merged PRs (${k.merged_prs.external_pct}% external), ${k.contributors.total} contributors, ${k.external_companies} external companies -> ${dir}/pulse.json, pulse.svg`);
+  console.log(`pulse (${WINDOW_NAMES[window].toLowerCase()}): ${k.merged_prs.total} merged PRs (${k.merged_prs.external_pct}% external), ${k.contributors.total} contributors, ${k.external_companies} external companies -> ${dir}/pulse.json, pulse.md, pulse.svg`);
 }
-module.exports = { pulse, card, repoLines };
+module.exports = { pulse, card, digest, repoLines };

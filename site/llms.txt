@@ -1,0 +1,28 @@
+# DSX OS DevStats
+
+> Open source contribution statistics for the DSX OS repositories: who contributes, from which company, and how fast
+> pull requests are handled. The dashboard page is rendered by JavaScript, so read these files instead.
+
+Everything is static and refreshed daily. `generated` in each JSON file says when. Times are UTC unless a text says Pacific.
+
+## Start here
+
+- [pulse.md](pulse.md): the headline numbers as plain Markdown for all time, the last 7 days and the last 30 days, with the change from the previous period and the definitions.
+- [pulse.json](pulse.json): the same numbers as JSON (`windows.all`, `windows.last_7_days`, `windows.last_30_days`, each with a `previous` period). Field names are described in docs/architecture.md, under Pulse.
+
+## Full data
+
+- [data.json](data.json): every contributor, company, repo and daily activity row the dashboard computes from. Large. Each contributor has a `company` and a `source` (the signal that decided it). Comment text is never stored.
+- [repos.yml](repos.yml): the repositories that are tracked.
+- [stats.js](stats.js): the calculation the dashboard and pulse.json share. Run it on data.json to get any window's numbers.
+
+## How to read the numbers
+
+- NVIDIA, External and Unaffiliated: the rules for a person's company are in https://github.com/dsx-ai-factory/dsx-os-devstats/blob/main/docs/affiliation.md. Unaffiliated means no public evidence of a company, not "independent".
+- What each metric counts: https://github.com/dsx-ai-factory/dsx-os-devstats/blob/main/docs/metrics.md
+
+## Optional
+
+- [pulse.svg](pulse.svg): a summary card image of the last 30 days.
+- [NOTICES.txt](NOTICES.txt): third-party notices.
+- Source code and issues: https://github.com/dsx-ai-factory/dsx-os-devstats

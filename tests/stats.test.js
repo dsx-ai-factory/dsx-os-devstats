@@ -468,3 +468,17 @@ test("a window is kept as typed: an early start is not moved, only a late end is
   assert.match(DevStats.checkWindow("2027-01-01", "2027-02-01", last).error, /^The data ends on 2026-12-04/);  // wholly after the last refresh: the capped end would come before the start
   assert.deepStrictEqual(DevStats.checkWindow("2026-12-04", "2027-02-01", last), { from: "2026-12-04", to: last });  // starting on the last day is fine
 });
+
+test("pulse.md carries the numbers, the change from the previous period and the definitions", () => {
+  const pulse = require("../tools/pulse.js");
+  const people = [{ company: "NVIDIA" }, { company: "Acme" }];
+  const d = { ...data, generated: "2026-03-31T00:00:00Z", window: { since: "2026-01-01" }, contributors: people,
+    activity: { kinds: ["pr"], repos: ["a", "b"], rows: [[0, 0, "2026-03-20", 3], [1, 0, "2026-03-25", 1], [0, 0, "2026-02-25", 1]] } };
+  const p = pulse.pulse(d), md = pulse.digest(p);
+  assert.ok(md.startsWith("# DSX OS DevStats: summary"));
+  for (const h of ["## All time", "## Last 7 days", "## Last 30 days", "## Definitions"]) assert.ok(md.includes(h), h);
+  assert.ok(md.includes("Contributions: 5."));                       // all time: 3 + 1 + 1
+  assert.ok(md.includes("Contributions: 4; up 300% from 1 in the previous period"));  // last 30 days against the 30 before
+  assert.ok(md.includes("NVIDIA 1 (50%), External 1 (50%), Unaffiliated 0 (0%)"));
+  assert.ok(!md.includes("undefined") && !md.includes("NaN"));
+});

@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="data:,">
+<link rel="alternate" type="text/markdown" href="pulse.md" title="Summary as plain text">
+<link rel="alternate" type="application/json" href="pulse.json" title="Summary as JSON">
+<link rel="describedby" type="text/plain" href="llms.txt" title="Guide to the published files">
 <title>DSX OS DevStats</title>
 <style>
   :root { --on-ext:#fff; --bg:#f6f7f9; --card:#fff; --fg:#1b1f24; --muted:#667085; --line:#e4e7ec; --nv:#76b900; --ext:#2563eb; --una:#d97706; --t-pr:#7c3aed; --t-issue:#0d9488; --t-comment:#94a3b8; --t-prc:#0ea5e9; --t-ic:#e11d48; --t-commit:#475569; --hover:#f2f4f7; }
@@ -101,11 +104,12 @@
 </style>
 </head>
 <body id="top">
+<noscript><p>This dashboard needs JavaScript. The same numbers as plain text are in <a href="pulse.md">pulse.md</a> and <a href="pulse.json">pulse.json</a>, and <a href="llms.txt">llms.txt</a> lists every file.</p></noscript>
 <header id="banner">
   <div class="row">
     <h1><a href="./" title="Back to the default view">DSX OS DevStats</a></h1>
     <a class="gh" href="https://github.com/dsx-ai-factory/dsx-os-devstats" title="dsx-os-devstats on GitHub" aria-label="dsx-os-devstats on GitHub"><svg viewBox="0 0 16 16" width="22" height="22" aria-hidden="true" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
-    <div class="sub">Contributors across <a href="repos.yml">DSX OS repos</a> · <a href="pulse.svg">Summary card</a> · <span id="gen"></span></div>
+    <div class="sub">Contributors across <a href="repos.yml">DSX OS repos</a> · <a href="pulse.svg">Summary card</a> · <a href="llms.txt" title="Plain text and JSON versions of this page, for scripts and AI agents">For agents</a> · <span id="gen"></span></div>
   </div>
   <nav id="secnav" aria-label="Sections"><a href="#overview">Overview</a><a href="#overtime">Activity</a><a href="#health">Health</a><a href="#pcard">Contributions</a></nav>
   <div id="scopebar" aria-live="polite"><span id="scopetext"></span></div>
