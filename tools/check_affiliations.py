@@ -76,7 +76,7 @@ def configured_names(base_text):
     return aggregate.configured_names({"internal_companies": base.get("internal_companies") or [], "canonical": {n.lower(): n for n in names}})
 
 
-DATED_KEY = re.compile(r"^  (?P<key>[^\s#:'\"][^:]*?|\"[^\"]*\"|'[^']*'):\s*(?:#.*)?$")
+DATED_KEY = re.compile(r"^  (?P<key>[^\s#:'\"][^:]*?|\"[^\"]*\"|'[^']*'):(?:\s.*)?$")  # an entry header, also when a flow value follows the colon
 
 
 def problems(new_text, base_text, added, author=None):

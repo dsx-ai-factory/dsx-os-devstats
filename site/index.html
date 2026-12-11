@@ -283,7 +283,7 @@ const HELP = {
   overview: ["Overview", () => note("The scope card sets the dates and repositories that every section follows; the cards give the headline numbers for them, and the link on a card opens the view behind the number.", [
     ["Contribution", defnText().replace(/^A <b>contribution<\/b> is /, "")],
     ["External", "a company other than NVIDIA was identified."],
-    ["Unaffiliated", `no company email on a commit, sign-off or GitHub profile, not in a company GitHub org, no company on their profile and none declared, so they are not counted as external. People declare their own company with a pull request: ${affLink("Declare your affiliation", {})}.`]])],
+    ["Unaffiliated", `no qualifying signal: no mapped company email (on a commit, sign-off or GitHub profile), no mapped company GitHub org, no usable company on their profile and none declared, so they are not counted as external. People declare their own company with a pull request: ${affLink("Declare your affiliation", {})}.`]])],
   activity: ["Activity", () => note("Contributions over the selected dates.", [
     ["Running total", "contributions added up from the start of the dates."],
     ["Per month", "contributions in each month."],
@@ -903,7 +903,7 @@ fetch("data.json").then(r => r.json()).then(d => {
     const shownPeople = table("people", [
       { k: "rank", n: true, h: "<span title='Rank by contributions; it stays with the person when you sort by another column'>#</span>", f: c => `<span class="sub">${c.rank.toLocaleString()}</span>` },
       { k: "login", h: "Contributor", f: c => c.login ? `<a href="https://github.com/${esc(c.login)}">${esc(c.name || c.login)}</a> <span class="sub">@${esc(c.login)}</span>` : esc(c.name) },
-      { k: "company", h: "Company", f: c => `<span class="tag ${cls(c)}"${c.company === UNKNOWN ? "" : ` title="${esc(BASIS[c.source] || c.source)}"`}>${esc(label(c.company))}</span>` + (c.company === UNKNOWN && c.login ? ` <span class="sub">${affLink("add", { logins: c.login })}</span>` : "") },
+      { k: "company", h: "Company", f: c => `<span class="tag ${cls(c)}"${c.company === UNKNOWN ? "" : ` title="${esc(BASIS[c.source] || c.source)}"`}>${esc(label(c.company))}</span>${c.company === UNKNOWN ? "" : `<span class="sr-only"> (${esc(BASIS[c.source] || c.source)})</span>`}` + (c.company === UNKNOWN && c.login ? ` <span class="sub">${affLink("add", { logins: c.login })}</span>` : "") },
       { k: "tiermin", h: "Tier", f: c => esc(c.tier) },
       { k: "shown", h: "<span title='Bar length uses a square-root scale so smaller contributors stay visible'>Contributions</span>", f: c => `<div style="display:flex;align-items:center;gap:8px;min-width:200px"><div class="stack" style="width:${Math.max(3, 80 * Math.sqrt(c.shown / maxPerson))}%;min-width:4px">${[["Direct commits", "commits", "commit"], ["PRs", "prs", "pr"], ["Issues", "issues", "issue"], ["PR comments", "pr_comments", "prc"], ["Issue comments", "issue_comments", "ic"]].filter(([, f]) => pkOn.includes(f)).map(([n, f, t]) => [n, c[f], t]).map(([n, v, t]) => v ? `<i title="${n}: ${v}" style="flex:${v};background:var(--t-${t})"></i>` : "").join("")}</div><b>${c.shown.toLocaleString()}</b></div>` },
       { k: "toprepo", h: "<span title='The repository where this person contributes most in this window'>Top repo</span>", f: c => esc(c.toprepo) + (c.nrepos > 1 ? ` <span class="sub">+${c.nrepos - 1} more</span>` : "") },
