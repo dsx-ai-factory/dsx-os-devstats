@@ -8,6 +8,8 @@
 Only added lines are checked, so entries that are already there are left alone:
   - a person can only declare themselves: a new `login_overrides` line (or `dated_affiliations` entry) names the login of the
     pull request's author (`--author`). The merged pull request is the person's consent and stays in git history;
+  - the same for `opt_out`: a new list item is the pull request author's own login, unless a maintainer processes a request
+    that the person made in an issue (`--on-request`, set by the label `opt-out-on-request`);
   - a new `login_overrides` line ends with a comment saying who the person is (every manual affiliation has one);
   - the company of a new `login_overrides` or `email_domains` line is spelled the way the config already spells it
     (`Fireworks AI`, not `Fireworks AI Inc.`).
@@ -118,6 +120,27 @@ def problems(new_text, base_text, added, author=None):
 
 
 
+def opt_out_problems(new_text, added, author=None, on_request=False):
+    """[(line number, message)] for the `opt_out` items a pull request adds: each must be the author's own login."""
+    out, section = [], None
+    for number, line in enumerate(new_text.splitlines(), 1):
+        top = re.match(r"^[\"']?([A-Za-z_]+)[\"']?\s*:(.*)$", line)
+        if top:
+            section = top[1]
+            rest = top[2].strip()
+            if number in added and section == "opt_out" and rest and not rest.startswith("#") and rest != "[]":
+                out.append((number, "`opt_out` is written inline; write one `- login` line per person"))
+            continue
+        if number not in added or section != "opt_out" or not line.strip() or line.lstrip().startswith("#"):
+            continue
+        m = re.match(r"^\s*-\s+[\"']?([^\s#\"']+)[\"']?\s*(?:#.*)?$", line)
+        if not m:
+            out.append((number, "this line is not a one-line `- login` item"))
+        elif author and not on_request and m[1].lower() != author.lower():
+            out.append((number, f"`{m[1]}` is not the pull request author (`{author}`); people opt themselves out, so ask them to open this pull request, or to ask in an issue and have a maintainer label this pull request `opt-out-on-request`"))
+    return out
+
+
 def git(*args):
     return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True, check=True).stdout
 
@@ -125,12 +148,14 @@ def git(*args):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--base", required=True, help="the branch the pull request goes into, e.g. origin/main")
+    ap.add_argument("--on-request", action="store_true", help="a maintainer is adding an opt_out login at that person's request (label opt-out-on-request)")
     ap.add_argument("--author", help="the pull request author's GitHub login; added logins must be their own")
     a = ap.parse_args()
     fork = git("merge-base", a.base, "HEAD").strip()
     base_text = git("show", f"{fork}:{CONFIG}")
     diff = git("diff", "-U0", fork, "--", CONFIG)
-    found = problems((ROOT / CONFIG).read_text(encoding="utf-8"), base_text, added_line_numbers(diff), a.author)
+    text, added = (ROOT / CONFIG).read_text(encoding="utf-8"), added_line_numbers(diff)
+    found = problems(text, base_text, added, a.author) + opt_out_problems(text, added, a.author, a.on_request)
     for number, message in found:
         print(f"::error file={CONFIG},line={number}::{message}")
     print(f"{len(found)} problem(s) in the lines added to {CONFIG}" if found else f"the lines added to {CONFIG} are fine")

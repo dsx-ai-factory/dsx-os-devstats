@@ -39,7 +39,7 @@ split **NVIDIA / External / Unaffiliated**.
 ## Keeping it accurate
 
 - **Repositories** are listed in [config/repos.yml](config/repos.yml), with the groups they belong to.
-- **Companies** are named only from evidence the person shows (a company email or GitHub org, the company on their profile) or declares in their own pull request. See [docs/affiliation.md](docs/affiliation.md).
+- **Companies** are named only from evidence the person shows (a company email or GitHub org, the company on their profile) or declares in their own pull request. See [docs/affiliation.md](docs/affiliation.md). Anyone can also ask to be [left out entirely](docs/affiliation.md#leaving-the-dashboard).
 - **What is counted** is defined in [docs/metrics.md](docs/metrics.md).
 
 Inspired by [CNCF DevStats](https://devstats.cncf.io/).

@@ -2,6 +2,7 @@ name: Tests
 on:
   push:
   pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]  # a maintainer labelling a pull request `opt-out-on-request` re-runs the affiliation check
 permissions:
   contents: read
 jobs:
@@ -23,4 +24,7 @@ jobs:
         env:
           BASE_REF: ${{ github.base_ref }}
           AUTHOR: ${{ github.event.pull_request.user.login }}
-        run: python tools/check_affiliations.py --base "origin/$BASE_REF" --author "$AUTHOR"
+          ON_REQUEST: ${{ contains(github.event.pull_request.labels.*.name, 'opt-out-on-request') }}
+        run: |
+          extra=""; [ "$ON_REQUEST" = true ] && extra="--on-request"
+          python tools/check_affiliations.py --base "origin/$BASE_REF" --author "$AUTHOR" $extra

@@ -283,6 +283,7 @@ class RealConfigPolicyTest(unittest.TestCase):
         self.assertEqual({o for o, c in raw["org_companies"].items() if c == "NVIDIA"}, {"nvidia", "dsx-ai-factory"})  # the NVIDIA-owned orgs
         self.assertEqual(raw["org_companies"]["redhat"], "Red Hat")  # other companies map their own orgs too
         self.assertIn("non_companies", raw)  # profile text that is not an employer is skipped
+        self.assertIn("opt_out", raw)  # the list people add themselves to (see docs/affiliation.md#leaving-the-dashboard)
 
     def test_the_shipped_config_resolves_nvidia_by_email_org_or_exact_profile_text(self):
         cfg = aggregate.load_cfg(ROOT / "config" / "affiliations.yml")
@@ -838,6 +839,59 @@ class ExcludedAccountsTest(unittest.TestCase):
         self.assertFalse(aggregate.is_bot("sysbot", "Bao Nguyen", cfg))                   # another person whose login ends in "bot"
         self.assertEqual(aggregate.excluded_kind("invalid-email-address", cfg), "unlinked email")  # not a deleted account: an email GitHub could not link
         self.assertTrue(aggregate.is_bot("circleci-runai", None, cfg) and aggregate.is_bot("ghost", None, cfg))
+
+
+class OptOutTest(unittest.TestCase):
+    """A person who opted out is not read at all: nothing of theirs is counted, listed or published."""
+
+    def _out(self, opt_out):
+        import json
+        import tempfile
+        ts = "2026-10-01T00:00:00Z"
+        commit = lambda sha, login, name, email: {"sha": sha, "login": login, "name": name, "email": email, "date": ts, "signoffs": [], "pr": False, "merge": False}
+        prs = [{"number": 1, "login": "Leaver", "title": "Leaver PR", "url": "https://x/1", "state": "closed", "created_at": ts, "merged_at": "2026-10-02T00:00:00Z", "merge_commit_sha": None},
+               {"number": 2, "login": "stayer", "title": "Stayer PR", "url": "https://x/2", "state": "open", "created_at": ts, "merged_at": None, "merge_commit_sha": None}]
+        comments = [{"target": "pr", "number": 2, "login": "leaver", "created_at": "2026-10-01T01:00:00Z"},   # the first reply to Stayer's PR
+                    {"target": "pr", "number": 2, "login": "other", "created_at": "2026-10-01T05:00:00Z"},
+                    {"target": "pr", "number": 1, "login": "other", "created_at": "2026-10-01T05:00:00Z"}]
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / "repos.json").write_text(json.dumps([{"name": "r", "full_name": "o/r", "stargazers_count": 0, "html_url": "u"}]))
+            (Path(d) / "r.json").write_text(json.dumps({"commits": [commit("a", "leaver", "Lea Ver", "lea@nvidia.com"), commit("b", "stayer", "S", "s@example.org")],
+                                                         "prs": prs, "issues": [{"number": 3, "login": "LEAVER", "created_at": ts}], "comments": comments}))
+            (Path(d) / "users.json").write_text(json.dumps({"leaver": {"name": "Lea Ver", "company": "NVIDIA", "email": "lea@nvidia.com"}}))
+            cfg = aggregate.load_cfg(ROOT / "tests" / "fixtures" / "affiliations.yml")
+            cfg["opt_out"] = {x.lower() for x in opt_out}
+            return aggregate.aggregate(d, cfg)
+
+    def test_an_opted_out_login_is_in_no_number_and_no_file(self):
+        import json
+        out = self._out(["Leaver"])                                    # capitalisation does not matter
+        self.assertEqual(sorted(c["login"] for c in out["contributors"]), ["other", "stayer"])
+        self.assertEqual(out["totals"]["contributors"], 2)
+        self.assertEqual(out["opted_out"], 1)
+        self.assertEqual(out["activity"]["merged"], [])                                                      # their merged PR is gone
+        self.assertEqual([p for p in out["prs"]["rows"] if p[-1] == 1], [])                                   # and so is their PR
+        text = json.dumps(out).lower()
+        for needle in ("leaver", "lea ver", "lea@nvidia.com"):
+            self.assertNotIn(needle, text)                             # not a name, a login, a PR title or an email, anywhere
+        self.assertEqual(out["excluded"], [])                          # opted-out people are not listed like bots
+
+    def test_their_comment_is_not_the_first_reply_to_someone_elses_pr(self):
+        stayer = [r for r in self._out(["leaver"])["prs"]["rows"] if r[-1] == 2][0]
+        self.assertEqual(stayer[5], 300)                               # the reply at 05:00 by `other`, not the one at 01:00 by the person who left
+
+    def test_without_an_opt_out_everyone_is_counted(self):
+        out = self._out([])
+        self.assertEqual(out["opted_out"], 0)
+        self.assertIn("leaver", {c["login"] for c in out["contributors"]})
+
+    def test_the_list_must_be_logins_as_text(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            cfg = Path(d) / "a.yml"
+            cfg.write_text((ROOT / "tests" / "fixtures" / "affiliations.yml").read_text() + "\nopt_out:\n  - 0123\n")
+            with self.assertRaises(SystemExit):
+                aggregate.load_cfg(cfg)
 
 
 class DirectCommitTest(unittest.TestCase):

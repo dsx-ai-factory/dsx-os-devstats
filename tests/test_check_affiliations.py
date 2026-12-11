@@ -160,3 +160,38 @@ class ProblemsTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+OPT_BASE = BASE + "opt_out:\n  - early\n"
+
+
+def opt(*added, author=None, on_request=False):
+    text = OPT_BASE + "".join(f"  - {x}\n" for x in added)
+    n = len(OPT_BASE.splitlines())
+    return ca.opt_out_problems(text, set(range(n + 1, n + 1 + len(added))), author, on_request)
+
+
+class OptOutLinesTest(unittest.TestCase):
+    def test_a_person_adds_their_own_login(self):
+        self.assertEqual(opt("Octocat", author="octocat"), [])               # capitalisation does not matter
+        self.assertEqual(opt('"octocat"  # leaving', author="octocat"), [])
+
+    def test_someone_elses_login_is_rejected(self):
+        found = opt("someone", author="octocat")
+        self.assertEqual(len(found), 1)
+        self.assertIn("not the pull request author", found[0][1])
+
+    def test_a_maintainer_can_add_a_login_on_request(self):
+        self.assertEqual(opt("someone", author="maintainer", on_request=True), [])
+
+    def test_only_added_lines_are_checked(self):
+        self.assertEqual(ca.opt_out_problems(OPT_BASE, set(), "octocat"), [])    # `early` is already there
+
+    def test_a_line_that_is_not_one_login_is_rejected(self):
+        self.assertEqual(len(opt("a b", author="a")), 1)
+        text = BASE + "opt_out: [octocat]\n"
+        n = len(BASE.splitlines()) + 1
+        self.assertEqual(len(ca.opt_out_problems(text, {n}, "octocat")), 1)     # inline: the logins cannot be read line by line
+
+    def test_other_sections_are_not_affected(self):
+        self.assertEqual(ca.opt_out_problems(new_text("someone: NVIDIA  # x"), {len(BASE.splitlines()) + 1}, "octocat"), [])
