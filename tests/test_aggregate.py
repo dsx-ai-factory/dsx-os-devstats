@@ -710,17 +710,20 @@ class ProfileEmailTest(unittest.TestCase):
     def setUp(self):
         self.cfg = aggregate.load_cfg(ROOT / "tests" / "fixtures" / "affiliations.yml")
 
-    def test_an_nvidia_profile_email_names_nvidia_and_other_profile_emails_name_nobody(self):
+    def test_a_company_email_on_the_profile_names_the_company(self):
         p = {"emails": {}, "signoffs": {}}
         self.assertEqual(aggregate.resolve_company("x", p, {"email": "x@nvidia.com"}, self.cfg), ("NVIDIA", "profile_email"))
         self.assertEqual(aggregate.resolve_company("x", p, {"email": "x@nvidia.com", "company": "Acme"}, self.cfg), ("NVIDIA", "profile_email"))
-        self.assertEqual(aggregate.resolve_company("x", p, {"email": "x@suse.com"}, self.cfg), (aggregate.UNKNOWN, "unknown"))
+        self.assertEqual(aggregate.resolve_company("x", p, {"email": "x@suse.com"}, self.cfg), ("SUSE", "profile_email"))
+        self.assertEqual(aggregate.resolve_company("x", p, {"email": "x@gmail.com", "company": "Acme"}, self.cfg), ("Acme", "profile"))  # a personal address names nobody; the profile text still can
+        self.assertEqual(aggregate.resolve_company("x", {"emails": {"x@redhat.com": "2026-01-01"}, "signoffs": {}}, {"email": "x@suse.com"}, self.cfg), ("Red Hat", "email"))  # a commit email wins
 
-    def test_other_profile_emails_and_event_emails_name_no_company(self):
+    def test_event_emails_name_no_company(self):
         p = {"emails": {}, "signoffs": {}}
         profile = {"email": "x@nutanix.com", "event_emails": ["x@amd.com"]}
-        self.assertEqual(aggregate.resolve_company("x", p, profile, self.cfg), (aggregate.UNKNOWN, "unknown"))
-        self.assertEqual(aggregate.resolve_company("x", p, {**profile, "company": "Elsewhere"}, self.cfg), ("Elsewhere", "profile"))
+        self.assertEqual(aggregate.resolve_company("x", p, {"event_emails": ["x@amd.com"]}, self.cfg), (aggregate.UNKNOWN, "unknown"))  # emails in other commits name nobody
+        self.assertEqual(aggregate.resolve_company("x", p, profile, self.cfg), ("Nutanix", "profile_email"))  # the profile email does
+        self.assertEqual(aggregate.resolve_company("x", p, {**profile, "company": "Elsewhere"}, self.cfg), ("Nutanix", "profile_email"))  # and beats the profile text
         self.assertEqual(aggregate.resolve_company("x", {"emails": {"x@suse.com": "2026-01-01"}, "signoffs": {}}, profile, self.cfg), ("SUSE", "email"))
         self.assertEqual(aggregate.resolve_company("x", {"emails": {"x@suse.com": ""}, "signoffs": {}}, {"email": "x@nutanix.com"}, self.cfg), ("SUSE", "email"))
 
