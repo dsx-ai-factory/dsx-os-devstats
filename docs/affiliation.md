@@ -5,14 +5,8 @@ DevStats names a company only when the evidence is firm. Each contributor gets a
 (configured in `config/affiliations.yml`):
 
 ```mermaid
-flowchart TD
-    A["1. Declared in the person's own pull request<br/>login_overrides, dated_affiliations"] -->|none| B
-    B["2. Company email on a commit"] -->|none| C
-    C["3. Company email on a Signed-off-by line"] -->|none| D
-    D["4. Company email shown on their GitHub profile"] -->|none| E
-    E["5. Public membership of a company's GitHub org"] -->|none| F
-    F["6. Company typed on their GitHub profile"] -->|none| G
-    G["Unaffiliated"]
+flowchart LR
+    A["1 Own PR"] --> B["2 Commit email"] --> C["3 Sign-off email"] --> D["4 Profile email"] --> E["5 GitHub org"] --> F["6 Profile text"] --> G["Unaffiliated"]
 ```
 
 1. `manual` / `dated`: the person declared themselves with a pull request ([declaring](#declaring-your-affiliation), [employers over time](#employers-over-time))
