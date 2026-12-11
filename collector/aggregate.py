@@ -171,8 +171,23 @@ def _domain_company(emails, cfg):
     return None
 
 
+def _profile_company(text, cfg):
+    """(company, "profile") from the company the person typed on their GitHub profile, else (UNKNOWN, "unknown").
+    Text that is not an employer ("Unemployed") is skipped, and so is any longer text that mentions an internal company ("Formerly NVIDIA", "NVIDIA-AI-IOT")."""
+    text = (text or "").strip()
+    if not text or (cfg.get("non_company_re") and cfg["non_company_re"].search(text)):
+        return UNKNOWN, "unknown"
+    key = text.lstrip("@").strip().lower()
+    if key == "nvidia" or re.fullmatch(r"run[:.\s]?ai", key):  # exactly NVIDIA or Run:ai (NVIDIA-owned), with or without the @: a longer value ("Formerly NVIDIA", "NVIDIA-AI-IOT") is not taken as NVIDIA
+        return "NVIDIA", "profile"
+    name = cfg["company_aliases"].get(text.lower()) or cfg["company_aliases"].get(key) or cfg["canonical"].get(key) or text.lstrip("@").strip()
+    if not name or any(i.lower() in f"{key} {name}".lower() for i in cfg["internal_companies"]) or re.search(r"\brun[:.\s]?ai\b", key):  # a longer value that mentions Run:ai
+        return UNKNOWN, "unknown"
+    return name, "profile"
+
+
 def resolve_company(login, p, profile, cfg):
-    """Return (company, source). Sources, strongest first: manual, dated, email, signoff, event_email, profile_email, org, profile."""
+    """Return (company, source). Sources, strongest first: manual, dated (both declared in a pull request), email, signoff, profile_email (a company address shown on their GitHub profile), org (public membership of a mapped GitHub org), profile (the company the person typed on their own GitHub profile). Profile text names NVIDIA only when it is exactly "NVIDIA" or "Run:ai" (any case, with or without the @)."""
     entry = cfg["dated"].find(login, p["emails"])  # a hand-written entry with dates; p["history"] keeps the periods whichever signal wins
     if entry:
         p["history"] = entry["periods"]
@@ -188,9 +203,6 @@ def resolve_company(login, p, profile, cfg):
     company = _domain_company(p["signoffs"], cfg)
     if company:
         return company, "signoff"
-    company = _domain_company({e: "" for e in profile.get("event_emails", [])}, cfg)
-    if company:
-        return company, "event_email"
     company = _domain_company({profile["email"]: ""} if profile.get("email") else {}, cfg)  # the email shown on their GitHub profile
     if company:
         return company, "profile_email"
@@ -198,13 +210,7 @@ def resolve_company(login, p, profile, cfg):
         company = cfg["org_companies"].get(org.lower())
         if company:
             return company, "org"
-    c = (profile.get("company") or "").strip()
-    if c and not (cfg.get("non_company_re") and cfg["non_company_re"].search(c)):
-        key = c.lstrip("@").strip().lower()
-        name = cfg["company_aliases"].get(c.lower()) or cfg["company_aliases"].get(key) or cfg["canonical"].get(key) or c.lstrip("@").strip()
-        if name:
-            return name, "profile"
-    return UNKNOWN, "unknown"
+    return _profile_company(profile.get("company"), cfg)
 
 
 RECENT_HOURS = 48  # events newer than this keep their timestamp so the page can answer "last 24 hours" exactly

@@ -3,9 +3,11 @@
 # SPDX-License-Identifier: Apache-2.0
 """Check the lines a pull request adds to config/affiliations.yml.
 
-    python3 tools/check_affiliations.py --base origin/main
+    python3 tools/check_affiliations.py --base origin/main --author octocat
 
 Only added lines are checked, so entries that are already there are left alone:
+  - a person can only declare themselves: a new `login_overrides` line (or `dated_affiliations` entry) names the login of the
+    pull request's author (`--author`). The merged pull request is the person's consent and stays in git history;
   - a new `login_overrides` line ends with a comment saying who the person is (every manual affiliation has one);
   - the company of a new `login_overrides` or `email_domains` line is spelled the way the config already spells it
     (`Fireworks AI`, not `Fireworks AI Inc.`).
@@ -74,16 +76,30 @@ def configured_names(base_text):
     return aggregate.configured_names({"internal_companies": base.get("internal_companies") or [], "canonical": {n.lower(): n for n in names}})
 
 
-def problems(new_text, base_text, added):
-    """[(line number, message)] for the added lines of the new text."""
-    known, section, out = configured_names(base_text), None, []
+DATED_KEY = re.compile(r"^  (?P<key>[^\s#:'\"][^:]*?|\"[^\"]*\"|'[^']*'):(?:\s.*)?$")  # an entry header, also when a flow value follows the colon
+
+
+def problems(new_text, base_text, added, author=None):
+    """[(line number, message)] for the added lines of the new text. With `author`, an added login must be the author's own."""
+    known, section, dated_key, flagged, out = configured_names(base_text), None, None, set(), []
     for number, line in enumerate(new_text.splitlines(), 1):
-        top = re.match(r"^([A-Za-z_]+):(.*)$", line)
+        top = re.match(r"^[\"']?([A-Za-z_]+)[\"']?\s*:(.*)$", line)  # YAML also allows a quoted key and a space before the colon
         if top:
-            section = top[1]
-            if number in added and section in COMPANY_SECTIONS and top[2].strip() and not top[2].strip().startswith("#"):
+            section, dated_key = top[1], None
+            rest = top[2].strip()
+            inline = bool(rest) and not rest.startswith("#")
+            if number in added and section in COMPANY_SECTIONS and inline:
                 out.append((number, f"`{section}` is written inline; {UNSUPPORTED}"))
+            if author and number in added and section == "dated_affiliations" and inline and rest != "{}":
+                out.append((number, "`dated_affiliations` is written inline, so its logins cannot be checked; write one entry per person on its own lines"))
             continue
+        if section == "dated_affiliations" and (m := DATED_KEY.match(line)):
+            dated_key = m["key"].strip("\"'")
+        if author and number in added and section == "dated_affiliations" and line.strip() and not line.lstrip().startswith("#"):
+            # every added line of a dated entry, not only its header, must belong to the author: its emails also attach login-less commits
+            if (dated_key is None or dated_key.lower() != author.lower()) and dated_key not in flagged:  # once per entry
+                flagged.add(dated_key)
+                out.append((number, f"this line is in the entry for `{dated_key}`, not the pull request author (`{author}`); people declare their own affiliation, so ask them to open this pull request"))
         if number not in added or section not in COMPANY_SECTIONS or not line.strip() or line.lstrip().startswith("#"):
             continue
         entry = parse_entry(line)
@@ -91,6 +107,8 @@ def problems(new_text, base_text, added):
             out.append((number, f"this line is not a one-line entry; {UNSUPPORTED}"))
             continue
         key, company, comment = entry
+        if author and section == "login_overrides" and key.lower() != author.lower():
+            out.append((number, f"`{key}` is not the pull request author (`{author}`); people declare their own affiliation, so ask them to open this pull request"))
         if section in NEEDS_COMMENT and not comment:
             out.append((number, f"`{key}` needs a comment after the company saying who the person is, e.g. `# Mona Lisa Octocat`"))
         spelled = known.get(aggregate.company_key(company)) if company else None
@@ -107,11 +125,12 @@ def git(*args):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--base", required=True, help="the branch the pull request goes into, e.g. origin/main")
+    ap.add_argument("--author", help="the pull request author's GitHub login; added logins must be their own")
     a = ap.parse_args()
     fork = git("merge-base", a.base, "HEAD").strip()
     base_text = git("show", f"{fork}:{CONFIG}")
     diff = git("diff", "-U0", fork, "--", CONFIG)
-    found = problems((ROOT / CONFIG).read_text(encoding="utf-8"), base_text, added_line_numbers(diff))
+    found = problems((ROOT / CONFIG).read_text(encoding="utf-8"), base_text, added_line_numbers(diff), a.author)
     for number, message in found:
         print(f"::error file={CONFIG},line={number}::{message}")
     print(f"{len(found)} problem(s) in the lines added to {CONFIG}" if found else f"the lines added to {CONFIG} are fine")

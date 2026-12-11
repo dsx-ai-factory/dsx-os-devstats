@@ -79,7 +79,7 @@ alice:
 
 class ResolveTest(unittest.TestCase):
     def setUp(self):
-        self.cfg = aggregate.load_cfg(ROOT / "config" / "affiliations.yml")
+        self.cfg = aggregate.load_cfg(ROOT / "tests" / "fixtures" / "affiliations.yml")
         self.cfg["today"] = "2026-06-01"
         self.cfg["dated"] = af.Affiliations(); self.cfg["dated"].add(af.parse(SAMPLE))  # the YAML form gives the same entries
 
@@ -107,7 +107,7 @@ class ResolveTest(unittest.TestCase):
 
     def test_nobody_identified_is_unknown(self):
         self.assertEqual(aggregate.resolve_company("dave", self.person(), {}, self.cfg), (aggregate.UNKNOWN, "unknown"))
-        self.assertEqual(aggregate.resolve_company("dave", self.person(), {"company": "Acme"}, self.cfg), ("Acme", "profile"))
+        self.assertEqual(aggregate.resolve_company("dave", self.person(), {"company": "Acme"}, self.cfg), ("Acme", "profile"))  # the company typed on the profile
 
     def test_override_matches_the_login_in_any_capitalisation(self):
         self.cfg["login_overrides"]["octocat"] = "Acme"

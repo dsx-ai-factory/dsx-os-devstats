@@ -232,7 +232,7 @@
   <div id="definition" hidden>  <!-- the source of the definition box (the "?" notes and the links to "contributions" show it) -->
     <p id="defn"></p>
     <p>Bots are excluded, and comment text is never stored. A <b>direct commit</b> is one that is not the squash or merge commit of a pull request, so a PR is never counted twice (once as the PR and once as its commit). Merge commits are not counted. Review approvals without a comment are not counted.</p>
-    <p><b>Merged PRs</b> are counted on the day they were merged, for their author; they are part of the PRs opened, not extra contributions. <b>External</b> means a company other than NVIDIA was identified. <b>Unaffiliated</b> people are those we found no company for; they are not counted as external, because some may be NVIDIA employees using private emails. Each person's "Basis" column shows how their company was determined. <b>Tiers</b> group people by contributions in the window. If a company is missing or wrong, <a href="https://github.com/dsx-ai-factory/dsx-os-devstats/edit/main/config/affiliations.yml" target="_blank" rel="noopener">suggest an affiliation (pull request)</a>.</p></div>
+    <p><b>Merged PRs</b> are counted on the day they were merged, for their author; they are part of the PRs opened, not extra contributions. <b>External</b> means a company other than NVIDIA was identified. <b>Unaffiliated</b> people are those we found no company for; they are not counted as external, because some may be NVIDIA employees using private emails. Hover a person's company to see how it was determined. <b>Tiers</b> group people by contributions in the window. If a company is missing or wrong, <a href="https://github.com/dsx-ai-factory/dsx-os-devstats/edit/main/config/affiliations.yml" target="_blank" rel="noopener">suggest an affiliation (pull request)</a>.</p></div>
   <p class="sub" id="noticesline"><a href="NOTICES.txt">Notices</a>: third-party licenses, including the map outlines.</p>
 </main>
 <script src="stats.js"></script>
@@ -240,7 +240,7 @@
 const { UNKNOWN, FIELDS, addDays } = DevStats, UNA_LABEL = "Unaffiliated";
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const label = c => c === UNKNOWN ? UNA_LABEL : c;
-const BASIS = {manual:"manual mapping", dated:"dated affiliation entry", email:"author email", signoff:"Signed-off-by email", event_email:"email in other public commits", profile_email:"email on their GitHub profile", org:"public org membership", profile:"GitHub profile (self-declared)", unknown:"no signal"};
+const BASIS = {manual:"declared in a pull request", dated:"declared in a pull request (with dates)", email:"author email domain", signoff:"Signed-off-by email domain", org:"public GitHub org membership", profile_email:"company email on their GitHub profile", profile:"company listed on their GitHub profile", unknown:"no signal"};
 const TYPE_NAMES = {commit:"direct commits (commits that are not part of a pull request)", pr:"pull requests opened", issue:"issues opened", pr_comment:"comments on pull requests (conversation and review comments)", issue_comment:"comments on issues"};
 
 // The banner's freshness line: when the GitHub data was collected (what "how fresh is this" means), always in Pacific time.
@@ -283,7 +283,7 @@ const HELP = {
   overview: ["Overview", () => note("The scope card sets the dates and repositories that every section follows; the cards give the headline numbers for them, and the link on a card opens the view behind the number.", [
     ["Contribution", defnText().replace(/^A <b>contribution<\/b> is /, "")],
     ["External", "a company other than NVIDIA was identified."],
-    ["Unaffiliated", `no company was found for the person, so they are not counted as external. Is a company missing or wrong? ${affLink("Suggest an affiliation (pull request)", {})}.`]])],
+    ["Unaffiliated", `no qualifying signal: no mapped company email (on a commit, sign-off or GitHub profile), no mapped company GitHub org, no usable company on their profile and none declared, so they are not counted as external. People declare their own company with a pull request: ${affLink("Declare your affiliation", {})}.`]])],
   activity: ["Activity", () => note("Contributions over the selected dates.", [
     ["Running total", "contributions added up from the start of the dates."],
     ["Per month", "contributions in each month."],
@@ -295,7 +295,7 @@ const HELP = {
     ["PR handling", "how quickly PRs get a first reply and are merged, and which are still open, by who opened them; click any number to list its PRs."],
     ["First reply", "the earliest comment on a PR from someone other than its author who is not a bot."]])],
   contributions: ["Contributions", () => note("The same people, read four ways. Each view follows the selected dates and repositories, and the number beside it is its count.", [
-    ["By contributor", "each person, in tiers by contributions in the dates; the Basis column shows how their company was determined."],
+    ["By contributor", "each person, in tiers by contributions in the dates; hover a company to see how it was determined."],
     ["By company", "contributing companies, with their people and repositories."],
     ["By repository", "contributors per repository and group, with bus and elephant factor."],
     ["By country", "contributors per country, from the location on their GitHub profile."]])],
@@ -903,12 +903,11 @@ fetch("data.json").then(r => r.json()).then(d => {
     const shownPeople = table("people", [
       { k: "rank", n: true, h: "<span title='Rank by contributions; it stays with the person when you sort by another column'>#</span>", f: c => `<span class="sub">${c.rank.toLocaleString()}</span>` },
       { k: "login", h: "Contributor", f: c => c.login ? `<a href="https://github.com/${esc(c.login)}">${esc(c.name || c.login)}</a> <span class="sub">@${esc(c.login)}</span>` : esc(c.name) },
-      { k: "company", h: "Company", f: c => `<span class="tag ${cls(c)}">${esc(label(c.company))}</span>` + (c.company === UNKNOWN && c.login ? ` <span class="sub">${affLink("add", { logins: c.login })}</span>` : "") },
+      { k: "company", h: "Company", f: c => `<span class="tag ${cls(c)}"${c.company === UNKNOWN ? "" : ` title="${esc(BASIS[c.source] || c.source)}"`}>${esc(label(c.company))}</span>${c.company === UNKNOWN ? "" : `<span class="sr-only"> (${esc(BASIS[c.source] || c.source)})</span>`}` + (c.company === UNKNOWN && c.login ? ` <span class="sub">${affLink("add", { logins: c.login })}</span>` : "") },
       { k: "tiermin", h: "Tier", f: c => esc(c.tier) },
       { k: "shown", h: "<span title='Bar length uses a square-root scale so smaller contributors stay visible'>Contributions</span>", f: c => `<div style="display:flex;align-items:center;gap:8px;min-width:200px"><div class="stack" style="width:${Math.max(3, 80 * Math.sqrt(c.shown / maxPerson))}%;min-width:4px">${[["Direct commits", "commits", "commit"], ["PRs", "prs", "pr"], ["Issues", "issues", "issue"], ["PR comments", "pr_comments", "prc"], ["Issue comments", "issue_comments", "ic"]].filter(([, f]) => pkOn.includes(f)).map(([n, f, t]) => [n, c[f], t]).map(([n, v, t]) => v ? `<i title="${n}: ${v}" style="flex:${v};background:var(--t-${t})"></i>` : "").join("")}</div><b>${c.shown.toLocaleString()}</b></div>` },
       { k: "toprepo", h: "<span title='The repository where this person contributes most in this window'>Top repo</span>", f: c => esc(c.toprepo) + (c.nrepos > 1 ? ` <span class="sub">+${c.nrepos - 1} more</span>` : "") },
       { k: "last", h: "Last active", f: c => `<span style="white-space:nowrap">${esc(tsText(c.last))}</span>` },
-      { k: "source", h: "Basis", f: c => `<span class="sub">${esc(BASIS[c.source] || c.source)}</span>` },
     ], () => pf, "shown");
     const pn = document.getElementById("pplnote");
     pn.innerHTML = `${shownPeople.toLocaleString()} ${shownPeople === 1 ? "contributor" : "contributors"}` + (tierSel != null ? ` in ${esc(tierSel)}` : "") + (ppl.length !== shownPeople ? ` (filtered from ${ppl.length.toLocaleString()})` : "");

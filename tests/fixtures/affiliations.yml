@@ -1,0 +1,206 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+# A wide mapping used only by the tests, so they can check how each kind of signal is read whatever config/affiliations.yml says
+# today. The real config is deliberately narrow (docs/affiliation.md).
+# Who works where. Resolution order: login override > dated entry (dated_affiliations) > author email domain (most recent) >
+# Signed-off-by domain > email on the GitHub profile > public org membership (org_companies) > GitHub profile company.
+# Edit via MR; add a comment saying who a manual override is.
+# People with employers over time (docs/affiliation.md): `from` is the first day at a company, `until` the first day after it.
+# `emails` are for commits that carry no login. Add a comment saying who the entry is for and why.
+dated_affiliations: {}
+#  alice:
+#    emails: [alice@old.com, alice@new.com]
+#    employers:
+#      - {company: Intel, until: 2023-03-01}
+#      - {company: NVIDIA, from: 2023-03-01}
+internal_companies:
+- NVIDIA
+email_domains:
+  nvidia.com: NVIDIA
+  run.ai: NVIDIA
+  cornell.edu: Cornell University
+  suse.com: SUSE
+  redhat.com: Red Hat
+  google.com: Google
+  microsoft.com: Microsoft
+  vmware.com: Broadcom
+  broadcom.com: Broadcom
+  canonical.com: Canonical
+  intel.com: Intel
+  amd.com: AMD
+  ibm.com: IBM
+  oracle.com: Oracle
+  dell.com: Dell
+  hpe.com: HPE
+  coreweave.com: CoreWeave
+  vcluster.com: Loft Labs
+  loft.sh: Loft Labs
+  together.ai: Together AI
+  crusoe.ai: Crusoe
+  mirantis.com: Mirantis
+  mistral.ai: Mistral AI
+  lambdal.com: Lambda
+  vessl.ai: VESSL AI
+  daocloud.io: DaoCloud
+  ucsb.edu: UC Santa Barbara
+  seas.upenn.edu: University of Pennsylvania
+  sktelecom.com: SK Telecom
+  reflection.ai: Reflection AI
+  reflectionai.com: Reflection AI
+  kanzhun.com: Kanzhun
+  mundiapolis.ma: Mundiapolis University
+  nutanix.com: Nutanix
+  meshy.ai: Meshy AI
+  clockwork.io: Clockwork
+  philips.com: Philips
+  kaiko.ai: Kaiko
+  armada.ai: Armada
+  brainomix.com: Brainomix
+  lakala.com: Lakala
+  volkswagen.co.in: Volkswagen
+  sjtu.edu.cn: Shanghai Jiao Tong University
+  ucsd.edu: UC San Diego
+  ucla.edu: UC Los Angeles
+  eng.ox.ac.uk: University of Oxford
+  sap.com: SAP
+  baseten.co: Baseten
+  bytedance.com: ByteDance
+  heygen.com: HeyGen
+  hcompany.ai: H Company
+  lyceum.technology: Lyceum
+  latitude.sh: Latitude.sh
+  osc.edu: Ohio Supercomputer Center
+  usc.edu: University of Southern California
+  umich.edu: University of Michigan
+  applied.co: Applied Intuition
+  nvdia.com: NVIDIA  # a misspelling of nvidia.com
+  lambda.ai: Lambda
+  anthropic.com: Anthropic
+  canva.com: Canva
+  cast.ai: Cast AI
+  siderolabs.com: Sidero Labs
+  inworld.ai: Inworld AI
+  opera.com: Opera
+  musinsa.com: Musinsa
+  zattoo.com: Zattoo
+  postfinance.ch: PostFinance
+  parallel.ai: Parallel Web Systems
+  interval360.com: Interval 360
+  jh.edu: Johns Hopkins University
+  uw.edu: University of Washington
+  siu.edu: Southern Illinois University Carbondale
+  g.skku.edu: Sungkyunkwan University
+  robots.ox.ac.uk: University of Oxford
+  mail.polimi.it: Politecnico di Milano
+company_aliases:
+  aws: AWS
+  datadog: Datadog
+  vmware: VMware
+  lambda.ai: Lambda
+  mistral: Mistral AI
+  '@nvidia': NVIDIA
+  nvidia corporation: NVIDIA
+  nvidia corp: NVIDIA
+  suse llc: SUSE
+  red hat, inc.: Red Hat
+# Profile text that is not an employer. These people stay Unaffiliated unless another signal names a company. Regular expressions, case-insensitive.
+non_companies:
+  - unemploy
+  - funemploy
+  - '^independent( \w+)* (developer|dev|consultant|contractor|researcher|engineer|programmer|architect|analyst|designer)s?$|^independent$'
+  - self[- ]?employed
+  - freelanc
+  - available for hire
+  - open for work
+  - looking for
+  - '^(?:[\w.+-]+ ){0,2}student(?: (?:at|of|in|@).*)?$'
+  - '^(?:semi-)?retired(?: from\b.*)?$'
+  - ^formerly\b
+  - ^previously\b
+  - ^kubernetes$
+  - ^\(?robots\)?$
+  - ^ex[- ]
+  - ^(none|n/?a|-)$
+login_overrides:
+  override-dev: Acme Corp  # a made-up person for the tests
+
+bots:
+- dependabot
+- renovate
+- github-actions
+- copilot
+- devops-runai
+# Not people, but with ordinary-looking names (CI accounts); left out of every number like bots
+service_accounts:
+- circleci-runai
+# Kubernetes automation (Prow and its triage and cherry-pick robots): they comment and merge on behalf of the project
+- k8s-ci-robot
+- k8s-triage-robot
+- k8s-infra-cherrypick-robot
+# NVIDIA automation accounts: 1,568 PRs and 145 commits from nvidia-ci-cd, 214 PRs from KaiPilotBot, confirmed by Arun
+- nvidia-ci-cd
+- KaiPilotBot
+# Third-party and NVIDIA bots that are ordinary user accounts
+- codecov-commenter
+- svcrenovate-bot
+- dpf-release
+- dpf-release-bot  # the commit author name of the login above, for commits that carry no login
+# Automation that only appears as a commit author name, with no GitHub login (the name is matched when there is no login)
+- NVCF OSS Bot
+- BURN_BOT
+- svc-cloud-orch-ci
+- coveralls  # Coveralls (coveralls.io), a code-coverage service: 567 PR comments, no commits or PRs
+# Found in the first full-history run (#76), each with no profile on GitHub
+- runai-infra-team  # 922 PRs (880 merged) in 18 days across run-ai and model-streamer, created 2026-11-09
+- svcrunai-triage  # the svc prefix of svcrenovate-bot, created 2026-11-16, PRs on run-ai
+- psap-ci-robot  # a CI robot: 2 commits on gpu-operator in 2020 under another person's name
+- Renovate Bot  # a commit author name with no login, counted as an NVIDIA person until now
+# GitHub's placeholder for deleted accounts: real people did the work, but we cannot tell who
+deleted_accounts:
+- ghost
+# GitHub's placeholder login for commits whose email is not linked to any account: we cannot tell who made them (one carried the name dependabot[bot])
+unlinked_authors:
+- invalid-email-address
+org_companies:
+  nvidia: NVIDIA
+  suse: SUSE
+  rancher: SUSE
+  redhat: Red Hat
+  openshift: Red Hat
+  google: Google
+  googlecloudplatform: Google
+  microsoft: Microsoft
+  azure: Microsoft
+  canonical: Canonical
+  intel: Intel
+  amd: AMD
+  ibm: IBM
+  vmware: Broadcom
+  loft-sh: Loft Labs
+free_email_domains:
+- ymail.com
+- sina.com
+- privaterelay.appleid.com
+- gmail.com
+- googlemail.com
+- outlook.com
+- hotmail.com
+- live.com
+- yahoo.com
+- icloud.com
+- me.com
+- proton.me
+- protonmail.com
+- qq.com
+- 163.com
+- 126.com
+- foxmail.com
+- naver.com
+- duck.com
+- pm.me
+- tutanota.com
+- yandex.ru
+- ya.ru
+- yeah.net
+- hotmail.ca
+- hotmail.es
