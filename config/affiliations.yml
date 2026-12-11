@@ -1,6 +1,6 @@
 # Who works where. A company is named only by: a login declared by that person in a pull request (login_overrides, then
 # dated_affiliations), a company email on a commit or Signed-off-by trailer (email_domains; NVIDIA only for nvidia.com and run.ai), or
-# public membership of an NVIDIA-owned GitHub org. A non-NVIDIA company can also be the one a person typed in the company field of their
+# public membership of an NVIDIA-owned GitHub org. A company can also be the one a person typed in the company field of their
 # own GitHub profile (NVIDIA only when it says exactly NVIDIA). Nothing is inferred from a profile or other-commit email or other
 # companies' orgs (docs/affiliation.md).
 # login_overrides: only the person themselves adds their own line (tools/check_affiliations.py checks the pull request author).
