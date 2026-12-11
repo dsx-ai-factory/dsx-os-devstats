@@ -14,9 +14,9 @@ flowchart LR
 3. `signoff`: the same for a `Signed-off-by:` (DCO) trailer
 4. `profile_email`: the same for the email the person shows publicly on their GitHub profile
 5. `org`: public membership of a company's own GitHub org, listed in `org_companies` (`nvidia` and `dsx-ai-factory` for NVIDIA, `redhat` for Red Hat)
-6. `profile`: the company typed in the company field of their GitHub profile; NVIDIA only when it says exactly "NVIDIA". Text that is not an employer ("Unemployed", "Independent") is skipped. It is the weakest signal, because GitHub does not verify the field
+6. `profile`: the company typed in the company field of their GitHub profile; NVIDIA only when it says exactly "NVIDIA" or "Run:ai" (which NVIDIA owns). Text that is not an employer ("Unemployed", "Independent") is skipped. It is the weakest signal, because GitHub does not verify the field
 
-NVIDIA is named only by `nvidia.com` and `run.ai` (Run:ai, which NVIDIA owns), by an NVIDIA org, or by the exact word on a profile.
+NVIDIA is named only by `nvidia.com` and `run.ai` (Run:ai, which NVIDIA owns), by an NVIDIA org, or by exactly "NVIDIA" or "Run:ai" on a profile.
 
 **Nothing else names a company.** A personal email, emails the person used in commits outside the tracked repositories, or a hand-made guess are not used. Everyone
 else is **Unaffiliated** until they declare a company with a pull request. `Co-authored-by:` trailers are not used either: they name

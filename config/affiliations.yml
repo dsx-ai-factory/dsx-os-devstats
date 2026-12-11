@@ -2,7 +2,7 @@
 #   1 a login declared by that person in a pull request (login_overrides, dated_affiliations)
 #   2 a company email on a commit   3 a company email on a Signed-off-by trailer   (email_domains; NVIDIA only nvidia.com and run.ai)
 #   4 a company email shown on their GitHub profile   5 public membership of a company's GitHub org (org_companies)
-#   6 the company typed in their GitHub profile (NVIDIA only when it says exactly NVIDIA)
+#   6 the company typed in their GitHub profile (NVIDIA only when it says exactly NVIDIA or Run:ai)
 # Nothing else is used: not emails in other commits, not a maintainer's guess.
 # login_overrides: only the person themselves adds their own line (tools/check_affiliations.py checks the pull request author).
 # People with employers over time (docs/affiliation.md): `from` is the first day at a company, `until` the first day after it.

@@ -178,16 +178,16 @@ def _profile_company(text, cfg):
     if not text or (cfg.get("non_company_re") and cfg["non_company_re"].search(text)):
         return UNKNOWN, "unknown"
     key = text.lstrip("@").strip().lower()
-    if key == "nvidia":  # exactly NVIDIA, with or without the @ that links the org: a longer value ("Formerly NVIDIA", "NVIDIA-AI-IOT") is not taken as NVIDIA
+    if key == "nvidia" or re.fullmatch(r"run[:.\s]?ai", key):  # exactly NVIDIA or Run:ai (NVIDIA-owned), with or without the @: a longer value ("Formerly NVIDIA", "NVIDIA-AI-IOT") is not taken as NVIDIA
         return "NVIDIA", "profile"
     name = cfg["company_aliases"].get(text.lower()) or cfg["company_aliases"].get(key) or cfg["canonical"].get(key) or text.lstrip("@").strip()
-    if not name or any(i.lower() in f"{key} {name}".lower() for i in cfg["internal_companies"]) or re.search(r"\brun[:.\s]?ai\b", key):
+    if not name or any(i.lower() in f"{key} {name}".lower() for i in cfg["internal_companies"]) or re.search(r"\brun[:.\s]?ai\b", key):  # a longer value that mentions Run:ai
         return UNKNOWN, "unknown"
     return name, "profile"
 
 
 def resolve_company(login, p, profile, cfg):
-    """Return (company, source). Sources, strongest first: manual, dated (both declared in a pull request), email, signoff, profile_email (a company address shown on their GitHub profile), org (public membership of a mapped GitHub org), profile (the company the person typed on their own GitHub profile). Profile text names NVIDIA only when it is exactly "NVIDIA" (any case, with or without the @)."""
+    """Return (company, source). Sources, strongest first: manual, dated (both declared in a pull request), email, signoff, profile_email (a company address shown on their GitHub profile), org (public membership of a mapped GitHub org), profile (the company the person typed on their own GitHub profile). Profile text names NVIDIA only when it is exactly "NVIDIA" or "Run:ai" (any case, with or without the @)."""
     entry = cfg["dated"].find(login, p["emails"])  # a hand-written entry with dates; p["history"] keeps the periods whichever signal wins
     if entry:
         p["history"] = entry["periods"]
