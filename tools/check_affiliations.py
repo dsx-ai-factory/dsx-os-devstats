@@ -9,7 +9,8 @@ Only added lines are checked, so entries that are already there are left alone:
   - a person can only declare themselves: a new `login_overrides` line (or `dated_affiliations` entry) names the login of the
     pull request's author (`--author`). The merged pull request is the person's consent and stays in git history;
   - the same for `opt_out`: a new list item is the pull request author's own login, unless a maintainer processes a request
-    that the person made in an issue (`--on-request`, set by the label `opt-out-on-request`);
+    that the person made in an issue (`--on-request`, set by the label `opt-out-on-request`). This is checked on the parsed file
+    for all three sections, so a key YAML spells differently (`"opt\\u005fout":`) is not a way around it;
   - a login under `opt_out` has no `login_overrides` or `dated_affiliations` entry anywhere in the file (checked on the whole file,
     so a later declaration for an opted-out login is rejected too);
   - a new `login_overrides` line ends with a comment saying who the person is (every manual affiliation has one);
@@ -123,7 +124,8 @@ def problems(new_text, base_text, added, author=None):
 
 
 def opt_out_problems(new_text, added, author=None, on_request=False):
-    """[(line number, message)] for the `opt_out` items a pull request adds: each must be the author's own login."""
+    """[(line number, message)] for how the `opt_out` list is written: one `- login` per line. Whose login it is, is checked
+    on the parsed file by `parsed_problems`, because YAML has spellings the line patterns do not see."""
     out, section = [], None
     for number, line in enumerate(new_text.splitlines(), 1):
         top = re.match(r"^[\"']?([A-Za-z_]+)[\"']?\s*:(.*)$", line)
@@ -135,11 +137,36 @@ def opt_out_problems(new_text, added, author=None, on_request=False):
             continue
         if number not in added or section != "opt_out" or not line.strip() or line.lstrip().startswith("#"):
             continue
-        m = re.match(r"^\s*-\s+[\"']?([^\s#\"']+)[\"']?\s*(?:#.*)?$", line)
-        if not m:
+        if not re.match(r"^\s*-\s+[\"']?([^\s#\"']+)[\"']?\s*(?:#.*)?$", line):
             out.append((number, "this line is not a one-line `- login` item"))
-        elif author and not on_request and m[1].lower() != author.lower():
-            out.append((number, f"`{m[1]}` is not the pull request author (`{author}`); people opt themselves out, so ask them to open this pull request, or to ask in an issue and have a maintainer label this pull request `opt-out-on-request`"))
+    return out
+
+
+def parsed_logins(text):
+    """{section: lowercase logins} as the aggregator will read the file, whatever way the YAML spells the key."""
+    data = yaml.safe_load(text) or {}
+    low = lambda items: {str(x).lower() for x in items}  # noqa: E731
+    return {"opt_out": low(data.get("opt_out") or []), "login_overrides": low((data.get("login_overrides") or {}).keys()),
+            "dated_affiliations": low((data.get("dated_affiliations") or {}).keys())}
+
+
+def line_of(text, login):
+    """The first line that mentions the login, or 1 (a key written with an escape has no line that spells it)."""
+    return next((n for n, line in enumerate(text.splitlines(), 1) if login in line.lower()), 1)
+
+
+def parsed_problems(new_text, base_text, author=None, on_request=False, flagged=()):
+    """[(line number, message)] for a login a pull request adds to `opt_out`, `login_overrides` or `dated_affiliations` that is not
+    the author's own, found by comparing the parsed base and new files. The line checks cannot see a key written as
+    `"opt\\u005fout":`, which YAML reads as `opt_out`. A login that `flagged` messages already name is not reported twice."""
+    new, old, out = parsed_logins(new_text), parsed_logins(base_text), []
+    for section in new:
+        for login in sorted(new[section] - old[section]):
+            if not author or login == author.lower() or (section == "opt_out" and on_request) or any(f"`{login}`" in m.lower() for _, m in flagged):
+                continue
+            how = "people opt themselves out, so ask them to open this pull request, or to ask in an issue and have a maintainer label this pull request `opt-out-on-request`" if section == "opt_out" \
+                else "people declare their own affiliation, so ask them to open this pull request"
+            out.append((line_of(new_text, login), f"`{login}` is added to `{section}` but is not the pull request author (`{author}`); {how}"))
     return out
 
 
@@ -147,19 +174,9 @@ def leftover_problems(new_text):
     """[(line number, message)] for each `login_overrides` or `dated_affiliations` entry of a login that is under `opt_out`.
 
     Opting out already stops such an entry being used, but it would keep naming the person (and, for dated entries, their emails)."""
-    data = yaml.safe_load(new_text) or {}
-    gone = {str(x).lower() for x in data.get("opt_out") or []}
-    out, section = [], None
-    for number, line in enumerate(new_text.splitlines(), 1):
-        top = re.match(r"^[\"']?([A-Za-z_]+)[\"']?\s*:(.*)$", line)
-        if top:
-            section = top[1]
-            continue
-        if section in ("login_overrides", "dated_affiliations") and (m := (KEY if section == "login_overrides" else DATED_KEY).match(line)):
-            key = m["key"].strip("\"'")
-            if key.lower() in gone:
-                out.append((number, f"`{key}` is under `opt_out`, so remove this `{section}` entry too; an opted-out person is not named anywhere else in the file"))
-    return out
+    now = parsed_logins(new_text)
+    return [(line_of(new_text, login), f"`{login}` is under `opt_out`, so remove its `{section}` entry too; an opted-out person is not named anywhere else in the file")
+            for section in ("login_overrides", "dated_affiliations") for login in sorted(now[section] & now["opt_out"])]
 
 
 def git(*args):
@@ -176,7 +193,8 @@ def main():
     base_text = git("show", f"{fork}:{CONFIG}")
     diff = git("diff", "-U0", fork, "--", CONFIG)
     text, added = (ROOT / CONFIG).read_text(encoding="utf-8"), added_line_numbers(diff)
-    found = problems(text, base_text, added, a.author) + opt_out_problems(text, added, a.author, a.on_request) + leftover_problems(text)
+    found = problems(text, base_text, added, a.author) + opt_out_problems(text, added, a.author, a.on_request)
+    found += parsed_problems(text, base_text, a.author, a.on_request, found) + leftover_problems(text)
     for number, message in found:
         print(f"::error file={CONFIG},line={number}::{message}")
     print(f"{len(found)} problem(s) in the lines added to {CONFIG}" if found else f"the lines added to {CONFIG} are fine")

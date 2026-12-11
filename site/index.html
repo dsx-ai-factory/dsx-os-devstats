@@ -353,7 +353,7 @@ fetch("data.json").then(r => r.json()).then(d => {
   seen.setAttribute("aria-hidden", "true"); seen.insertAdjacentHTML("beforeend", CLOCK_ICON); seen.append(" " + fresh.text);
   said.className = "sr-only"; said.textContent = fresh.label;
   gen.replaceChildren(seen, said); gen.title = fresh.title; gen.classList.toggle("stale", fresh.stale);
-  if (d.opted_out) { const o = document.getElementById("optedout"); o.textContent = `${d.opted_out.toLocaleString()} ${d.opted_out === 1 ? "person" : "people"} asked to be left out and ${d.opted_out === 1 ? "is" : "are"} not counted anywhere.`; o.hidden = false; }
+  if (d.opted_out) { const o = document.getElementById("optedout"); o.textContent = `${d.opted_out.toLocaleString()} ${d.opted_out === 1 ? "person" : "people"} asked to be left out ${d.opted_out === 1 ? "and has" : "and have"} activity in this data, which is not counted anywhere.`; o.hidden = false; }
   const EX = d.excluded || [];
   if (EX.length) {
     document.getElementById("excluded").hidden = false;

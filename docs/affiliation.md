@@ -85,7 +85,7 @@ opt_out:
 From the next nightly run your login is not read at all, so nothing of yours is counted or shown: no row in any table, tier,
 company view, map or search, no contribution in any total, chart, bus factor or elephant factor, and none of your pull requests
 in the lists. `data.json`, `pulse.json` and the summary card never carry your name. The dashboard says only how many people
-opted out. The request is permanent: later activity from the same login is ignored too.
+opted out who have activity in the collected data. The request is permanent: later activity from the same login is ignored too.
 
 - **Prefer not to open a pull request?** Open an issue from your own account asking to be left out. A maintainer adds the
   line and labels the pull request `opt-out-on-request`, which lets the check accept a login that is not the author's.
@@ -97,4 +97,6 @@ opted out. The request is permanent: later activity from the same login is ignor
   declares an affiliation for an opted-out login is rejected the same way.
 - **What is not removed.** Commits whose author GitHub could not link to a login are matched by email, not by login, so
   they are not covered. Comments others made on your pull requests, and what others did, are still counted as theirs. The
-  public GitHub history of the repositories is not ours to change, and the collection cache in the Actions run is private.
+  public GitHub history of the repositories is not ours to change. The raw records in the Actions cache still hold your activity:
+  they are not published and are left out of the dashboard files, but GitHub does not treat the cache as private (for
+  example, a pull request from a fork can read the base branch's caches).

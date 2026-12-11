@@ -42,7 +42,7 @@ today, see [affiliation](affiliation.md)), so for older windows people who have 
   Rebase-merged PRs leave each of their commits but the last looking direct, so such repos count a little more.
 - **Comments on your own PR or issue.** Replying to reviewers on your own work is not engagement with someone else's. Set
   `exclude_self_comments` to `false` to count them.
-- **People who opted out.** Their activity is not read, so it is in no number. The data carries only how many people opted out. See [leaving the dashboard](affiliation.md#leaving-the-dashboard).
+- **People who opted out.** Their activity is not read, so it is in no number. The data carries only how many opted-out people have activity in the collected data. See [leaving the dashboard](affiliation.md#leaving-the-dashboard).
 - **Review approvals** that carry no comment, edits to comments, reactions, and stars.
 - **Bots, service accounts, deleted accounts and unlinked commit authors.** They are listed under "Excluded accounts" at the bottom of the dashboard with
   all-time counts, so it is visible what was left out. The lists are in `config/affiliations.yml` (`bots`, `service_accounts`,
