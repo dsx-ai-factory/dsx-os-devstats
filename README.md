@@ -36,10 +36,7 @@ split **NVIDIA / External / Unaffiliated**.
 ## Keeping it accurate
 
 - **Repositories** are listed in [config/repos.yml](config/repos.yml), with the groups they belong to.
-- **Companies:** a company comes from a company email on a commit or sign-off (`nvidia.com` and `run.ai` for NVIDIA), a company email or company GitHub org shown on their profile, the company the person lists there, or their own pull request. Nothing else is guessed: anyone can
-  declare their own by opening a pull request that adds one line to
-  [`config/affiliations.yml`](https://github.com/dsx-ai-factory/dsx-os-devstats/edit/main/config/affiliations.yml) (GitHub's editor forks the repository for you); a maintainer reviews it.
-  Each person's company shows how it was decided; see [docs/affiliation.md](docs/affiliation.md).
+- **Companies** are named only from evidence the person shows (a company email or GitHub org, the company on their profile) or declares in their own pull request. See [docs/affiliation.md](docs/affiliation.md).
 - **What is counted** is defined in [docs/metrics.md](docs/metrics.md).
 
 Inspired by [CNCF DevStats](https://devstats.cncf.io/).
