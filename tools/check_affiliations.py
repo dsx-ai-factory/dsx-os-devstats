@@ -10,6 +10,8 @@ Only added lines are checked, so entries that are already there are left alone:
     pull request's author (`--author`). The merged pull request is the person's consent and stays in git history;
   - the same for `opt_out`: a new list item is the pull request author's own login, unless a maintainer processes a request
     that the person made in an issue (`--on-request`, set by the label `opt-out-on-request`);
+  - a login under `opt_out` has no `login_overrides` or `dated_affiliations` entry anywhere in the file (checked on the whole file,
+    so a later declaration for an opted-out login is rejected too);
   - a new `login_overrides` line ends with a comment saying who the person is (every manual affiliation has one);
   - the company of a new `login_overrides` or `email_domains` line is spelled the way the config already spells it
     (`Fireworks AI`, not `Fireworks AI Inc.`).
@@ -141,6 +143,25 @@ def opt_out_problems(new_text, added, author=None, on_request=False):
     return out
 
 
+def leftover_problems(new_text):
+    """[(line number, message)] for each `login_overrides` or `dated_affiliations` entry of a login that is under `opt_out`.
+
+    Opting out already stops such an entry being used, but it would keep naming the person (and, for dated entries, their emails)."""
+    data = yaml.safe_load(new_text) or {}
+    gone = {str(x).lower() for x in data.get("opt_out") or []}
+    out, section = [], None
+    for number, line in enumerate(new_text.splitlines(), 1):
+        top = re.match(r"^[\"']?([A-Za-z_]+)[\"']?\s*:(.*)$", line)
+        if top:
+            section = top[1]
+            continue
+        if section in ("login_overrides", "dated_affiliations") and (m := (KEY if section == "login_overrides" else DATED_KEY).match(line)):
+            key = m["key"].strip("\"'")
+            if key.lower() in gone:
+                out.append((number, f"`{key}` is under `opt_out`, so remove this `{section}` entry too; an opted-out person is not named anywhere else in the file"))
+    return out
+
+
 def git(*args):
     return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True, check=True).stdout
 
@@ -155,7 +176,7 @@ def main():
     base_text = git("show", f"{fork}:{CONFIG}")
     diff = git("diff", "-U0", fork, "--", CONFIG)
     text, added = (ROOT / CONFIG).read_text(encoding="utf-8"), added_line_numbers(diff)
-    found = problems(text, base_text, added, a.author) + opt_out_problems(text, added, a.author, a.on_request)
+    found = problems(text, base_text, added, a.author) + opt_out_problems(text, added, a.author, a.on_request) + leftover_problems(text)
     for number, message in found:
         print(f"::error file={CONFIG},line={number}::{message}")
     print(f"{len(found)} problem(s) in the lines added to {CONFIG}" if found else f"the lines added to {CONFIG} are fine")

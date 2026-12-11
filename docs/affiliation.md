@@ -92,8 +92,9 @@ opted out. The request is permanent: later activity from the same login is ignor
 - **The file is public.** The pull request or issue and the line in `opt_out` name your login for as long as the repository
   exists. That is the only place the name stays. To remove your login from the file later, open a pull request, but your
   activity would then appear again from the next run.
-- **Your other entries.** Remove any `login_overrides` or `dated_affiliations` entry of yours too. Opting out already stops them
-  being used, but they stay in the file until someone deletes them.
+- **Your other entries.** Remove any `login_overrides` or `dated_affiliations` entry of yours in the same pull request: a check
+  rejects an opted-out login that is still named there, so the file does not keep your name or emails. A later pull request that
+  declares an affiliation for an opted-out login is rejected the same way.
 - **What is not removed.** Commits whose author GitHub could not link to a login are matched by email, not by login, so
   they are not covered. Comments others made on your pull requests, and what others did, are still counted as theirs. The
   public GitHub history of the repositories is not ours to change, and the collection cache in the Actions run is private.

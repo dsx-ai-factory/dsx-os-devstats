@@ -195,3 +195,22 @@ class OptOutLinesTest(unittest.TestCase):
 
     def test_other_sections_are_not_affected(self):
         self.assertEqual(ca.opt_out_problems(new_text("someone: NVIDIA  # x"), {len(BASE.splitlines()) + 1}, "octocat"), [])
+
+
+class LeftoverEntriesTest(unittest.TestCase):
+    def test_an_opted_out_login_with_an_override_is_reported_on_its_line(self):
+        text = BASE + "opt_out:\n  - OLD\n"                       # `old: NVIDIA` is a login_overrides line in BASE; case does not matter
+        found = ca.leftover_problems(text)
+        self.assertEqual([n for n, _ in found], [BASE.splitlines().index("  old: NVIDIA") + 1])
+        self.assertIn("remove this `login_overrides` entry", found[0][1])
+
+    def test_a_dated_entry_is_reported_too(self):
+        text = "dated_affiliations:\n  alice:\n    employers:\n      - {company: Intel}\nopt_out:\n  - alice\n"
+        found = ca.leftover_problems(text)
+        self.assertEqual([n for n, _ in found], [2])
+        self.assertIn("dated_affiliations", found[0][1])
+
+    def test_nothing_is_reported_when_the_opted_out_login_has_no_entry(self):
+        self.assertEqual(ca.leftover_problems(BASE + "opt_out:\n  - someone\n"), [])
+        self.assertEqual(ca.leftover_problems(BASE), [])           # no opt_out at all
+        self.assertEqual(ca.leftover_problems(BASE + "opt_out: []\n"), [])
