@@ -160,3 +160,74 @@ class ProblemsTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+OPT_BASE = BASE + "opt_out:\n  - early\n"
+
+
+def opt(*added, author=None, on_request=False):
+    """The problems for logins added to opt_out: how the list is written (by line) and whose logins they are (parsed)."""
+    text = OPT_BASE + "".join(f"  - {x}\n" for x in added)
+    n = len(OPT_BASE.splitlines())
+    found = ca.opt_out_problems(text, set(range(n + 1, n + 1 + len(added))), author, on_request)
+    return found + ca.parsed_problems(text, OPT_BASE, author, on_request, found)
+
+
+class OptOutLinesTest(unittest.TestCase):
+    def test_a_person_adds_their_own_login(self):
+        self.assertEqual(opt("Octocat", author="octocat"), [])               # capitalisation does not matter
+        self.assertEqual(opt('"octocat"  # leaving', author="octocat"), [])
+
+    def test_someone_elses_login_is_rejected(self):
+        found = opt("someone", author="octocat")
+        self.assertEqual(len(found), 1)
+        self.assertIn("not the pull request author", found[0][1])
+
+    def test_a_maintainer_can_add_a_login_on_request(self):
+        self.assertEqual(opt("someone", author="maintainer", on_request=True), [])
+
+    def test_only_added_logins_are_checked(self):
+        self.assertEqual(ca.parsed_problems(OPT_BASE, OPT_BASE, "octocat"), [])    # `early` is already there
+
+    def test_a_line_that_is_not_one_login_is_rejected(self):
+        self.assertEqual(len(ca.opt_out_problems(OPT_BASE + "  - a b\n", {len(OPT_BASE.splitlines()) + 1}, "a")), 1)
+        text = BASE + "opt_out: [octocat]\n"
+        n = len(BASE.splitlines()) + 1
+        self.assertEqual(len(ca.opt_out_problems(text, {n}, "octocat")), 1)     # inline: one login per line
+
+    def test_other_sections_are_not_affected(self):
+        self.assertEqual(ca.opt_out_problems(new_text("someone: NVIDIA  # x"), {len(BASE.splitlines()) + 1}, "octocat"), [])
+
+    def test_a_key_that_yaml_spells_with_an_escape_is_still_checked(self):
+        # `"opt\u005fout"` is `opt_out` to YAML, but no line pattern sees it as that section
+        text = BASE + '"opt\\u005fout":\n  - victim\n'
+        found = ca.parsed_problems(text, BASE, "octocat")
+        self.assertEqual(len(found), 1)
+        self.assertIn("`victim` is added to `opt_out`", found[0][1])
+        self.assertEqual(ca.parsed_problems(text, BASE, "maintainer", on_request=True), [])   # the maintainer path still works
+        sneaky = BASE.replace("login_overrides:\n  old: NVIDIA", 'login_overrides:\n  old: NVIDIA\n  "vic\\u0074im": NVIDIA  # x')   # a login with an escape
+        self.assertEqual([m for _, m in ca.parsed_problems(sneaky, BASE, "octocat")][0][:8], "`victim`")
+
+    def test_a_login_the_line_checks_already_flagged_is_not_reported_twice(self):
+        found = [(1, "`someone` is not the pull request author")]
+        text = OPT_BASE + "  - someone\n"
+        self.assertEqual(ca.parsed_problems(text, OPT_BASE, "octocat", flagged=found), [])
+
+
+class LeftoverEntriesTest(unittest.TestCase):
+    def test_an_opted_out_login_with_an_override_is_reported_on_its_line(self):
+        text = BASE + "opt_out:\n  - OLD\n"                       # `old: NVIDIA` is a login_overrides line in BASE; case does not matter
+        found = ca.leftover_problems(text)
+        self.assertEqual([n for n, _ in found], [BASE.splitlines().index("  old: NVIDIA") + 1])
+        self.assertIn("remove its `login_overrides` entry", found[0][1])
+
+    def test_a_dated_entry_is_reported_too(self):
+        text = "dated_affiliations:\n  alice:\n    employers:\n      - {company: Intel}\nopt_out:\n  - alice\n"
+        found = ca.leftover_problems(text)
+        self.assertEqual([n for n, _ in found], [2])
+        self.assertIn("dated_affiliations", found[0][1])
+
+    def test_nothing_is_reported_when_the_opted_out_login_has_no_entry(self):
+        self.assertEqual(ca.leftover_problems(BASE + "opt_out:\n  - someone\n"), [])
+        self.assertEqual(ca.leftover_problems(BASE), [])           # no opt_out at all
+        self.assertEqual(ca.leftover_problems(BASE + "opt_out: []\n"), [])

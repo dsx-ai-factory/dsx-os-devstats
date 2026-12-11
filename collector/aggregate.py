@@ -79,6 +79,10 @@ def load_cfg(path):
             raise SystemExit(f"config: login_overrides lists `{login}` twice, differing only in capitalisation; edit the existing line")
         overrides[str(login).lower()] = company
     cfg["login_overrides"] = overrides
+    opt_out = cfg.get("opt_out") or []
+    if not isinstance(opt_out, list) or not all(isinstance(x, str) for x in opt_out):  # `0123` is read as a number and would match another person's login
+        raise SystemExit("config: opt_out is a list of GitHub logins, each in quotes if it is only digits")
+    cfg["opt_out"] = {x.lower() for x in opt_out}  # GitHub logins are not case sensitive
     cfg["company_aliases"] = {k.lower(): v for k, v in cfg["company_aliases"].items()}
     cfg["org_companies"] = {k.lower(): v for k, v in cfg.get("org_companies", {}).items()}
     cfg.setdefault("free_email_domains", [])
@@ -292,6 +296,15 @@ def aggregate(raw_dir, cfg, counted=DEFAULT_COUNTED, exclude_self_comments=True,
     pr_log = []  # (author key, repo, number, title, url, created_at, state, merged_at, first reply by someone else): for responsiveness
     excluded = defaultdict(lambda: {"commits": 0, "prs": 0, "merged_prs": 0, "issues": 0, "comments": 0, "repos": set(), "is_login": False})  # accounts that are not people
 
+    opted = set()  # the opted-out logins that have activity in the data; only their number is published
+
+    def gone(login):
+        """True for a person who asked to be left out: nothing of theirs is read, so nothing downstream can show it."""
+        if login and login.lower() in cfg["opt_out"]:
+            opted.add(login.lower())
+            return True
+        return False
+
     def note_excluded(login, field, repo, merged=False, is_login=True):  # is_login: false for a commit author known only by name
         e = excluded[login]
         e["is_login"] = e["is_login"] or is_login
@@ -305,6 +318,8 @@ def aggregate(raw_dir, cfg, counted=DEFAULT_COUNTED, exclude_self_comments=True,
         d = json.loads(f.read_text())
         pr_shas = {p["merge_commit_sha"] for p in d["prs"] if p.get("merge_commit_sha")}
         for c in d["commits"]:
+            if gone(c["login"]):
+                continue
             if is_bot(c["login"], c["name"], cfg):
                 note_excluded(c["login"] or c["name"], "commits", r["name"], is_login=bool(c["login"]))
                 continue
@@ -322,7 +337,7 @@ def aggregate(raw_dir, cfg, counted=DEFAULT_COUNTED, exclude_self_comments=True,
             if direct:
                 events.append((key, "commit", r["name"], c["date"], False))
         for pr in d["prs"]:
-            if not pr["login"]:
+            if not pr["login"] or gone(pr["login"]):
                 continue
             if is_bot(pr["login"], None, cfg):
                 note_excluded(pr["login"], "prs", r["name"], bool(pr["merged_at"]))
@@ -332,6 +347,8 @@ def aggregate(raw_dir, cfg, counted=DEFAULT_COUNTED, exclude_self_comments=True,
             if pr["merged_at"]:
                 merged_prs.append((pr["login"], r["name"], pr["merged_at"]))
         for i in d.get("issues", []):
+            if gone(i["login"]):
+                continue
             if i["login"] and is_bot(i["login"], None, cfg):
                 note_excluded(i["login"], "issues", r["name"])
             elif i["login"]:
@@ -340,6 +357,8 @@ def aggregate(raw_dir, cfg, counted=DEFAULT_COUNTED, exclude_self_comments=True,
         author = {("pr", p["number"]): p["login"] for p in d["prs"]}
         author.update({("issue", i["number"]): i["login"] for i in d.get("issues", [])})
         for c in d.get("comments", []):
+            if gone(c["login"]):
+                continue
             if exclude_self_comments and author.get((c["target"], c["number"])) == c["login"]:
                 continue  # replying on your own PR/issue is not engagement with someone else's work
             if c["login"] and is_bot(c["login"], None, cfg):
@@ -350,12 +369,12 @@ def aggregate(raw_dir, cfg, counted=DEFAULT_COUNTED, exclude_self_comments=True,
         # the first reply to each PR: the earliest comment from someone who is not its author and not a bot (a bare approval leaves no comment)
         reply = {}
         for c in d.get("comments", []):
-            if c["target"] != "pr" or not c["login"] or c["login"] == author.get(("pr", c["number"])) or is_bot(c["login"], None, cfg):
+            if c["target"] != "pr" or not c["login"] or c["login"] == author.get(("pr", c["number"])) or is_bot(c["login"], None, cfg) or gone(c["login"]):
                 continue
             if c["number"] not in reply or c["created_at"] < reply[c["number"]]:
                 reply[c["number"]] = c["created_at"]
         for pr in d["prs"]:
-            if pr["login"] and not is_bot(pr["login"], None, cfg):
+            if pr["login"] and not is_bot(pr["login"], None, cfg) and not gone(pr["login"]):
                 pr_log.append((pr["login"], r["name"], pr["number"], pr.get("title") or "", pr.get("url") or "", pr["created_at"], pr.get("state"), pr["merged_at"], reply.get(pr["number"])))
 
     for key, x in extra.items():  # the signals of other commits help to find a company, but add nobody who has no activity
@@ -484,6 +503,7 @@ def aggregate(raw_dir, cfg, counted=DEFAULT_COUNTED, exclude_self_comments=True,
                 unmapped[dom] += 1
     return {"window": window, "activity": activity, "prs": prs, "generated": generated,
             "counted": list(counted), "exclude_self_comments": exclude_self_comments,
+            "opted_out": len(opted),  # people who asked to be left out: nothing else about them is in this file
             # accounts left out of every number above, all-time: bots, service accounts, deleted accounts and unlinked commit authors
             "excluded": sorted(({"login": k, "kind": excluded_kind(k, cfg), **{f: v[f] for f in ("commits", "prs", "merged_prs", "issues", "comments")}, "is_login": v["is_login"], "repos": sorted(v["repos"])}
                                 for k, v in excluded.items()), key=lambda e: -(e["prs"] + e["issues"] + e["comments"] + e["commits"])),

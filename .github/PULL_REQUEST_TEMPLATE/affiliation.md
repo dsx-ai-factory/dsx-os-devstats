@@ -1,6 +1,6 @@
 ## Affiliation change
 
-<!-- Add or change your own line in config/affiliations.yml only. -->
+<!-- Add or change your own line in config/affiliations.yml only. To leave the dashboard instead, add your login under `opt_out` (see docs/affiliation.md#leaving-the-dashboard). -->
 
 - **Company:**
 - **My GitHub login:**

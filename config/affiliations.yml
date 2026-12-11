@@ -124,6 +124,10 @@ login_overrides:
   kathleenfrench: NVIDIA  # kathleen french, self-declared in #64
   brluobt: NVIDIA  # brluo, self-declared in #62
 
+# GitHub logins of people who asked to be left out: they are not read at all (see docs/affiliation.md#leaving-the-dashboard).
+# Only a person adds their own login, with a pull request; a check rejects any other login.
+opt_out: []
+
 bots:
 - dependabot
 - renovate

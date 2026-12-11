@@ -71,3 +71,32 @@ dated_affiliations:
 
 One entry per person, found by the GitHub login (the key); only the person themselves adds it. An employer without dates is always
 true, and `Independent` marks a period with no employer. An entry beats the other signals, including when today's period is `Independent` (the person says they have no employer, so a commit email does not override it). It leaves the other signals to decide only when no period covers today and no employer has started yet. A `login_overrides` entry beats it.
+
+## Leaving the dashboard
+
+Anyone can ask to be left out entirely. The same pull request rule applies: add your own GitHub login under `opt_out` in
+[`config/affiliations.yml`](https://github.com/dsx-ai-factory/dsx-os-devstats/edit/main/config/affiliations.yml), and sign off your commit.
+
+```yaml
+opt_out:
+  - octocat
+```
+
+From the next nightly run your login is not read at all, so nothing of yours is counted or shown: no row in any table, tier,
+company view, map or search, no contribution in any total, chart, bus factor or elephant factor, and none of your pull requests
+in the lists. `data.json`, `pulse.json` and the summary card never carry your name. The dashboard says only how many people
+opted out who have activity in the collected data. The request is permanent: later activity from the same login is ignored too.
+
+- **Prefer not to open a pull request?** Open an issue from your own account asking to be left out. A maintainer adds the
+  line and labels the pull request `opt-out-on-request`, which lets the check accept a login that is not the author's.
+- **The file is public.** The pull request or issue and the line in `opt_out` name your login for as long as the repository
+  exists. That is the only place the name stays. To remove your login from the file later, open a pull request, but your
+  activity would then appear again from the next run.
+- **Your other entries.** Remove any `login_overrides` or `dated_affiliations` entry of yours in the same pull request: a check
+  rejects an opted-out login that is still named there, so the file does not keep your name or emails. A later pull request that
+  declares an affiliation for an opted-out login is rejected the same way.
+- **What is not removed.** Commits whose author GitHub could not link to a login are matched by email, not by login, so
+  they are not covered. Comments others made on your pull requests, and what others did, are still counted as theirs. The
+  public GitHub history of the repositories is not ours to change. The raw records in the Actions cache still hold your activity:
+  they are not published and are left out of the dashboard files, but GitHub does not treat the cache as private (for
+  example, a pull request from a fork can read the base branch's caches).

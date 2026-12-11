@@ -231,7 +231,7 @@
 
   <div id="definition" hidden>  <!-- the source of the definition box (the "?" notes and the links to "contributions" show it) -->
     <p id="defn"></p>
-    <p>Bots are excluded, and comment text is never stored. A <b>direct commit</b> is one that is not the squash or merge commit of a pull request, so a PR is never counted twice (once as the PR and once as its commit). Merge commits are not counted. Review approvals without a comment are not counted.</p>
+    <p>Bots are excluded, and comment text is never stored. <span id="optedout" hidden></span> A <b>direct commit</b> is one that is not the squash or merge commit of a pull request, so a PR is never counted twice (once as the PR and once as its commit). Merge commits are not counted. Review approvals without a comment are not counted.</p>
     <p><b>Merged PRs</b> are counted on the day they were merged, for their author; they are part of the PRs opened, not extra contributions. <b>External</b> means a company other than NVIDIA was identified. <b>Unaffiliated</b> people are those we found no company for; they are not counted as external, because some may be NVIDIA employees using private emails. Hover a person's company to see how it was determined. <b>Tiers</b> group people by contributions in the window. If a company is missing or wrong, <a href="https://github.com/dsx-ai-factory/dsx-os-devstats/edit/main/config/affiliations.yml" target="_blank" rel="noopener">suggest an affiliation (pull request)</a>.</p></div>
   <p class="sub" id="noticesline"><a href="NOTICES.txt">Notices</a>: third-party licenses, including the map outlines.</p>
 </main>
@@ -353,6 +353,7 @@ fetch("data.json").then(r => r.json()).then(d => {
   seen.setAttribute("aria-hidden", "true"); seen.insertAdjacentHTML("beforeend", CLOCK_ICON); seen.append(" " + fresh.text);
   said.className = "sr-only"; said.textContent = fresh.label;
   gen.replaceChildren(seen, said); gen.title = fresh.title; gen.classList.toggle("stale", fresh.stale);
+  if (d.opted_out) { const o = document.getElementById("optedout"); o.textContent = `${d.opted_out.toLocaleString()} ${d.opted_out === 1 ? "person" : "people"} asked to be left out ${d.opted_out === 1 ? "and has" : "and have"} activity in this data, which is not counted anywhere.`; o.hidden = false; }
   const EX = d.excluded || [];
   if (EX.length) {
     document.getElementById("excluded").hidden = false;
