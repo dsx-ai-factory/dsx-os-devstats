@@ -290,7 +290,7 @@ class RealConfigPolicyTest(unittest.TestCase):
         self.assertEqual(aggregate.resolve_company("x", {"emails": {"dev@redhat.com": "2026-01-01"}, "signoffs": {}}, {}, cfg), ("Red Hat", "email"))  # a company email names the company
         for p, profile in (({"emails": {"dev@nvdia.com": "2026-01-01"}, "signoffs": {}}, {}),
                            ({"emails": {}, "signoffs": {}}, {"orgs": ["redhat", "google"]}),
-                           ({"emails": {}, "signoffs": {}}, {"company": "NVIDIA Research", "email": "x@nvidia.com", "event_emails": ["x@nvidia.com"]})):  # a profile email, other emails and longer profile text do not name NVIDIA
+                           ({"emails": {}, "signoffs": {}}, {"company": "NVIDIA Research", "event_emails": ["x@nvidia.com"]})):  # other commits' emails and longer profile text do not name NVIDIA
             self.assertEqual(aggregate.resolve_company("x", p, profile, cfg), (aggregate.UNKNOWN, "unknown"))
 
 
@@ -710,7 +710,13 @@ class ProfileEmailTest(unittest.TestCase):
     def setUp(self):
         self.cfg = aggregate.load_cfg(ROOT / "tests" / "fixtures" / "affiliations.yml")
 
-    def test_profile_email_and_event_emails_name_no_company(self):
+    def test_an_nvidia_profile_email_names_nvidia_and_other_profile_emails_name_nobody(self):
+        p = {"emails": {}, "signoffs": {}}
+        self.assertEqual(aggregate.resolve_company("x", p, {"email": "x@nvidia.com"}, self.cfg), ("NVIDIA", "profile_email"))
+        self.assertEqual(aggregate.resolve_company("x", p, {"email": "x@nvidia.com", "company": "Acme"}, self.cfg), ("NVIDIA", "profile_email"))
+        self.assertEqual(aggregate.resolve_company("x", p, {"email": "x@suse.com"}, self.cfg), (aggregate.UNKNOWN, "unknown"))
+
+    def test_other_profile_emails_and_event_emails_name_no_company(self):
         p = {"emails": {}, "signoffs": {}}
         profile = {"email": "x@nutanix.com", "event_emails": ["x@amd.com"]}
         self.assertEqual(aggregate.resolve_company("x", p, profile, self.cfg), (aggregate.UNKNOWN, "unknown"))
