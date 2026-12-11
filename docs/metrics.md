@@ -179,7 +179,7 @@ from the cached data. The dashboard's definition panel reads the list from the d
 
 - **NVIDIA:** company is listed in `internal_companies`.
 - **External company:** any other company that could be identified.
-- **Unaffiliated:** the person has no company email on a commit, is not in an NVIDIA org, lists no company on their GitHub profile, and has not declared one. They are a separate bucket and are **not** counted as external,
+- **Unaffiliated:** the person has no company email on a commit, is not in a company GitHub org, lists no company on their GitHub profile, and has not declared one. They are a separate bucket and are **not** counted as external,
   because DevStats does not guess an employer. Each person's "Basis" shows how their company was determined; see
   [affiliation](affiliation.md).
 

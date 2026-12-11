@@ -187,7 +187,7 @@ def _profile_company(text, cfg):
 
 
 def resolve_company(login, p, profile, cfg):
-    """Return (company, source). Sources, strongest first: manual, dated (both declared in a pull request), email, signoff, org, profile_email (a company address shown on their GitHub profile), profile (the company the person typed on their own GitHub profile). Profile text names NVIDIA only when it is exactly "NVIDIA" (any case, with or without the @)."""
+    """Return (company, source). Sources, strongest first: manual, dated (both declared in a pull request), email, signoff, profile_email (a company address shown on their GitHub profile), org (public membership of a mapped GitHub org), profile (the company the person typed on their own GitHub profile). Profile text names NVIDIA only when it is exactly "NVIDIA" (any case, with or without the @)."""
     entry = cfg["dated"].find(login, p["emails"])  # a hand-written entry with dates; p["history"] keeps the periods whichever signal wins
     if entry:
         p["history"] = entry["periods"]
@@ -203,13 +203,13 @@ def resolve_company(login, p, profile, cfg):
     company = _domain_company(p["signoffs"], cfg)
     if company:
         return company, "signoff"
+    company = _domain_company({profile["email"]: ""} if profile.get("email") else {}, cfg)  # the email shown on their GitHub profile
+    if company:
+        return company, "profile_email"
     for org in profile.get("orgs", []):
         company = cfg["org_companies"].get(org.lower())
         if company:
             return company, "org"
-    company = _domain_company({profile["email"]: ""} if profile.get("email") else {}, cfg)  # the email shown on their GitHub profile
-    if company:
-        return company, "profile_email"
     return _profile_company(profile.get("company"), cfg)
 
 
