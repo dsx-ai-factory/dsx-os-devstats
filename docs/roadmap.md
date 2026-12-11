@@ -31,7 +31,7 @@ Contributions are defined in [metrics](metrics.md).
 - **Unidentified contributors**: map the remaining ones; normalise profile company names (`company_aliases`)
 - **Acquisitions rule**: acquisitions as a dated rule (for example Run:ai to NVIDIA from the acquisition date), instead of one login override at a time
 - ✅ **Affiliation by pull request**: anyone adds a line to `config/affiliations.yml` through GitHub's editor and a maintainer reviews it
-  (see [affiliation](affiliation.md#declaring-affiliations)), linked from the page and the docs; replaces the earlier request form and bot
+  (see [affiliation](affiliation.md#declaring-your-affiliation)), linked from the page and the docs; replaces the earlier request form and bot
 - **First-PR bot**: asks new contributors for their affiliation when they first contribute (the agreed step 2), and points them at the
   pull request route
 - ✅ **Incremental collection**: see [architecture](architecture.md#incremental-collection-and-the-cache-rules); refreshes stay fast and inside rate limits

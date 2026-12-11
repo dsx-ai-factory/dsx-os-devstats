@@ -81,7 +81,7 @@ pinned under the top bar repeats the window and the repository or group, with li
 not counted as external) everywhere on the page. Times are Pacific, and the days in the data are UTC days. Show filters what a table
 includes, Display switches between two ways of drawing the same data, and Count chooses which kinds of contribution are counted.
 Where an affiliation is missing the page links to GitHub's editor for `config/affiliations.yml`, which forks the repository and
-opens a pull request (see [affiliation](affiliation.md#declaring-affiliations)).
+opens a pull request (see [affiliation](affiliation.md#declaring-your-affiliation)).
 
 **Views.** A card with a View choice shows one pane at a time, drawn as tabs.
 
