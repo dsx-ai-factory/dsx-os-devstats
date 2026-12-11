@@ -3,8 +3,7 @@
 # A wide mapping used only by the tests, so they can check how each kind of signal is read whatever config/affiliations.yml says
 # today. The real config is deliberately narrow (docs/affiliation.md).
 # Who works where. Resolution order: login override > dated entry (dated_affiliations) > author email domain (most recent) >
-# Signed-off-by domain > emails in the user's other public commits > public org membership (org_companies) >
-# GitHub profile company.
+# Signed-off-by domain > email on the GitHub profile > public org membership (org_companies) > GitHub profile company.
 # Edit via MR; add a comment saying who a manual override is.
 # People with employers over time (docs/affiliation.md): `from` is the first day at a company, `until` the first day after it.
 # `emails` are for commits that carry no login. Add a comment saying who the entry is for and why.
@@ -108,14 +107,14 @@ company_aliases:
 non_companies:
   - unemploy
   - funemploy
-  - independent
+  - '^independent( (developer|consultant|contractor|researcher|engineer))?$'
   - self[- ]?employed
   - freelanc
   - available for hire
   - open for work
   - looking for
-  - student
-  - retired
+  - '^((a|grad|graduate|phd|cs|undergrad|undergraduate)[ -])*student$|^student (at|@|of|in) '
+  - '^(semi-)?retired$'
   - ^formerly\b
   - ^previously\b
   - ^kubernetes$

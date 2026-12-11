@@ -81,16 +81,25 @@ DATED_KEY = re.compile(r"^  (?P<key>[^\s#:'\"][^:]*?|\"[^\"]*\"|'[^']*'):\s*(?:#
 
 def problems(new_text, base_text, added, author=None):
     """[(line number, message)] for the added lines of the new text. With `author`, an added login must be the author's own."""
-    known, section, out = configured_names(base_text), None, []
+    known, section, dated_key, flagged, out = configured_names(base_text), None, None, set(), []
     for number, line in enumerate(new_text.splitlines(), 1):
         top = re.match(r"^([A-Za-z_]+):(.*)$", line)
         if top:
-            section = top[1]
-            if number in added and section in COMPANY_SECTIONS and top[2].strip() and not top[2].strip().startswith("#"):
+            section, dated_key = top[1], None
+            rest = top[2].strip()
+            inline = bool(rest) and not rest.startswith("#")
+            if number in added and section in COMPANY_SECTIONS and inline:
                 out.append((number, f"`{section}` is written inline; {UNSUPPORTED}"))
+            if author and number in added and section == "dated_affiliations" and inline and rest != "{}":
+                out.append((number, "`dated_affiliations` is written inline, so its logins cannot be checked; write one entry per person on its own lines"))
             continue
-        if author and number in added and section == "dated_affiliations" and (m := DATED_KEY.match(line)) and m["key"].strip("\"'").lower() != author.lower():
-            out.append((number, f"`{m['key']}` is not the pull request author (`{author}`); people declare their own affiliation, so ask them to open this pull request"))
+        if section == "dated_affiliations" and (m := DATED_KEY.match(line)):
+            dated_key = m["key"].strip("\"'")
+        if author and number in added and section == "dated_affiliations" and line.strip() and not line.lstrip().startswith("#"):
+            # every added line of a dated entry, not only its header, must belong to the author: its emails also attach login-less commits
+            if (dated_key is None or dated_key.lower() != author.lower()) and dated_key not in flagged:  # once per entry
+                flagged.add(dated_key)
+                out.append((number, f"this line is in the entry for `{dated_key}`, not the pull request author (`{author}`); people declare their own affiliation, so ask them to open this pull request"))
         if number not in added or section not in COMPANY_SECTIONS or not line.strip() or line.lstrip().startswith("#"):
             continue
         entry = parse_entry(line)

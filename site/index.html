@@ -283,7 +283,7 @@ const HELP = {
   overview: ["Overview", () => note("The scope card sets the dates and repositories that every section follows; the cards give the headline numbers for them, and the link on a card opens the view behind the number.", [
     ["Contribution", defnText().replace(/^A <b>contribution<\/b> is /, "")],
     ["External", "a company other than NVIDIA was identified."],
-    ["Unaffiliated", `no company email on a commit, not in a company GitHub org, no company on their GitHub profile and none declared, so they are not counted as external. People declare their own company with a pull request: ${affLink("Declare your affiliation", {})}.`]])],
+    ["Unaffiliated", `no company email on a commit, sign-off or GitHub profile, not in a company GitHub org, no company on their profile and none declared, so they are not counted as external. People declare their own company with a pull request: ${affLink("Declare your affiliation", {})}.`]])],
   activity: ["Activity", () => note("Contributions over the selected dates.", [
     ["Running total", "contributions added up from the start of the dates."],
     ["Per month", "contributions in each month."],

@@ -18,7 +18,7 @@ flowchart LR
 
 NVIDIA is named only by `nvidia.com` and `run.ai` (Run:ai, which NVIDIA owns), by an NVIDIA org, or by the exact word on a profile.
 
-**Nothing else names a company.** A personal email, emails in someone's other commits or a hand-made guess are not used. Everyone
+**Nothing else names a company.** A personal email, emails the person used in commits outside the tracked repositories, or a hand-made guess are not used. Everyone
 else is **Unaffiliated** until they declare a company with a pull request. `Co-authored-by:` trailers are not used either: they name
 other people, so they can't be tied to a login.
 

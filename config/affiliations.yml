@@ -106,14 +106,14 @@ company_aliases:
 non_companies:
   - unemploy
   - funemploy
-  - independent
+  - '^independent( (developer|consultant|contractor|researcher|engineer))?$'
   - self[- ]?employed
   - freelanc
   - available for hire
   - open for work
   - looking for
-  - student
-  - retired
+  - '^((a|grad|graduate|phd|cs|undergrad|undergraduate)[ -])*student$|^student (at|@|of|in) '
+  - '^(semi-)?retired$'
   - ^formerly\b
   - ^previously\b
   - ^kubernetes$

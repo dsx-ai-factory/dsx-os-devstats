@@ -123,6 +123,23 @@ class ProblemsTest(unittest.TestCase):
         self.assertEqual(len(out), 1)
         self.assertIn("alice", out[0][1])
 
+    def test_lines_added_under_someone_elses_dated_entry_are_flagged(self):
+        base = BASE + "dated_affiliations:\n  bob:\n    emails: [bob@x.org]\n    employers:\n      - {company: Intel}\n"
+        text = base.replace("emails: [bob@x.org]", "emails: [bob@x.org, mallory@x.org]")
+        n = len(BASE.splitlines())
+        out = ca.problems(text, base, {n + 3}, "alice")  # only the emails line changed; the `bob:` header was already there
+        self.assertEqual(len(out), 1)
+        self.assertIn("`bob`", out[0][1])
+        self.assertEqual(ca.problems(text, base, {n + 3}, "bob"), [])  # bob editing his own entry is fine
+
+    def test_an_inline_dated_affiliations_is_rejected_but_the_empty_form_is_not(self):
+        n = len(BASE.splitlines())
+        inline = BASE + "dated_affiliations: {bob: {employers: [{company: Intel}]}}\n"
+        out = ca.problems(inline, BASE, {n + 1}, "alice")
+        self.assertEqual(len(out), 1)
+        self.assertIn("inline", out[0][1])
+        self.assertEqual(ca.problems(BASE + "dated_affiliations: {}\n", BASE, {n + 1}, "alice"), [])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -181,7 +181,7 @@ def _profile_company(text, cfg):
     if key == "nvidia":  # exactly NVIDIA, with or without the @ that links the org: a longer value ("Formerly NVIDIA", "NVIDIA-AI-IOT") is not taken as NVIDIA
         return "NVIDIA", "profile"
     name = cfg["company_aliases"].get(text.lower()) or cfg["company_aliases"].get(key) or cfg["canonical"].get(key) or text.lstrip("@").strip()
-    if not name or any(i.lower() in f"{key} {name}".lower() for i in cfg["internal_companies"]) or re.search(r"\brun:?ai\b", key):
+    if not name or any(i.lower() in f"{key} {name}".lower() for i in cfg["internal_companies"]) or re.search(r"\brun[:.\s]?ai\b", key):
         return UNKNOWN, "unknown"
     return name, "profile"
 
