@@ -50,6 +50,8 @@ the dashboard. Three files are published next to the dashboard, and `llms.txt` l
 - **`previous`** has the same numbers for the period of equal length just before the window. It is `null` when there is none. `new_contributors` also carries its own `previous`.
 - **Notes:** `new_contributors` does not count the data's first month, which has no history. `pr_handling` is not there when the data has no PR times.
 
+**`schema.md`** (copied from `docs/schema.md`) says what every field in `data.json` and `pulse.json` means, with short recipes for the common agent questions. Both JSON files carry `schema_version`; a test fails when `data.json` gains a field the doc does not name.
+
 **`pulse.md`** has the same numbers as plain Markdown for each window, with the change from the previous period and the definitions, for people and AI agents that cannot run the page. It is written by `digest()` in `tools/pulse.js` from the same data as `pulse.json`.
 
 **`pulse.svg`** is a card for the last 30 days, laid out like the dashboard's Overview and Health. Its "refreshed" time is Pacific, like

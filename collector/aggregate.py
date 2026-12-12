@@ -34,6 +34,7 @@ def load_metrics(path):
 
 
 DEFAULT_TIERS = [{"name": "Drive-by", "max": 2}, {"name": "Regular", "max": 10}, {"name": "Core"}]
+SCHEMA_VERSION = 1  # the format of data.json (docs/schema.md); raise it when a change would break a reader
 UNMAPPED_DOMAINS = 200  # how many unmapped email domains data.json lists, most common first; the log shows the top 25
 
 
@@ -505,7 +506,7 @@ def aggregate(raw_dir, cfg, counted=DEFAULT_COUNTED, exclude_self_comments=True,
             dom = e.split("@")[-1]
             if dom not in skip and not company_of_domain(dom, cfg["email_domains"]) and not dom.endswith("noreply.github.com"):
                 unmapped[dom] += 1
-    return {"window": window, "activity": activity, "prs": prs, "generated": generated,
+    return {"schema_version": SCHEMA_VERSION, "window": window, "activity": activity, "prs": prs, "generated": generated,
             "counted": list(counted), "exclude_self_comments": exclude_self_comments,
             "opted_out": len(opted),  # people who asked to be left out: nothing else about them is in this file
             # accounts left out of every number above, all-time: bots, service accounts, deleted accounts and unlinked commit authors

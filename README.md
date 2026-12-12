@@ -35,7 +35,7 @@ split **NVIDIA / External / Unaffiliated**.
 - Bots and service accounts are left out and listed.
 - A [summary card](https://automatic-adventure-2my4nez.pages.github.io/pulse.svg) of the last 30 days is published
   alongside, for slides and status updates. Agents get `llms.txt`, a plain-text index of every published file, and
-  `pulse.md`, the headline numbers as readable text.
+  `pulse.md`, the headline numbers as readable text, and [`docs/schema.md`](docs/schema.md), what every field in the data files means.
 
 ## Keeping it accurate
 

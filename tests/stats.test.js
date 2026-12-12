@@ -482,3 +482,11 @@ test("pulse.md carries the numbers, the change from the previous period and the 
   assert.ok(md.includes("NVIDIA 1 (50%), External 1 (50%), Unaffiliated 0 (0%)"));
   assert.ok(!md.includes("undefined") && !md.includes("NaN"));
 });
+
+test("pulse.json carries the data's schema_version, or null for data that has none", () => {
+  const pulse = require("../tools/pulse.js");
+  const d = { ...data, generated: "2026-03-31T00:00:00Z", window: { since: "2026-01-01" }, contributors: [{ company: "NVIDIA" }],
+    activity: { kinds: ["pr"], repos: ["a", "b"], rows: [[0, 0, "2026-03-20", 1]] } };
+  assert.strictEqual(pulse.pulse({ ...d, schema_version: 1 }).schema_version, 1);
+  assert.strictEqual(pulse.pulse(d).schema_version, null);
+});
