@@ -35,7 +35,7 @@ split **NVIDIA / External / Unaffiliated**.
 - Bots and service accounts are left out and listed.
 - A [summary card](https://automatic-adventure-2my4nez.pages.github.io/pulse.svg) of the last 30 days is published
   alongside, for slides and status updates. Agents get `llms.txt`, a plain-text index of every published file, and
-  `pulse.md`, the headline numbers as readable text, and [`docs/schema.md`](docs/schema.md), what every field in the data files means.
+  `pulse.md`, the headline numbers as readable text, and [`docs/schema.md`](docs/schema.md), what every field in the data files means. [docs/agents.md](docs/agents.md) explains what an agent can do with them.
 
 ## Keeping it accurate
 
@@ -63,7 +63,7 @@ Requires Python 3.11+ and PyYAML (`requirements.txt`).
 ## Documentation
 
 See [docs/](docs/README.md): [architecture](docs/architecture.md), [metrics](docs/metrics.md),
-[company affiliation](docs/affiliation.md), [development](docs/development.md), [publishing](docs/publishing.md),
+[company affiliation](docs/affiliation.md), [using it with AI agents](docs/agents.md), [data schema](docs/schema.md), [development](docs/development.md), [publishing](docs/publishing.md),
 [roadmap](docs/roadmap.md).
 
 ## License and notices

@@ -34,6 +34,7 @@ Contributions are defined in [metrics](metrics.md).
   (see [affiliation](affiliation.md#declaring-your-affiliation)), linked from the page and the docs; replaces the earlier request form and bot
 - **First-PR bot**: asks new contributors for their affiliation when they first contribute (the agreed step 2), and points them at the
   pull request route
+- **Agent access**: the published data for AI agents, in three steps (Read, Look up, Ask), tracked in [#112](https://github.com/dsx-ai-factory/dsx-os-devstats/issues/112). Read is done (`llms.txt`, `pulse.md`, [schema](schema.md)); see [agents](agents.md)
 - ✅ **Incremental collection**: see [architecture](architecture.md#incremental-collection-and-the-cache-rules); refreshes stay fast and inside rate limits
 
 ## Phase 2: Trends and growth signals

@@ -13,6 +13,7 @@ Everything is static and refreshed daily. Both JSON files carry `schema_version`
 ## Full data
 
 - [schema.md](schema.md): what every field in data.json and pulse.json means, with short recipes for the common questions: merged PRs in the last 30 days, whether a GitHub login is in the report and which repos it contributes to, and which repos a company contributes to. Read this before data.json.
+- [agents.md](https://github.com/dsx-ai-factory/dsx-os-devstats/blob/main/docs/agents.md): what an agent can do with these files today, the limits and what is planned.
 - [data.json](data.json): every contributor, company, repo and daily activity row the dashboard computes from. Large (several MB). It lists individual people, each with a `company` and a `source` (the signal that decided it). A login that is not in `contributors` is not in the report. Comment text is never stored. Anyone can leave the dashboard: https://github.com/dsx-ai-factory/dsx-os-devstats/blob/main/docs/affiliation.md#leaving-the-dashboard
 - [repos.yml](repos.yml): the repositories that are tracked.
 - [stats.js](stats.js): the calculation the dashboard and pulse.json share. Run it on data.json to get any window's numbers.
