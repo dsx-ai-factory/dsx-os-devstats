@@ -344,7 +344,6 @@ def aggregate(raw_dir, cfg, counted=DEFAULT_COUNTED, exclude_self_comments=True,
             people[pr["login"]]["login"] = pr["login"]
             for c in pr.get("pr_commits", []):  # the author's commits on an unmerged PR: signals only, never contributions
                 x = extra[pr["login"]]
-                x["name"] = x["name"] or c.get("name")
                 for bucket, em in (("emails", [c["email"]]), ("signoffs", c.get("signoffs", []))):
                     for e in filter(None, em):
                         x[bucket][e.lower()] = max(x[bucket].get(e.lower(), ""), c["date"] or "")

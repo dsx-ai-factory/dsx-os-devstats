@@ -163,7 +163,7 @@ def collect_repo(full_name, token, start, wm, old, max_pages=None):
     prs = merge(base["prs"], prs, lambda p: p["number"])
     todo = [p for p in prs if not p["merged_at"] and p["login"] and ("pr_commits" not in p or p["number"] in changed)]  # also fills in PRs saved before this existed
     for p in todo:
-        found = pr_commits(full_name, p, token)
+        found = pr_commits(full_name, p, token, max_pages)
         if found is not None:
             p["pr_commits"] = found
     if todo:
@@ -274,16 +274,20 @@ def slim_pr_commit(c):
             "date": commit["author"].get("date"), "signoffs": signoff_emails(commit.get("message"))}
 
 
-def pr_commits(full_name, pr, token):
+def pr_commits(full_name, pr, token, max_pages=None):
     """The PR author's own commits in an unmerged PR, as affiliation signals. A merged PR leaves its commits on the default
     branch, where they are read anyway; an open or closed one keeps them on its branch only. Not counted as contributions.
     Commits by other people on the branch are dropped: their email or sign-off says nothing about the PR's author."""
     try:
-        found = [slim_pr_commit(c) for c in paginate(f"/repos/{full_name}/pulls/{pr['number']}/commits", token, max_pages=3)]  # the API lists at most 250
+        found = [slim_pr_commit(c) for c in paginate(f"/repos/{full_name}/pulls/{pr['number']}/commits", token,
+                                                     max_pages=min(3, max_pages) if max_pages else 3)]  # the API lists at most 250 (3 pages); --max-pages caps it further
     except urllib.error.HTTPError as e:
         if e.code in (403, 429):
             raise  # a rate limit, which get() has already waited out as far as it allows
         print(f"  {full_name}#{pr['number']}: commits not readable ({e.code}); will try again next run", file=sys.stderr)
+        return None
+    except (TimeoutError, urllib.error.URLError, ConnectionError) as e:  # get() has used up its retries: skip this PR, do not lose the whole repo
+        print(f"  {full_name}#{pr['number']}: commits not readable ({type(e).__name__}); will try again next run", file=sys.stderr)
         return None
     return [c for c in found if c["login"] and c["login"] == pr["login"]]
 

@@ -698,6 +698,24 @@ class PrCommitsTest(unittest.TestCase):
         out, _ = self._collect({"pulls": [self._pr(1)], "1/commits": gone})
         self.assertNotIn("pr_commits", out["prs"][0])                                      # no key: the next run reads it again
 
+    def test_a_transport_failure_skips_the_pr_and_keeps_the_rest_of_the_repo(self):
+        out, _ = self._collect({"pulls": [self._pr(1), self._pr(2)], "1/commits": TimeoutError("slow"), "2/commits": [self._commit("a", "a@redhat.com")]})
+        by = {p["number"]: p for p in out["prs"]}
+        self.assertNotIn("pr_commits", by[1])                                              # tried again next run
+        self.assertEqual([c["email"] for c in by[2]["pr_commits"]], ["a@redhat.com"])      # the other PR and the repo are still collected
+
+    def test_max_pages_caps_the_pr_commit_requests(self):
+        seen = []
+        real = collect.paginate
+        collect.paginate = lambda path, token, params="", max_pages=None, stop=None: seen.append(max_pages) or iter([])
+        try:
+            collect.pr_commits("o/r", {"number": 1, "login": "a"}, None, max_pages=1)
+            collect.pr_commits("o/r", {"number": 1, "login": "a"}, None, max_pages=9)
+            collect.pr_commits("o/r", {"number": 1, "login": "a"}, None)
+        finally:
+            collect.paginate = real
+        self.assertEqual(seen, [1, 3, 3])                                                  # never above the three pages the API allows
+
     def test_the_signal_names_the_company_but_adds_no_commit(self):
         import json
         import tempfile
@@ -711,6 +729,7 @@ class PrCommitsTest(unittest.TestCase):
         walker = [c for c in out["contributors"] if c["login"] == "walker"][0]
         self.assertEqual((walker["company"], walker["source"]), ("NVIDIA", "signoff"))
         self.assertEqual((walker["commits"], walker["prs"]), (0, 1))                       # the PR counts; its commits are only evidence
+        self.assertNotEqual(walker["name"], "W")                                           # and their author name is never taken from them
 
 
 class RateLimitTest(unittest.TestCase):
