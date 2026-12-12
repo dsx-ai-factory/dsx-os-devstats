@@ -490,3 +490,15 @@ test("pulse.json carries the data's schema_version, or null for data that has no
   assert.strictEqual(pulse.pulse({ ...d, schema_version: 1 }).schema_version, 1);
   assert.strictEqual(pulse.pulse(d).schema_version, null);
 });
+
+test("the pulse.md definition of a contribution follows the configured kinds", () => {
+  const pulse = require("../tools/pulse.js");
+  const d = { ...data, generated: "2026-03-31T00:00:00Z", window: { since: "2026-01-01" }, contributors: [{ company: "NVIDIA" }],
+    activity: { kinds: ["pr"], repos: ["a", "b"], rows: [[0, 0, "2026-03-20", 1]] } };
+  const defn = counted => pulse.digest(pulse.pulse({ ...d, counted })).split("\n").find(l => l.startsWith("- **Contribution:**"));
+  assert.ok(defn(["pr"]).startsWith("- **Contribution:** a PR."));                                     // only what is counted
+  assert.ok(defn(["commit", "pr", "issue", "pr_comment", "issue_comment"]).includes("a direct commit, a PR, an issue, a PR comment or an issue comment"));
+  assert.ok(defn(undefined).includes("or an issue comment"));                                           // older data: all five
+  assert.ok(!pulse.digest(pulse.pulse({ ...d, exclude_self_comments: false })).includes("their own PRs"));
+  assert.deepStrictEqual(pulse.pulse({ ...d, counted: ["pr"] }).counted, ["pr"]);
+});

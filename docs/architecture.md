@@ -45,7 +45,7 @@ the dashboard. Three files are published next to the dashboard, and `llms.txt` l
 
 **`pulse.json`**
 
-- **Top level:** `windows` (`all`, `last_7_days` and `last_30_days`), `repos`, `generated` and `since`.
+- **Top level:** `windows` (`all`, `last_7_days` and `last_30_days`), `repos`, `generated`, `since`, `schema_version`, `counted` and `exclude_self_comments` (the contribution definition, so `pulse.md` states what is really counted).
 - **Each window:** `merged_prs`, `contributions` and `contributors` (each split into NVIDIA, external and unaffiliated, with counts and percentages), `new_contributors`, `bus_factor`, `elephant_factor`, `pr_handling`, `types`, `external_companies`, `tiers`, `top_external_companies` and `previous`.
 - **`previous`** has the same numbers for the period of equal length just before the window. It is `null` when there is none. `new_contributors` also carries its own `previous`.
 - **Notes:** `new_contributors` does not count the data's first month, which has no history. `pr_handling` is not there when the data has no PR times.

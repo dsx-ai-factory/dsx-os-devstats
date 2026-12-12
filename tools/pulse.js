@@ -11,8 +11,12 @@ const DevStats = require("../site/stats.js");
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
+const ALL_KINDS = ["commit", "pr", "issue", "pr_comment", "issue_comment"];   // data from before `counted` was written counts all five
+const KIND_TEXT = { commit: "a direct commit", pr: "a PR", issue: "an issue", pr_comment: "a PR comment", issue_comment: "an issue comment" };
+const listOr = a => a.length < 2 ? a.join("") : `${a.slice(0, -1).join(", ")} or ${a[a.length - 1]}`;
+
 function pulse(d) {
-  const { first, windows } = DevStats.days(d), rows = d.activity.rows, merged = d.activity.merged || [], out = { schema_version: d.schema_version || null, generated: d.generated, as_of: d.activity.as_of || null, since: first, repos: d.repos.map(r => r.name), windows: {} };
+  const { first, windows } = DevStats.days(d), rows = d.activity.rows, merged = d.activity.merged || [], out = { schema_version: d.schema_version || null, counted: d.counted || ALL_KINDS, exclude_self_comments: d.exclude_self_comments !== false, generated: d.generated, as_of: d.activity.as_of || null, since: first, repos: d.repos.map(r => r.name), windows: {} };
   for (const [name, win] of Object.entries(windows)) {
     const R = DevStats.compute(d, rows, win, null, merged), prev = DevStats.previous(win);
     const N = DevStats.newcomers(d, win, null);  // people whose first contribution falls in the window; `previous` is the count for the window before it (null when there is none)
@@ -145,8 +149,8 @@ function digest(p) {
     lines.push(`- Contributor tiers: ${k.tiers.map(x => `${x.name} (${x.max == null ? x.min + "+" : x.min === x.max ? x.min : x.min + "-" + x.max} contributions) ${n0(x.total)} people`).join("; ")}.`, "");
   }
   lines.push("## Definitions", "",
-    "- **NVIDIA, External, Unaffiliated:** NVIDIA is a person whose company resolves to NVIDIA (including Run:ai). External is a person with another company. Unaffiliated is a person with no public evidence of a company. The rules are in `docs/affiliation.md`.",
-    "- **Contribution:** a direct commit, a PR, an issue, a PR comment or an issue comment. Bots and a person's comments on their own PRs and issues are not counted.",
+    "- **NVIDIA, External, Unaffiliated:** NVIDIA is a person whose company resolves to NVIDIA (including Run:ai). External is a person with another company. Unaffiliated is a person with no public evidence of a company. The rules are in https://github.com/dsx-ai-factory/dsx-os-devstats/blob/main/docs/affiliation.md.",
+    `- **Contribution:** ${listOr((p.counted || ALL_KINDS).map(k => KIND_TEXT[k] || k))}. Bots${p.exclude_self_comments === false ? "" : " and a person's comments on their own PRs and issues"} are not counted.`,
     "- **Previous period:** the period of equal length just before the window. Not shown when the data does not cover it.",
     "- **Typical first reply:** the median time from a PR being opened to its first reply.", "");
   return lines.join("\n");

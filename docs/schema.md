@@ -66,7 +66,7 @@ Both files carry `schema_version`. It is `1` today. The format may still change 
 
 ## pulse.json
 
-`windows.all`, `windows.last_7_days` and `windows.last_30_days`, each with a `previous` period of the same length. A window holds `merged_prs`, `contributions` and `contributors` (split into NVIDIA, external and unaffiliated, with counts and percentages), `new_contributors`, `bus_factor`, `elephant_factor`, `pr_handling`, `types`, `external_companies`, `tiers` and `top_external_companies`. Details are in [architecture.md](https://github.com/dsx-ai-factory/dsx-os-devstats/blob/main/docs/architecture.md#pulse). `pulse.md` has the same numbers as text.
+Top level: `schema_version`, `generated`, `as_of`, `since`, `repos`, `counted` (the kinds that count as a contribution, as in `data.json`), `exclude_self_comments` and `windows`. `windows` has `all`, `last_7_days` and `last_30_days`, each with a `previous` period of the same length. A window holds `merged_prs`, `contributions` and `contributors` (split into NVIDIA, external and unaffiliated, with counts and percentages), `new_contributors`, `bus_factor`, `elephant_factor`, `pr_handling`, `types`, `external_companies`, `tiers` and `top_external_companies`. Details are in [architecture.md](https://github.com/dsx-ai-factory/dsx-os-devstats/blob/main/docs/architecture.md#pulse). `pulse.md` has the same numbers as text.
 
 ## Answering common questions
 
