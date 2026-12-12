@@ -342,6 +342,12 @@ def aggregate(raw_dir, cfg, counted=DEFAULT_COUNTED, exclude_self_comments=True,
                 note_excluded(pr["login"], "prs", r["name"], bool(pr["merged_at"]))
                 continue
             people[pr["login"]]["login"] = pr["login"]
+            for c in pr.get("pr_commits", []):  # the author's commits on an unmerged PR: signals only, never contributions
+                x = extra[pr["login"]]
+                x["name"] = x["name"] or c.get("name")
+                for bucket, em in (("emails", [c["email"]]), ("signoffs", c.get("signoffs", []))):
+                    for e in filter(None, em):
+                        x[bucket][e.lower()] = max(x[bucket].get(e.lower(), ""), c["date"] or "")
             events.append((pr["login"], "pr", r["name"], pr["created_at"], bool(pr["merged_at"])))
             if pr["merged_at"]:
                 merged_prs.append((pr["login"], r["name"], pr["merged_at"]))

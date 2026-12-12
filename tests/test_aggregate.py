@@ -642,7 +642,75 @@ class IncrementalTest(unittest.TestCase):
         self.assertEqual(sorted(c["sha"] for c in out["commits"]), ["a", "b"])                           # old commit kept, new one added
         self.assertEqual(sorted((p["number"], p["state"]) for p in out["prs"]), [(1, "closed"), (2, "open")])  # #1 refreshed, #2 added, #9 never read
         self.assertEqual([c["target"] for c in out["comments"]], ["pr"])
-        self.assertTrue(all("since=2026-11-12T06:00:00Z" in params for kind, params in calls if kind in ("commits", "issues", "comments")))
+        self.assertTrue(all("since=2026-11-12T06:00:00Z" in params for kind, params in calls if kind in ("issues", "comments")))
+        self.assertEqual([k for k, params in calls if k == "commits"], ["commits", "commits"])  # the repo feed, and the open PR #2's own (the merged #1 needs none)
+
+
+class PrCommitsTest(unittest.TestCase):
+    """The commits inside an unmerged PR are read for their email and sign-off, and never counted as contributions."""
+
+    @staticmethod
+    def _commit(login, email, message=""):
+        return {"sha": email, "author": {"login": login}, "commit": {"author": {"name": login, "email": email, "date": "2026-10-01T00:00:00Z"}, "message": message}}
+
+    def _collect(self, feeds, old=None, wm=None):
+        paths = []
+
+        def fake_paginate(path, token, params="", max_pages=None, stop=None):
+            paths.append(path)
+            feed = feeds.get(path.rsplit("/pulls/", 1)[-1] if "/pulls/" in path and path.endswith("/commits") else path.rsplit("/", 1)[-1], [])
+            if isinstance(feed, Exception):
+                raise feed
+            yield from (x for x in feed if not (stop and stop(x)))
+        real = collect.paginate
+        collect.paginate = fake_paginate
+        try:
+            return collect.collect_repo("o/r", None, "2025-01-01", wm, old or {"commits": [], "prs": [], "issues": [], "comments": []}), paths
+        finally:
+            collect.paginate = real
+
+    @staticmethod
+    def _pr(number, login="a", merged=None, state="open"):
+        return {"number": number, "title": "t", "html_url": "u", "user": {"login": login}, "created_at": "2026-10-01T00:00:00Z", "updated_at": "2026-10-01T00:00:00Z",
+                "merged_at": merged, "state": state}
+
+    def test_only_the_authors_own_commits_of_an_unmerged_pr_are_kept(self):
+        out, paths = self._collect({"pulls": [self._pr(1), self._pr(2, merged="2026-10-02T00:00:00Z", state="closed")],
+                                    "1/commits": [self._commit("a", "a@redhat.com", "x\n\nSigned-off-by: A <a@work.example>"), self._commit("b", "b@nvidia.com")]})
+        by = {p["number"]: p for p in out["prs"]}
+        self.assertEqual([(c["email"], c["signoffs"]) for c in by[1]["pr_commits"]], [("a@redhat.com", ["a@work.example"])])   # b's commit says nothing about a
+        self.assertNotIn("pr_commits", by[2])                                                                                    # merged: its commits are on the default branch
+        self.assertEqual([p for p in paths if p.endswith("/commits") and "/pulls/" in p], ["/repos/o/r/pulls/1/commits"])
+
+    def test_a_pr_saved_before_this_existed_is_filled_in_and_a_read_one_is_not_read_again(self):
+        old = {"commits": [], "issues": [], "comments": [], "prs": [
+            {"number": 5, "title": "t", "url": "u", "login": "a", "created_at": "2025-03-01T00:00:00Z", "merged_at": None, "state": "open"},                       # no pr_commits yet
+            {"number": 6, "title": "t", "url": "u", "login": "a", "created_at": "2025-03-01T00:00:00Z", "merged_at": None, "state": "open", "pr_commits": []}]}   # already read
+        out, paths = self._collect({"5/commits": [self._commit("a", "a@redhat.com")]}, old=old, wm="2026-11-12T06:00:00Z")  # an incremental run: only #5 and #6 are old
+        by = {p["number"]: p for p in out["prs"]}
+        self.assertEqual([c["email"] for c in by[5]["pr_commits"]], ["a@redhat.com"])
+        self.assertEqual([p for p in paths if "/pulls/" in p and p.endswith("/commits")], ["/repos/o/r/pulls/5/commits"])
+
+    def test_an_unreadable_pr_is_skipped_and_tried_again_next_run(self):
+        import urllib.error
+        from email.message import Message
+        gone = urllib.error.HTTPError("u", 404, "Not Found", Message(), None)
+        out, _ = self._collect({"pulls": [self._pr(1)], "1/commits": gone})
+        self.assertNotIn("pr_commits", out["prs"][0])                                      # no key: the next run reads it again
+
+    def test_the_signal_names_the_company_but_adds_no_commit(self):
+        import json
+        import tempfile
+        ts = "2026-10-01T00:00:00Z"
+        pr = {"number": 1, "login": "walker", "title": "t", "url": "https://x/1", "state": "open", "created_at": ts, "merged_at": None, "merge_commit_sha": None,
+              "pr_commits": [{"login": "walker", "name": "W", "email": "1+walker@users.noreply.github.com", "date": ts, "signoffs": ["w@nvidia.com"]}]}
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / "repos.json").write_text(json.dumps([{"name": "r", "full_name": "o/r", "stargazers_count": 0, "html_url": "u"}]))
+            (Path(d) / "r.json").write_text(json.dumps({"commits": [], "prs": [pr], "issues": [], "comments": []}))
+            out = aggregate.aggregate(d, aggregate.load_cfg(ROOT / "tests" / "fixtures" / "affiliations.yml"))
+        walker = [c for c in out["contributors"] if c["login"] == "walker"][0]
+        self.assertEqual((walker["company"], walker["source"]), ("NVIDIA", "signoff"))
+        self.assertEqual((walker["commits"], walker["prs"]), (0, 1))                       # the PR counts; its commits are only evidence
 
 
 class RateLimitTest(unittest.TestCase):

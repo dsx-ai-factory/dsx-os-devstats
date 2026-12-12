@@ -159,8 +159,17 @@ def collect_repo(full_name, token, start, wm, old, max_pages=None):
     comments = [c for c in (slim_comment(x) for x in
                 list(paginate(f"{path}/issues/comments", token, f"&since={from_ts}", max_pages))
                 + list(paginate(f"{path}/pulls/comments", token, f"&since={from_ts}", max_pages))) if not old_item(c)]
+    changed = {p["number"] for p in prs}  # a PR that changed may have new commits
+    prs = merge(base["prs"], prs, lambda p: p["number"])
+    todo = [p for p in prs if not p["merged_at"] and p["login"] and ("pr_commits" not in p or p["number"] in changed)]  # also fills in PRs saved before this existed
+    for p in todo:
+        found = pr_commits(full_name, p, token)
+        if found is not None:
+            p["pr_commits"] = found
+    if todo:
+        print(f"  {full_name}: read the commits of {len(todo)} unmerged PRs", file=sys.stderr)
     return {"commits": merge(base["commits"], commits, lambda c: c["sha"]),
-            "prs": merge(base["prs"], prs, lambda p: p["number"]),
+            "prs": prs,
             "issues": merge(base["issues"], issues, lambda i: i["number"]),
             "comments": merge(base["comments"], comments, lambda c: c["url"] or c["id"])}  # ids of issue and review comments can collide
 
@@ -256,6 +265,27 @@ def slim_commit(c):
         "pr": bool(PR_REF.search(subject)),
         "merge": len(c.get("parents") or []) > 1,
     }
+
+
+def slim_pr_commit(c):
+    """What a commit inside a PR tells about who wrote it: the author's login, name and email and the DCO sign-off emails."""
+    commit = c["commit"]
+    return {"login": (c.get("author") or {}).get("login"), "name": commit["author"].get("name"), "email": commit["author"].get("email"),
+            "date": commit["author"].get("date"), "signoffs": signoff_emails(commit.get("message"))}
+
+
+def pr_commits(full_name, pr, token):
+    """The PR author's own commits in an unmerged PR, as affiliation signals. A merged PR leaves its commits on the default
+    branch, where they are read anyway; an open or closed one keeps them on its branch only. Not counted as contributions.
+    Commits by other people on the branch are dropped: their email or sign-off says nothing about the PR's author."""
+    try:
+        found = [slim_pr_commit(c) for c in paginate(f"/repos/{full_name}/pulls/{pr['number']}/commits", token, max_pages=3)]  # the API lists at most 250
+    except urllib.error.HTTPError as e:
+        if e.code in (403, 429):
+            raise  # a rate limit, which get() has already waited out as far as it allows
+        print(f"  {full_name}#{pr['number']}: commits not readable ({e.code}); will try again next run", file=sys.stderr)
+        return None
+    return [c for c in found if c["login"] and c["login"] == pr["login"]]
 
 
 def fetch_user(login, token):
