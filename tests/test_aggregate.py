@@ -704,6 +704,16 @@ class PrCommitsTest(unittest.TestCase):
         self.assertNotIn("pr_commits", by[1])                                              # tried again next run
         self.assertEqual([c["email"] for c in by[2]["pr_commits"]], ["a@redhat.com"])      # the other PR and the repo are still collected
 
+    def test_a_forbidden_pr_is_skipped_but_a_rate_limit_still_stops_the_run(self):
+        import io
+        import urllib.error
+        from email.message import Message
+        forbidden = urllib.error.HTTPError("u", 403, "Forbidden", Message(), io.BytesIO(b"{}"))
+        out, _ = self._collect({"pulls": [self._pr(1), self._pr(2)], "1/commits": forbidden, "2/commits": [self._commit("a", "a@redhat.com")]})
+        self.assertNotIn("pr_commits", {p["number"]: p for p in out["prs"]}[1])            # skipped, tried again next run
+        with self.assertRaises(collect.RateLimited):
+            self._collect({"pulls": [self._pr(1)], "1/commits": collect.RateLimited("limited")})
+
     def test_max_pages_caps_the_pr_commit_requests(self):
         seen = []
         real = collect.paginate
@@ -738,13 +748,14 @@ class RateLimitTest(unittest.TestCase):
         self.assertEqual(collect.wait_seconds({"Retry-After": "30"}), 31)               # secondary limit
         self.assertIsNone(collect.wait_seconds({"X-RateLimit-Remaining": "42"}))        # a plain 403 is not a rate limit
 
-    def _http_error(self, code, headers):
+    def _http_error(self, code, headers, message=None):
+        import io
         import urllib.error
         from email.message import Message
         m = Message()
         for k, v in headers.items():
             m[k] = v
-        return urllib.error.HTTPError("u", code, "x", m, None)
+        return urllib.error.HTTPError("u", code, "x", m, io.BytesIO(f'{{"message": "{message}"}}'.encode()) if message else None)
 
     def _run(self, responses, max_wait=3900):
         import io
@@ -776,6 +787,22 @@ class RateLimitTest(unittest.TestCase):
         (data, _), waited = self._run([limited, [{"ok": 1}]])
         self.assertEqual(data, [{"ok": 1}])
         self.assertEqual(len(waited), 1)
+
+    def test_a_secondary_limit_without_retry_after_is_waited_out_with_backoff(self):
+        limited = lambda: self._http_error(403, {"X-RateLimit-Remaining": "42"}, "You have exceeded a secondary rate limit")
+        (data, _), waited = self._run([limited(), limited(), [{"ok": 1}]])
+        self.assertEqual((data, waited), ([{"ok": 1}], [60, 120]))
+
+    def test_a_secondary_limit_that_does_not_clear_ends_in_rate_limited(self):
+        with self.assertRaises(collect.RateLimited):
+            self._run([self._http_error(429, {}) for _ in range(5)])
+
+    def test_a_permission_403_is_not_waited_out(self):
+        import urllib.error
+        waited = []
+        with self.assertRaises(urllib.error.HTTPError):
+            _, waited = self._run([self._http_error(403, {"X-RateLimit-Remaining": "42"}, "Resource not accessible by integration")])
+        self.assertEqual(waited, [])
 
     def test_gives_up_when_the_reset_is_too_far_away(self):
         limited = self._http_error(403, {"X-RateLimit-Remaining": "0", "X-RateLimit-Reset": "9999999999"})

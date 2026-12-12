@@ -189,11 +189,26 @@ def wait_seconds(headers, now=None):
     return None
 
 
+SECONDARY_WAITS = 3   # waits of 60, 120 and 240 s for a secondary limit that names no reset time, then give up with RateLimited
+
+
+def is_secondary_limit(e):
+    """True for a 429, or a 403 whose message says rate limit or abuse: GitHub's secondary limits, which can come without
+    Retry-After. Any other 403 (no access to the repository, say) is a permission error and must not be waited out."""
+    if e.code == 429:
+        return True
+    try:
+        message = json.loads(e.read() or b"{}").get("message", "").lower()
+    except (AttributeError, OSError, ValueError, TypeError):
+        return False
+    return "rate limit" in message or "abuse" in message
+
+
 def get(url, token, retries=4):
     headers = {"Accept": "application/vnd.github+json", "User-Agent": "dsx-os-devstats"}
     if token:
         headers["Authorization"] = f"Bearer {token}"
-    attempt = waits = 0
+    attempt = waits = secondary = 0
     while True:
         last = attempt == retries - 1
         try:
@@ -201,6 +216,11 @@ def get(url, token, retries=4):
                 return json.load(r), r.headers.get("Link", "")
         except urllib.error.HTTPError as e:
             wait = wait_seconds(e.headers) if e.code in (403, 429) else None
+            if wait is None and e.code in (403, 429) and is_secondary_limit(e):
+                secondary += 1
+                if secondary > SECONDARY_WAITS:
+                    raise RateLimited("secondary rate limit; still limited after waiting")
+                wait = 60 * 2 ** (secondary - 1)
             if wait is not None:
                 waits += 1
                 if wait > MAX_WAIT or waits > MAX_WAITS:
@@ -281,9 +301,7 @@ def pr_commits(full_name, pr, token, max_pages=None):
     try:
         found = [slim_pr_commit(c) for c in paginate(f"/repos/{full_name}/pulls/{pr['number']}/commits", token,
                                                      max_pages=min(3, max_pages) if max_pages else 3)]  # the API lists at most 250 (3 pages); --max-pages caps it further
-    except urllib.error.HTTPError as e:
-        if e.code in (403, 429):
-            raise  # a rate limit, which get() has already waited out as far as it allows
+    except urllib.error.HTTPError as e:  # a rate limit is not one of these: get() waits it out or raises RateLimited, which passes through here
         print(f"  {full_name}#{pr['number']}: commits not readable ({e.code}); will try again next run", file=sys.stderr)
         return None
     except (TimeoutError, urllib.error.URLError, ConnectionError) as e:  # get() has used up its retries: skip this PR, do not lose the whole repo
