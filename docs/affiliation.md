@@ -16,6 +16,8 @@ flowchart LR
 5. `org`: public membership of a company's own GitHub org, listed in `org_companies` (`nvidia` and `dsx-ai-factory` for NVIDIA, `redhat` for Red Hat)
 6. `profile`: the company typed in the company field of their GitHub profile, never NVIDIA (text that names NVIDIA is skipped). Text that is not an employer ("Unemployed", "Independent") is skipped too. It is the weakest signal, because GitHub does not verify the field
 
+Signals 2 and 3 read the commits on a repository's default branch and, for a PR that was not merged (open, or closed without merging), the PR's own commits, which never reach the default branch. Only the PR author's commits are read. They count as evidence for the company, never as contributions.
+
 NVIDIA is named only by an `nvidia.com` email, an NVIDIA org, or a person's own pull request. A profile that says "NVIDIA" does not count, and neither does a `run.ai` email.
 Run:ai is a company of its own here: someone who types "Run:ai" on their profile shows as Run:ai until they join the NVIDIA GitHub org (public membership), and the next nightly run then shows them as NVIDIA.
 

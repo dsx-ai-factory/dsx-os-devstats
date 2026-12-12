@@ -642,7 +642,104 @@ class IncrementalTest(unittest.TestCase):
         self.assertEqual(sorted(c["sha"] for c in out["commits"]), ["a", "b"])                           # old commit kept, new one added
         self.assertEqual(sorted((p["number"], p["state"]) for p in out["prs"]), [(1, "closed"), (2, "open")])  # #1 refreshed, #2 added, #9 never read
         self.assertEqual([c["target"] for c in out["comments"]], ["pr"])
-        self.assertTrue(all("since=2026-11-12T06:00:00Z" in params for kind, params in calls if kind in ("commits", "issues", "comments")))
+        self.assertTrue(all("since=2026-11-12T06:00:00Z" in params for kind, params in calls if kind in ("issues", "comments")))
+        self.assertEqual([k for k, params in calls if k == "commits"], ["commits", "commits"])  # the repo feed, and the open PR #2's own (the merged #1 needs none)
+
+
+class PrCommitsTest(unittest.TestCase):
+    """The commits inside an unmerged PR are read for their email and sign-off, and never counted as contributions."""
+
+    @staticmethod
+    def _commit(login, email, message=""):
+        return {"sha": email, "author": {"login": login}, "commit": {"author": {"name": login, "email": email, "date": "2026-10-01T00:00:00Z"}, "message": message}}
+
+    def _collect(self, feeds, old=None, wm=None):
+        paths = []
+
+        def fake_paginate(path, token, params="", max_pages=None, stop=None):
+            paths.append(path)
+            feed = feeds.get(path.rsplit("/pulls/", 1)[-1] if "/pulls/" in path and path.endswith("/commits") else path.rsplit("/", 1)[-1], [])
+            if isinstance(feed, Exception):
+                raise feed
+            yield from (x for x in feed if not (stop and stop(x)))
+        real = collect.paginate
+        collect.paginate = fake_paginate
+        try:
+            return collect.collect_repo("o/r", None, "2025-01-01", wm, old or {"commits": [], "prs": [], "issues": [], "comments": []}), paths
+        finally:
+            collect.paginate = real
+
+    @staticmethod
+    def _pr(number, login="a", merged=None, state="open"):
+        return {"number": number, "title": "t", "html_url": "u", "user": {"login": login}, "created_at": "2026-10-01T00:00:00Z", "updated_at": "2026-10-01T00:00:00Z",
+                "merged_at": merged, "state": state}
+
+    def test_only_the_authors_own_commits_of_an_unmerged_pr_are_kept(self):
+        out, paths = self._collect({"pulls": [self._pr(1), self._pr(2, merged="2026-10-02T00:00:00Z", state="closed")],
+                                    "1/commits": [self._commit("a", "a@redhat.com", "x\n\nSigned-off-by: A <a@work.example>"), self._commit("b", "b@nvidia.com")]})
+        by = {p["number"]: p for p in out["prs"]}
+        self.assertEqual([(c["email"], c["signoffs"]) for c in by[1]["pr_commits"]], [("a@redhat.com", ["a@work.example"])])   # b's commit says nothing about a
+        self.assertNotIn("pr_commits", by[2])                                                                                    # merged: its commits are on the default branch
+        self.assertEqual([p for p in paths if p.endswith("/commits") and "/pulls/" in p], ["/repos/o/r/pulls/1/commits"])
+
+    def test_a_pr_saved_before_this_existed_is_filled_in_and_a_read_one_is_not_read_again(self):
+        old = {"commits": [], "issues": [], "comments": [], "prs": [
+            {"number": 5, "title": "t", "url": "u", "login": "a", "created_at": "2025-03-01T00:00:00Z", "merged_at": None, "state": "open"},                       # no pr_commits yet
+            {"number": 6, "title": "t", "url": "u", "login": "a", "created_at": "2025-03-01T00:00:00Z", "merged_at": None, "state": "open", "pr_commits": []}]}   # already read
+        out, paths = self._collect({"5/commits": [self._commit("a", "a@redhat.com")]}, old=old, wm="2026-11-12T06:00:00Z")  # an incremental run: only #5 and #6 are old
+        by = {p["number"]: p for p in out["prs"]}
+        self.assertEqual([c["email"] for c in by[5]["pr_commits"]], ["a@redhat.com"])
+        self.assertEqual([p for p in paths if "/pulls/" in p and p.endswith("/commits")], ["/repos/o/r/pulls/5/commits"])
+
+    def test_an_unreadable_pr_is_skipped_and_tried_again_next_run(self):
+        import urllib.error
+        from email.message import Message
+        gone = urllib.error.HTTPError("u", 404, "Not Found", Message(), None)
+        out, _ = self._collect({"pulls": [self._pr(1)], "1/commits": gone})
+        self.assertNotIn("pr_commits", out["prs"][0])                                      # no key: the next run reads it again
+
+    def test_a_transport_failure_skips_the_pr_and_keeps_the_rest_of_the_repo(self):
+        out, _ = self._collect({"pulls": [self._pr(1), self._pr(2)], "1/commits": TimeoutError("slow"), "2/commits": [self._commit("a", "a@redhat.com")]})
+        by = {p["number"]: p for p in out["prs"]}
+        self.assertNotIn("pr_commits", by[1])                                              # tried again next run
+        self.assertEqual([c["email"] for c in by[2]["pr_commits"]], ["a@redhat.com"])      # the other PR and the repo are still collected
+
+    def test_a_forbidden_pr_is_skipped_but_a_rate_limit_still_stops_the_run(self):
+        import io
+        import urllib.error
+        from email.message import Message
+        forbidden = urllib.error.HTTPError("u", 403, "Forbidden", Message(), io.BytesIO(b"{}"))
+        out, _ = self._collect({"pulls": [self._pr(1), self._pr(2)], "1/commits": forbidden, "2/commits": [self._commit("a", "a@redhat.com")]})
+        self.assertNotIn("pr_commits", {p["number"]: p for p in out["prs"]}[1])            # skipped, tried again next run
+        with self.assertRaises(collect.RateLimited):
+            self._collect({"pulls": [self._pr(1)], "1/commits": collect.RateLimited("limited")})
+
+    def test_max_pages_caps_the_pr_commit_requests(self):
+        seen = []
+        real = collect.paginate
+        collect.paginate = lambda path, token, params="", max_pages=None, stop=None: seen.append(max_pages) or iter([])
+        try:
+            collect.pr_commits("o/r", {"number": 1, "login": "a"}, None, max_pages=1)
+            collect.pr_commits("o/r", {"number": 1, "login": "a"}, None, max_pages=9)
+            collect.pr_commits("o/r", {"number": 1, "login": "a"}, None)
+        finally:
+            collect.paginate = real
+        self.assertEqual(seen, [1, 3, 3])                                                  # never above the three pages the API allows
+
+    def test_the_signal_names_the_company_but_adds_no_commit(self):
+        import json
+        import tempfile
+        ts = "2026-10-01T00:00:00Z"
+        pr = {"number": 1, "login": "walker", "title": "t", "url": "https://x/1", "state": "open", "created_at": ts, "merged_at": None, "merge_commit_sha": None,
+              "pr_commits": [{"login": "walker", "name": "W", "email": "1+walker@users.noreply.github.com", "date": ts, "signoffs": ["w@nvidia.com"]}]}
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / "repos.json").write_text(json.dumps([{"name": "r", "full_name": "o/r", "stargazers_count": 0, "html_url": "u"}]))
+            (Path(d) / "r.json").write_text(json.dumps({"commits": [], "prs": [pr], "issues": [], "comments": []}))
+            out = aggregate.aggregate(d, aggregate.load_cfg(ROOT / "tests" / "fixtures" / "affiliations.yml"))
+        walker = [c for c in out["contributors"] if c["login"] == "walker"][0]
+        self.assertEqual((walker["company"], walker["source"]), ("NVIDIA", "signoff"))
+        self.assertEqual((walker["commits"], walker["prs"]), (0, 1))                       # the PR counts; its commits are only evidence
+        self.assertNotEqual(walker["name"], "W")                                           # and their author name is never taken from them
 
 
 class RateLimitTest(unittest.TestCase):
@@ -651,13 +748,14 @@ class RateLimitTest(unittest.TestCase):
         self.assertEqual(collect.wait_seconds({"Retry-After": "30"}), 31)               # secondary limit
         self.assertIsNone(collect.wait_seconds({"X-RateLimit-Remaining": "42"}))        # a plain 403 is not a rate limit
 
-    def _http_error(self, code, headers):
+    def _http_error(self, code, headers, message=None):
+        import io
         import urllib.error
         from email.message import Message
         m = Message()
         for k, v in headers.items():
             m[k] = v
-        return urllib.error.HTTPError("u", code, "x", m, None)
+        return urllib.error.HTTPError("u", code, "x", m, io.BytesIO(f'{{"message": "{message}"}}'.encode()) if message else None)
 
     def _run(self, responses, max_wait=3900):
         import io
@@ -689,6 +787,22 @@ class RateLimitTest(unittest.TestCase):
         (data, _), waited = self._run([limited, [{"ok": 1}]])
         self.assertEqual(data, [{"ok": 1}])
         self.assertEqual(len(waited), 1)
+
+    def test_a_secondary_limit_without_retry_after_is_waited_out_with_backoff(self):
+        limited = lambda: self._http_error(403, {"X-RateLimit-Remaining": "42"}, "You have exceeded a secondary rate limit")
+        (data, _), waited = self._run([limited(), limited(), [{"ok": 1}]])
+        self.assertEqual((data, waited), ([{"ok": 1}], [60, 120]))
+
+    def test_a_secondary_limit_that_does_not_clear_ends_in_rate_limited(self):
+        with self.assertRaises(collect.RateLimited):
+            self._run([self._http_error(429, {}) for _ in range(5)])
+
+    def test_a_permission_403_is_not_waited_out(self):
+        import urllib.error
+        waited = []
+        with self.assertRaises(urllib.error.HTTPError):
+            _, waited = self._run([self._http_error(403, {"X-RateLimit-Remaining": "42"}, "Resource not accessible by integration")])
+        self.assertEqual(waited, [])
 
     def test_gives_up_when_the_reset_is_too_far_away(self):
         limited = self._http_error(403, {"X-RateLimit-Remaining": "0", "X-RateLimit-Reset": "9999999999"})
