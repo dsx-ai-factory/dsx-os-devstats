@@ -25,10 +25,25 @@ All of them are static and refreshed every night. `generated` in the JSON files 
 
 ### Limits
 
-- **`data.json` is large** (about 7 MB), because it is everything. An agent with code execution can load it and run the recipes. An agent that cannot run code may not manage it.
-- **Access.** Today the Pages site is private, and GitHub does not accept an API token there: a plain request ends at a login page. Until the site is public, an agent can read the files through a browser session where the user is signed in, or from the files the nightly workflow publishes: `gh run list --repo dsx-ai-factory/dsx-os-devstats --workflow pages.yml --limit 1` gives the latest run and `gh run download <run id> --repo dsx-ai-factory/dsx-os-devstats -n github-pages` downloads them (as `artifact.tar`, with every file in it; this needs read access to the repository, and GitHub keeps an artifact for a limited time). Once the site is public, every file is a plain HTTPS GET with no sign-in, and `llms.txt` at the site root is the entry point. Making the repository public does not by itself change the Pages setting, so the site is switched to public as a separate step.
-- **No query API and no search.** There is no server. Everything is a file.
-- **The format may change.** `schema_version` is 1. Until a consumer needs a promise, it can change without notice. A change that would break a reader raises the version.
+- **Size.** `data.json` is about 7 MB. An agent that can run code can load it and use the recipes. One that cannot may not manage it.
+- **No query API or search.** Everything is a file.
+- **The format may change.** `schema_version` is 1, and a change that breaks a reader raises it. Until someone needs a promise, changes can come without notice.
+
+### Access
+
+The Pages site is private for now, and GitHub does not accept an API token there: a plain request ends at a login page. Until it is public, an agent can use either route:
+
+- **A signed-in browser.** An agent that drives a browser where the user is signed in can read the files.
+- **The nightly workflow's files.** They are the same files, downloaded with the GitHub CLI. This needs read access to the repository, and GitHub keeps them for a limited time.
+
+  ```
+  gh run list --repo dsx-ai-factory/dsx-os-devstats --workflow pages.yml --limit 1
+  gh run download <run id> --repo dsx-ai-factory/dsx-os-devstats -n github-pages
+  ```
+
+  The download is `artifact.tar`, with every published file in it.
+
+Once the site is public, every file is a plain HTTPS GET with no sign-in, and `llms.txt` at the site root is the entry point. Switching the Pages site to public is a separate step from making the repository public.
 
 ## What is planned
 
