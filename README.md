@@ -4,8 +4,11 @@
 
 A dashboard for the DSX OS open source repositories. It shows who contributes, which companies they work for, and how
 healthy the community is, with NVIDIA shown separately from external companies so growth in outside contribution is
-easy to see. It is rebuilt every night at midnight Pacific, and the top bar shows when the data was last collected.
-The same data is also published as plain text and JSON, with a field guide, so AI agents and scripts can read it ([how](docs/agents.md)).
+easy to see.
+
+It is rebuilt every night at midnight Pacific, and the top bar shows when the data was last collected.
+
+AI agents and scripts can read the same data as plain text and JSON: see [docs/agents.md](docs/agents.md).
 
 ## What the dashboard shows
 
