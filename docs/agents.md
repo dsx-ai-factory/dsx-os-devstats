@@ -26,7 +26,7 @@ All of them are static and refreshed every night. `generated` in the JSON files 
 ### Limits
 
 - **`data.json` is large** (about 7 MB), because it is everything. An agent with code execution can load it and run the recipes. An agent that cannot run code may not manage it.
-- **Access.** The Pages site is private, and GitHub does not accept an API token there: a plain request ends at a login page. An agent can read the files through a browser session where the user is signed in, or from the files the nightly workflow publishes: `gh run list --repo dsx-ai-factory/dsx-os-devstats --workflow pages.yml --limit 1` gives the latest run and `gh run download <run id> --repo dsx-ai-factory/dsx-os-devstats -n github-pages` downloads them (as `artifact.tar`, with every file in it). That needs read access to the repository, and GitHub keeps an artifact for a limited time.
+- **Access.** Today the Pages site is private, and GitHub does not accept an API token there: a plain request ends at a login page. Until the site is public, an agent can read the files through a browser session where the user is signed in, or from the files the nightly workflow publishes: `gh run list --repo dsx-ai-factory/dsx-os-devstats --workflow pages.yml --limit 1` gives the latest run and `gh run download <run id> --repo dsx-ai-factory/dsx-os-devstats -n github-pages` downloads them (as `artifact.tar`, with every file in it; this needs read access to the repository, and GitHub keeps an artifact for a limited time). Once the site is public, every file is a plain HTTPS GET with no sign-in, and `llms.txt` at the site root is the entry point. Making the repository public does not by itself change the Pages setting, so the site is switched to public as a separate step.
 - **No query API and no search.** There is no server. Everything is a file.
 - **The format may change.** `schema_version` is 1. Until a consumer needs a promise, it can change without notice. A change that would break a reader raises the version.
 
@@ -35,7 +35,7 @@ All of them are static and refreshed every night. `generated` in the JSON files 
 | Step | What it adds | Status |
 |---|---|---|
 | **Look up** ([#120](https://github.com/dsx-ai-factory/dsx-os-devstats/issues/120)) | Small indexes and lookups per person, company and repo, so an agent does not download all of `data.json` | Not built. Starts only if Read shows where agents struggle |
-| **Ask** ([#121](https://github.com/dsx-ai-factory/dsx-os-devstats/issues/121)) | A small MCP server that runs on the user's machine and reads the files from the latest workflow artifact with the user's own GitHub access, so an agent without code execution gets answers through tools | Not built |
+| **Ask** ([#121](https://github.com/dsx-ai-factory/dsx-os-devstats/issues/121)) | A small MCP server that runs on the user's machine and reads the published files (over HTTPS once the site is public, from the latest workflow artifact before then), so an agent without code execution gets answers through tools | Not built |
 
 A hosted service with its own model is not planned: it would send contributor data to a model provider, which the privacy review did not cover, so it needs a review first.
 
