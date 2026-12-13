@@ -16,7 +16,7 @@ flowchart LR
     A --> D[("site/data.json")]
     ST["site/stats.js<br/>the calculation"] --> PU["3. Summarize<br/>tools/pulse.js"]
     D --> PU
-    PU --> PJ[("pulse.json<br/>pulse.svg")]
+    PU --> PJ[("pulse.json, pulse.md<br/>pulse.svg")]
     D --> PUB["4. Publish<br/>upload the site files,<br/>deploy to GitHub Pages<br/>(Actions, daily)"]
     PJ --> PUB
     IDX["site/index.html, site/stats.js<br/>the dashboard page"] --> PUB
@@ -30,7 +30,7 @@ flowchart LR
 | 1. Collect | `config/repos.yml`, GitHub API, `GITHUB_TOKEN` | `data/raw/` (git-ignored) | Slow and rate-limited. Comment text is never stored |
 | ↳ Cache (Actions only) | `data/raw/` from the previous run | `data/raw/` for the next run | Restored before Collect and saved after it, even when Collect stops part-way, so a repo it finished is not fetched again |
 | 2. Aggregate | `data/raw/`, `config/affiliations.yml`, `config/metrics.yml`, `config/repos.yml` (groups), `config/locations.yml` | `site/data.json` | Takes seconds, so affiliation or metric changes re-run offline without re-fetching |
-| 3. Summarize | `site/data.json`, `site/stats.js` | `site/pulse.json`, `site/pulse.svg` | Headline numbers for slides and other sites (see [Pulse](#pulse)). Runs under Node |
+| 3. Summarize | `site/data.json`, `site/stats.js` | `site/pulse.json`, `site/pulse.md`, `site/pulse.svg` | Headline numbers for slides and other sites (see [Pulse](#pulse)). Runs under Node |
 | 4. Publish (Actions only) | the files in `site/` | the live GitHub Pages site | Uploads the files as the Pages artifact, then deploys. The page is live when the deploy step succeeds, a few seconds after Collect ends. If the deploy fails the old page stays, the collected data is already in the cache, and a re-run only rebuilds and deploys |
 
 **Then the dashboard**: a static page with no server logic. In the viewer's browser it recomputes every number for the selected date
@@ -41,14 +41,18 @@ hours (`activity.recent` and `activity.merged_recent`, a few kilobytes); older e
 ## Pulse
 
 `site/stats.js` holds the dashboard's calculation. The page and `tools/pulse.js` both use it, so the pulse files always agree with
-the dashboard. Two files are published next to the dashboard.
+the dashboard. Three files are published next to the dashboard, and `llms.txt` lists them for agents.
 
 **`pulse.json`**
 
-- **Top level:** `windows` (`all`, `last_7_days` and `last_30_days`), `repos`, `generated` and `since`.
+- **Top level:** `windows` (`all`, `last_7_days` and `last_30_days`), `repos`, `generated`, `since`, `schema_version`, `counted` and `exclude_self_comments` (the contribution definition, so `pulse.md` states what is really counted).
 - **Each window:** `merged_prs`, `contributions` and `contributors` (each split into NVIDIA, external and unaffiliated, with counts and percentages), `new_contributors`, `bus_factor`, `elephant_factor`, `pr_handling`, `types`, `external_companies`, `tiers`, `top_external_companies` and `previous`.
 - **`previous`** has the same numbers for the period of equal length just before the window. It is `null` when there is none. `new_contributors` also carries its own `previous`.
 - **Notes:** `new_contributors` does not count the data's first month, which has no history. `pr_handling` is not there when the data has no PR times.
+
+**`schema.md`** (copied from `docs/schema.md`) says what every field in `data.json` and `pulse.json` means, with short recipes for the common agent questions. Both JSON files carry `schema_version`; a test fails when `data.json` gains a field the doc does not name.
+
+**`pulse.md`** has the same numbers as plain Markdown for each window, with the change from the previous period and the definitions, for people and AI agents that cannot run the page. It is written by `digest()` in `tools/pulse.js` from the same data as `pulse.json`.
 
 **`pulse.svg`** is a card for the last 30 days, laid out like the dashboard's Overview and Health. Its "refreshed" time is Pacific, like
 the page's top bar. The contributor tiers are in `pulse.json` but not on the card.

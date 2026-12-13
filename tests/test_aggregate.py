@@ -646,6 +646,20 @@ class IncrementalTest(unittest.TestCase):
         self.assertEqual([k for k, params in calls if k == "commits"], ["commits", "commits"])  # the repo feed, and the open PR #2's own (the merged #1 needs none)
 
 
+class SchemaDocTest(unittest.TestCase):
+    """docs/schema.md names every field of data.json, so an agent that reads it does not meet one it was not told about."""
+
+    def test_every_field_the_aggregate_writes_is_in_the_schema_doc(self):
+        doc = (ROOT / "docs" / "schema.md").read_text()
+        out = OptOutTest("_out")._out([])
+        self.assertEqual(out["schema_version"], aggregate.SCHEMA_VERSION)
+        missing = [k for k in out if f"`{k}`" not in doc]
+        for part in ("contributors", "companies", "repos", "totals", "activity"):
+            row = out[part][0] if isinstance(out[part], list) and out[part] else out[part]
+            missing += [f"{part}.{k}" for k in row if isinstance(row, dict) and f"`{k}`" not in doc]
+        self.assertEqual(missing, [])
+
+
 class PrCommitsTest(unittest.TestCase):
     """The commits inside an unmerged PR are read for their email and sign-off, and never counted as contributions."""
 

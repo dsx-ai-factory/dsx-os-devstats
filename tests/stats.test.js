@@ -468,3 +468,86 @@ test("a window is kept as typed: an early start is not moved, only a late end is
   assert.match(DevStats.checkWindow("2027-01-01", "2027-02-01", last).error, /^The data ends on 2026-12-04/);  // wholly after the last refresh: the capped end would come before the start
   assert.deepStrictEqual(DevStats.checkWindow("2026-12-04", "2027-02-01", last), { from: "2026-12-04", to: last });  // starting on the last day is fine
 });
+
+test("pulse.md carries the numbers, the change from the previous period and the definitions", () => {
+  const pulse = require("../tools/pulse.js");
+  const people = [{ company: "NVIDIA" }, { company: "Acme" }];
+  const d = { ...data, generated: "2026-03-31T00:00:00Z", window: { since: "2026-01-01" }, contributors: people,
+    activity: { kinds: ["pr"], repos: ["a", "b"], rows: [[0, 0, "2026-03-20", 3], [1, 0, "2026-03-25", 1], [0, 0, "2026-02-25", 1]] } };
+  const p = pulse.pulse(d), md = pulse.digest(p);
+  assert.ok(md.startsWith("# DSX OS DevStats: summary"));
+  for (const h of ["## All time", "## Last 7 days", "## Last 30 days", "## Definitions"]) assert.ok(md.includes(h), h);
+  assert.ok(md.includes("Contributions: 5."));                       // all time: 3 + 1 + 1
+  assert.ok(md.includes("Contributions: 4; up 300% from 1 in the previous period"));  // last 30 days against the 30 before
+  assert.ok(md.includes("NVIDIA 1 (50%), External 1 (50%), Unaffiliated 0 (0%)"));
+  assert.ok(!md.includes("undefined") && !md.includes("NaN"));
+});
+
+test("pulse.json carries the data's schema_version, or null for data that has none", () => {
+  const pulse = require("../tools/pulse.js");
+  const d = { ...data, generated: "2026-03-31T00:00:00Z", window: { since: "2026-01-01" }, contributors: [{ company: "NVIDIA" }],
+    activity: { kinds: ["pr"], repos: ["a", "b"], rows: [[0, 0, "2026-03-20", 1]] } };
+  assert.strictEqual(pulse.pulse({ ...d, schema_version: 1 }).schema_version, 1);
+  assert.strictEqual(pulse.pulse(d).schema_version, null);
+});
+
+test("the pulse.md definition of a contribution follows the configured kinds", () => {
+  const pulse = require("../tools/pulse.js");
+  const d = { ...data, generated: "2026-03-31T00:00:00Z", window: { since: "2026-01-01" }, contributors: [{ company: "NVIDIA" }],
+    activity: { kinds: ["pr"], repos: ["a", "b"], rows: [[0, 0, "2026-03-20", 1]] } };
+  const defn = counted => pulse.digest(pulse.pulse({ ...d, counted })).split("\n").find(l => l.startsWith("- **Contribution:**"));
+  assert.ok(defn(["pr"]).startsWith("- **Contribution:** a PR."));                                     // only what is counted
+  assert.ok(defn(["commit", "pr", "issue", "pr_comment", "issue_comment"]).includes("a direct commit, a PR, an issue, a PR comment or an issue comment"));
+  assert.ok(defn(undefined).includes("or an issue comment"));                                           // older data: all five
+  assert.ok(!pulse.digest(pulse.pulse({ ...d, exclude_self_comments: false })).includes("their own PRs"));
+  assert.deepStrictEqual(pulse.pulse({ ...d, counted: ["pr"] }).counted, ["pr"]);
+});
+
+test("data without `counted` is calculated with all five kinds, and an explicit empty list stays empty", () => {
+  const pulse = require("../tools/pulse.js");
+  const d = { ...data, generated: "2026-03-31T00:00:00Z", window: { since: "2026-01-01" }, contributors: [{ company: "NVIDIA" }],
+    activity: { kinds: ["commit", "pr", "issue", "pr_comment", "issue_comment"], repos: ["a", "b"], rows: [[0, 0, "2026-03-20", 1, 2, 0, 0, 0]] } };
+  const legacy = { ...d }; delete legacy.counted;
+  const all = pulse.pulse({ ...d, counted: ["commit", "pr", "issue", "pr_comment", "issue_comment"] });
+  assert.strictEqual(pulse.pulse(legacy).windows.all.contributions.total, 3);                                  // 1 commit + 2 PRs, not zero
+  assert.deepStrictEqual(pulse.pulse(legacy).windows.all.contributions, all.windows.all.contributions);
+  assert.strictEqual(pulse.pulse({ ...d, counted: [] }).windows.all.contributions.total, 0);                  // configured empty: stays empty
+});
+
+test("the page and pulse read one default for missing `counted`", () => {
+  const all = ["commit", "pr", "issue", "pr_comment", "issue_comment"];
+  assert.deepStrictEqual(DevStats.countedKinds({}), all);
+  assert.deepStrictEqual(DevStats.countedKinds({ counted: ["pr"] }), ["pr"]);
+  assert.deepStrictEqual(DevStats.countedKinds({ counted: [] }), []);                                    // configured empty stays empty
+  const d = { ...data, generated: "2026-03-31T00:00:00Z", window: { since: "2026-01-01" }, contributors: [{ company: "NVIDIA" }],
+    activity: { kinds: all, repos: ["a", "b"], rows: [[0, 0, "2026-03-20", 1, 2, 0, 0, 0]] } };
+  const legacy = { ...d }; delete legacy.counted;
+  const win = { from: "2026-03-01", to: "2026-03-31" };
+  const page = DevStats.kpis(legacy, DevStats.compute(legacy, d.activity.rows, win, null, []), null);        // what the page calls
+  assert.strictEqual(page.contributions.total, 3);
+  assert.strictEqual(require("../tools/pulse.js").pulse(legacy).windows.last_30_days.contributions.total, 3);  // the same number in pulse.json
+});
+
+test("pulse.md says so when no kind of activity is counted", () => {
+  const pulse = require("../tools/pulse.js");
+  const d = { ...data, generated: "2026-03-31T00:00:00Z", window: { since: "2026-01-01" }, contributors: [{ company: "NVIDIA" }],
+    activity: { kinds: ["pr"], repos: ["a", "b"], rows: [[0, 0, "2026-03-20", 1]] } };
+  const line = pulse.digest(pulse.pulse({ ...d, counted: [] })).split("\n").find(l => l.startsWith("- **Contribution:**"));
+  assert.ok(line.startsWith("- **Contribution:** no kind of activity is counted"));
+  assert.ok(line.includes("so the contribution counts above are zero") && !line.includes("every count"));   // not the repo count or other numbers
+  assert.ok(!line.startsWith("- **Contribution:** ."));
+  assert.ok(pulse.digest(pulse.pulse({ ...d, counted: ["pr"] })).includes("- **Contribution:** a PR."));      // a non-empty list reads as before
+});
+
+test("pulse.md opens with the last 30 days, then 7 days, then all time, so a cut-off page keeps the likeliest answer", () => {
+  const pulse = require("../tools/pulse.js");
+  const d = { ...data, generated: "2026-03-31T00:00:00Z", window: { since: "2026-01-01" }, contributors: [{ company: "NVIDIA" }, { company: "Acme" }],
+    activity: { kinds: ["pr"], repos: ["a", "b"], rows: [[0, 0, "2026-03-20", 3], [1, 0, "2026-03-25", 1]] } };
+  const md = pulse.digest(pulse.pulse(d)), at = h => md.indexOf(h);
+  assert.ok(at("**Last 30 days at a glance:**") > 0 && at("**Last 30 days at a glance:**") < at("## Last 30 days"));
+  assert.ok(at("## Last 30 days") < at("## Last 7 days") && at("## Last 7 days") < at("## All time") && at("## All time") < at("## Definitions"));
+  assert.ok(/at a glance:\*\* \d[\d,]* PRs merged/.test(md));
+  assert.ok(md.indexOf("## Repositories") > md.indexOf("## Definitions") && md.includes("a, b"));          // the repo list comes last, not in the first lines
+  assert.ok(!md.includes(";;") && !md.includes("\n\n\n"));                                          // no stray separators or blank lines
+  assert.ok(md.includes("`llms.txt` lists every file.\n\n**Last 30 days at a glance:**"));            // a blank line before it
+});

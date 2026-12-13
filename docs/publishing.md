@@ -28,7 +28,7 @@ The four steps of [architecture](architecture.md), as the Actions log labels the
    `data/raw` from the previous run back before it, and **Cache: save** stores it again after, even if Collect stopped part-way, so the
    repos it finished are not fetched again.
 2. **Aggregate** builds `site/data.json`, in a few seconds.
-3. **Summarize** builds `site/pulse.json` and `site/pulse.svg`, in a few seconds.
+3. **Summarize** builds `site/pulse.json`, `site/pulse.md` and `site/pulse.svg`, in a few seconds.
 4. **Publish** uploads the site files, waits until GitHub lists the upload, then deploys them to GitHub Pages.
 
 The dashboard is live when the deploy step succeeds, a few seconds after Collect ends; a browser can show the old page for a minute

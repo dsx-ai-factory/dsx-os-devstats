@@ -1,0 +1,30 @@
+# DSX OS DevStats
+
+> Open source contribution statistics for the DSX OS repositories: who contributes, from which company, and how fast
+> pull requests are handled. The dashboard page is rendered by JavaScript, so read these files instead.
+
+Everything is static and refreshed daily. Both JSON files carry `schema_version` (1 today); the format may change until a consumer needs a promise. `generated` in each JSON file says when. Times are UTC unless a text says Pacific.
+
+## Start here
+
+- [pulse.md](pulse.md): the headline numbers as plain Markdown for all time, the last 7 days and the last 30 days, with the change from the previous period and the definitions.
+- [pulse.json](pulse.json): the same numbers as JSON (`windows.all`, `windows.last_7_days`, `windows.last_30_days`, each with a `previous` period). Field names are described in [schema.md](schema.md).
+
+## Full data
+
+- [schema.md](schema.md): what every field in data.json and pulse.json means, with short recipes for the common questions: merged PRs in the last 30 days, whether a GitHub login is in the report and which repos it contributes to, and which repos a company contributes to. Read this before data.json.
+- [agents.md](https://github.com/dsx-ai-factory/dsx-os-devstats/blob/main/docs/agents.md): what an agent can do with these files today, the limits and what is planned.
+- [data.json](data.json): every contributor, company, repo and daily activity row the dashboard computes from. Large (several MB). It lists individual people, each with a `company` and a `source` (the signal that decided it). A login that is not in `contributors` is not in the report. Comment text is never stored. Anyone can leave the dashboard: https://github.com/dsx-ai-factory/dsx-os-devstats/blob/main/docs/affiliation.md#leaving-the-dashboard
+- [repos.yml](repos.yml): the repositories that are tracked.
+- [stats.js](stats.js): the calculation the dashboard and pulse.json share. Run it on data.json to get any window's numbers.
+
+## How to read the numbers
+
+- NVIDIA, External and Unaffiliated: the rules for a person's company are in https://github.com/dsx-ai-factory/dsx-os-devstats/blob/main/docs/affiliation.md. Unaffiliated means no public evidence of a company, not "independent".
+- What each metric counts: https://github.com/dsx-ai-factory/dsx-os-devstats/blob/main/docs/metrics.md
+
+## Optional
+
+- [pulse.svg](pulse.svg): a summary card image of the last 30 days.
+- [NOTICES.txt](NOTICES.txt): third-party notices.
+- Source code and issues: https://github.com/dsx-ai-factory/dsx-os-devstats
