@@ -5,6 +5,7 @@
 A dashboard for the DSX OS open source repositories. It shows who contributes, which companies they work for, and how
 healthy the community is, with NVIDIA shown separately from external companies so growth in outside contribution is
 easy to see. It is rebuilt every night at midnight Pacific, and the top bar shows when the data was last collected.
+The same data is also published as plain text and JSON, with a field guide, so AI agents and scripts can read it ([how](docs/agents.md)).
 
 ## What the dashboard shows
 
@@ -34,8 +35,9 @@ split **NVIDIA / External / Unaffiliated**.
   everything.
 - Bots and service accounts are left out and listed.
 - A [summary card](https://automatic-adventure-2my4nez.pages.github.io/pulse.svg) of the last 30 days is published
-  alongside, for slides and status updates. Agents get `llms.txt`, a plain-text index of every published file, and
-  `pulse.md`, the headline numbers as readable text, and [`docs/schema.md`](docs/schema.md), what every field in the data files means. [docs/agents.md](docs/agents.md) explains what an agent can do with them.
+  alongside, for slides and status updates.
+- **For AI agents:** `llms.txt` lists every published file, `pulse.md` has the headline numbers as text, and
+  [`docs/schema.md`](docs/schema.md) explains every field. [`docs/agents.md`](docs/agents.md) says what an agent can do with them.
 
 ## Keeping it accurate
 
