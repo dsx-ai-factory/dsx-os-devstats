@@ -534,6 +534,7 @@ test("pulse.md says so when no kind of activity is counted", () => {
     activity: { kinds: ["pr"], repos: ["a", "b"], rows: [[0, 0, "2026-03-20", 1]] } };
   const line = pulse.digest(pulse.pulse({ ...d, counted: [] })).split("\n").find(l => l.startsWith("- **Contribution:**"));
   assert.ok(line.startsWith("- **Contribution:** no kind of activity is counted"));
+  assert.ok(line.includes("so the contribution counts above are zero") && !line.includes("every count"));   // not the repo count or other numbers
   assert.ok(!line.startsWith("- **Contribution:** ."));
   assert.ok(pulse.digest(pulse.pulse({ ...d, counted: ["pr"] })).includes("- **Contribution:** a PR."));      // a non-empty list reads as before
 });
