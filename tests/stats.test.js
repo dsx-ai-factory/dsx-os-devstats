@@ -538,3 +538,16 @@ test("pulse.md says so when no kind of activity is counted", () => {
   assert.ok(!line.startsWith("- **Contribution:** ."));
   assert.ok(pulse.digest(pulse.pulse({ ...d, counted: ["pr"] })).includes("- **Contribution:** a PR."));      // a non-empty list reads as before
 });
+
+test("pulse.md opens with the last 30 days, then 7 days, then all time, so a cut-off page keeps the likeliest answer", () => {
+  const pulse = require("../tools/pulse.js");
+  const d = { ...data, generated: "2026-03-31T00:00:00Z", window: { since: "2026-01-01" }, contributors: [{ company: "NVIDIA" }, { company: "Acme" }],
+    activity: { kinds: ["pr"], repos: ["a", "b"], rows: [[0, 0, "2026-03-20", 3], [1, 0, "2026-03-25", 1]] } };
+  const md = pulse.digest(pulse.pulse(d)), at = h => md.indexOf(h);
+  assert.ok(at("**Last 30 days at a glance:**") > 0 && at("**Last 30 days at a glance:**") < at("## Last 30 days"));
+  assert.ok(at("## Last 30 days") < at("## Last 7 days") && at("## Last 7 days") < at("## All time") && at("## All time") < at("## Definitions"));
+  assert.ok(/at a glance:\*\* \d[\d,]* PRs merged/.test(md));
+  assert.ok(md.indexOf("## Repositories") > md.indexOf("## Definitions") && md.includes("a, b"));          // the repo list comes last, not in the first lines
+  assert.ok(!md.includes(";;") && !md.includes("\n\n\n"));                                          // no stray separators or blank lines
+  assert.ok(md.includes("`llms.txt` lists every file.\n\n**Last 30 days at a glance:**"));            // a blank line before it
+});

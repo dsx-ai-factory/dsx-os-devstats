@@ -131,10 +131,15 @@ const vs = (cur, prev) => prev == null ? "" : prev === 0 ? (cur ? "; the previou
 function digest(p) {
   const lines = [
     "# DSX OS DevStats: summary", "",
-    `Refreshed ${pacific(p.generated)}. Data since ${p.since}. ${p.repos.length} repositories: ${p.repos.join(", ")}.`, "",
+    `Refreshed ${pacific(p.generated)}. Data since ${p.since}. ${p.repos.length} repositories (listed at the end).`, "",
     "These are the same numbers the dashboard shows, computed by the same code. `pulse.json` has them as JSON, `data.json` has the full data, and `llms.txt` lists every file.", ""];
-  for (const [name, k] of Object.entries(p.windows)) {
-    const prev = k.previous, t = k.types, nc = k.new_contributors, ph = k.pr_handling;
+  const glance = p.windows.last_30_days;   // the question asked most, and the one a tool that cuts a long page would otherwise lose
+  if (glance) {
+    const change = vs(glance.merged_prs.total, glance.previous?.merged_prs.total).replace(/^; /, "");
+    lines.push(`**Last 30 days at a glance:** ${n0(glance.merged_prs.total)} PRs merged${change ? ` (${change})` : ""}, ${n0(glance.contributions.total)} contributions, ${n0(glance.contributors.total)} contributors (${n0(glance.new_contributors.total)} new).`, "");
+  }
+  for (const name of ["last_30_days", "last_7_days", "all"].filter(n => p.windows[n])) {   // most asked first
+    const k = p.windows[name], prev = k.previous, t = k.types, nc = k.new_contributors, ph = k.pr_handling;
     lines.push(`## ${WINDOW_NAMES[name]} (${k.from} to ${k.to})`, "",
       `- Contributions: ${n0(k.contributions.total)}${vs(k.contributions.total, prev?.contributions.total)}. By who: ${who(k.contributions)}.`,
       `- By type: ${n0(t.commits)} direct commits, ${n0(t.prs)} PRs, ${n0(t.issues)} issues, ${n0(t.pr_comments)} PR comments, ${n0(t.issue_comments)} issue comments.`,
@@ -151,7 +156,8 @@ function digest(p) {
     "- **NVIDIA, External, Unaffiliated:** NVIDIA is a person whose company resolves to NVIDIA (including Run:ai). External is a person with another company. Unaffiliated is a person with no public evidence of a company. The rules are in https://github.com/dsx-ai-factory/dsx-os-devstats/blob/main/docs/affiliation.md.",
     `- **Contribution:** ${(p.counted || DevStats.countedKinds({})).length ? listOr((p.counted || DevStats.countedKinds({})).map(k => KIND_TEXT[k] || k)) : "no kind of activity is counted in this configuration, so the contribution counts above are zero"}. Bots${p.exclude_self_comments === false ? "" : " and a person's comments on their own PRs and issues"} are not counted.`,
     "- **Previous period:** the period of equal length just before the window. Not shown when the data does not cover it.",
-    "- **Typical first reply:** the median time from a PR being opened to its first reply.", "");
+    "- **Typical first reply:** the median time from a PR being opened to its first reply.", "",
+    "## Repositories", "", p.repos.join(", "), "");
   return lines.join("\n");
 }
 
