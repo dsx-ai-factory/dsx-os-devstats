@@ -92,7 +92,7 @@ Every window has these fields. `Split` is an object with `total`, `nvidia`, `ext
 
 **How many PRs were merged in the last 30 days?** Read `windows.last_30_days.merged_prs.total` in `pulse.json` (NVIDIA, external and unaffiliated are alongside, and `previous` has the period before).
 
-**Is a GitHub login in the report, and which repos does it contribute to?** Find the row in `contributors` whose `login` matches (GitHub logins are not case sensitive, so compare in lower case). Its `repos` lists the repos. If there is no such row the login is not in this report: it has no activity in the tracked repos, is a bot, or asked to be left out. For counts per repo, sum the `activity.rows` that carry its position in `contributors`.
+**Is a GitHub login in the report, and which repos does it contribute to?** Find the row in `contributors` whose `login` matches (GitHub logins are not case sensitive, so compare in lower case). `login` is **null** for a commit author with no linked GitHub account, so a plain `c["login"].lower()` fails on those rows: use `(c["login"] or "").lower()` as below. Its `repos` lists the repos. If there is no such row the login is not in this report: it has no activity in the tracked repos, is a bot, or asked to be left out. For counts per repo, sum the `activity.rows` that carry its position in `contributors`.
 
 ```python
 import json
