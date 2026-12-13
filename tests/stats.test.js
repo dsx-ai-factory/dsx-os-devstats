@@ -513,3 +513,17 @@ test("data without `counted` is calculated with all five kinds, and an explicit 
   assert.deepStrictEqual(pulse.pulse(legacy).windows.all.contributions, all.windows.all.contributions);
   assert.strictEqual(pulse.pulse({ ...d, counted: [] }).windows.all.contributions.total, 0);                  // configured empty: stays empty
 });
+
+test("the page and pulse read one default for missing `counted`", () => {
+  const all = ["commit", "pr", "issue", "pr_comment", "issue_comment"];
+  assert.deepStrictEqual(DevStats.countedKinds({}), all);
+  assert.deepStrictEqual(DevStats.countedKinds({ counted: ["pr"] }), ["pr"]);
+  assert.deepStrictEqual(DevStats.countedKinds({ counted: [] }), []);                                    // configured empty stays empty
+  const d = { ...data, generated: "2026-03-31T00:00:00Z", window: { since: "2026-01-01" }, contributors: [{ company: "NVIDIA" }],
+    activity: { kinds: all, repos: ["a", "b"], rows: [[0, 0, "2026-03-20", 1, 2, 0, 0, 0]] } };
+  const legacy = { ...d }; delete legacy.counted;
+  const win = { from: "2026-03-01", to: "2026-03-31" };
+  const page = DevStats.kpis(legacy, DevStats.compute(legacy, d.activity.rows, win, null, []), null);        // what the page calls
+  assert.strictEqual(page.contributions.total, 3);
+  assert.strictEqual(require("../tools/pulse.js").pulse(legacy).windows.last_30_days.contributions.total, 3);  // the same number in pulse.json
+});

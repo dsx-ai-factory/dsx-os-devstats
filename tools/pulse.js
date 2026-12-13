@@ -11,13 +11,11 @@ const DevStats = require("../site/stats.js");
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
-const ALL_KINDS = ["commit", "pr", "issue", "pr_comment", "issue_comment"];   // data from before `counted` was written counts all five
 const KIND_TEXT = { commit: "a direct commit", pr: "a PR", issue: "an issue", pr_comment: "a PR comment", issue_comment: "an issue comment" };
 const listOr = a => a.length < 2 ? a.join("") : `${a.slice(0, -1).join(", ")} or ${a[a.length - 1]}`;
 
-function pulse(input) {
-  const d = { ...input, counted: input.counted || ALL_KINDS };  // the helpers read d.counted; data from before it was written counts all five
-  const { first, windows } = DevStats.days(d), rows = d.activity.rows, merged = d.activity.merged || [], out = { schema_version: d.schema_version || null, counted: d.counted, exclude_self_comments: d.exclude_self_comments !== false, generated: d.generated, as_of: d.activity.as_of || null, since: first, repos: d.repos.map(r => r.name), windows: {} };
+function pulse(d) {
+  const { first, windows } = DevStats.days(d), rows = d.activity.rows, merged = d.activity.merged || [], out = { schema_version: d.schema_version || null, counted: DevStats.countedKinds(d), exclude_self_comments: d.exclude_self_comments !== false, generated: d.generated, as_of: d.activity.as_of || null, since: first, repos: d.repos.map(r => r.name), windows: {} };
   for (const [name, win] of Object.entries(windows)) {
     const R = DevStats.compute(d, rows, win, null, merged), prev = DevStats.previous(win);
     const N = DevStats.newcomers(d, win, null);  // people whose first contribution falls in the window; `previous` is the count for the window before it (null when there is none)
@@ -151,7 +149,7 @@ function digest(p) {
   }
   lines.push("## Definitions", "",
     "- **NVIDIA, External, Unaffiliated:** NVIDIA is a person whose company resolves to NVIDIA (including Run:ai). External is a person with another company. Unaffiliated is a person with no public evidence of a company. The rules are in https://github.com/dsx-ai-factory/dsx-os-devstats/blob/main/docs/affiliation.md.",
-    `- **Contribution:** ${listOr((p.counted || ALL_KINDS).map(k => KIND_TEXT[k] || k))}. Bots${p.exclude_self_comments === false ? "" : " and a person's comments on their own PRs and issues"} are not counted.`,
+    `- **Contribution:** ${listOr((p.counted || DevStats.countedKinds({})).map(k => KIND_TEXT[k] || k))}. Bots${p.exclude_self_comments === false ? "" : " and a person's comments on their own PRs and issues"} are not counted.`,
     "- **Previous period:** the period of equal length just before the window. Not shown when the data does not cover it.",
     "- **Typical first reply:** the median time from a PR being opened to its first reply.", "");
   return lines.join("\n");

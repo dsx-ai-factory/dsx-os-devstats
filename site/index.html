@@ -340,7 +340,7 @@ document.addEventListener("click", e => {
 document.addEventListener("keydown", e => { if (e.key === "Escape" && helpFor) { const h = helpFor; closeHelp(); h.focus(); } });
 
 fetch("data.json").then(r => r.json()).then(d => {
-  const A = d.activity, counted = new Set(d.counted || []);
+  const A = d.activity, counted = new Set(DevStats.countedKinds(d));
   const isCounted = A.kinds.map(k => counted.has(k));
   // Exact "last 24 hours": events from the last 48 hours keep a timestamp (YYYY-MM-DDTHH:MM, UTC), shaped like the daily rows.
   const HAS_RECENT = Array.isArray(A.recent) && !!A.as_of;
@@ -920,7 +920,7 @@ fetch("data.json").then(r => r.json()).then(d => {
     if (noCompany) pn.innerHTML += ` · ${noCompany.toLocaleString()} ${noCompany === 1 ? "has" : "have"} no company yet. Is that you or your team? ${affLink("Suggest an affiliation (pull request)", {})}`;
   };
 
-  document.getElementById("defn").innerHTML = "A <b>contribution</b> is any one of: " + (d.counted || []).map(k => TYPE_NAMES[k] || k).join("; ") +
+  document.getElementById("defn").innerHTML = "A <b>contribution</b> is any one of: " + DevStats.countedKinds(d).map(k => TYPE_NAMES[k] || k).join("; ") +
     ". Every individual item counts separately, so three comments on one pull request are three contributions. Each is dated when it happened and counted only if that date falls inside the selected window." + (d.exclude_self_comments ? " Comments on your own pull request or issue are not counted." : "");
   refreshBox();
   render();

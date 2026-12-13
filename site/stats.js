@@ -3,6 +3,8 @@
 // The calculations behind the dashboard's numbers, shared by index.html and tools/pulse.js so they cannot disagree.
 // Input is the parsed site/data.json. Works in the browser (global DevStats) and in Node (require).
 const DevStats = (() => {
+  // The kinds of activity that count as a contribution. Data without `counted` (written before it existed) counts all five, for the page and for pulse.json alike.
+  const countedKinds = d => d.counted || ["commit", "pr", "issue", "pr_comment", "issue_comment"];
   const UNKNOWN = "Unaffiliated / Unknown";
   const FIELDS = ["commits", "prs", "issues", "pr_comments", "issue_comments"];
   const addDays = (day, n) => { const t = new Date(day + "T00:00:00Z"); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
@@ -35,7 +37,7 @@ const DevStats = (() => {
   const repoCount = (d, scope) => { const m = repoMatch(d, scope); return m ? d.repos.filter((r, i) => m(i)).length : d.repos.length; };
   // `merged` are the merged-PR entries, [contributor, repo, day, count] or, for a window of hours, [contributor, repo, timestamp].
   const compute = (d, rows, win, repoName, merged = []) => {
-    const A = d.activity, counted = new Set(d.counted || []), isCounted = A.kinds.map(k => counted.has(k));
+    const A = d.activity, counted = new Set(countedKinds(d)), isCounted = A.kinds.map(k => counted.has(k));
     const internal = new Set(d.companies.filter(c => c.internal).map(c => c.company));
     const coRepos = {}, per = new Map(), repoSets = A.repos.map(() => new Set()), monthly = {}, match = repoMatch(d, repoName);
     const repoPeople = A.repos.map(() => new Map()), repoCos = A.repos.map(() => new Map());  // contributions per person and per company in each repo, for the factors
@@ -127,7 +129,7 @@ const DevStats = (() => {
       for (const p of ppl) if (p.contributions >= t.min && (t.max == null || p.contributions <= t.max)) g[kind(p.company)]++;
       return { name: t.name, min: t.min, max: t.max, ...split(g) };
     }).filter(t => t.min > 0 || t.total > 0);  // the no-contribution row appears only when someone is in it
-    const counted = new Set(d.counted || []), typeSum = (kind, f) => counted.has(kind) ? ppl.reduce((a, p) => a + p[f], 0) : 0;
+    const counted = new Set(countedKinds(d)), typeSum = (kind, f) => counted.has(kind) ? ppl.reduce((a, p) => a + p[f], 0) : 0;
     return {
       repositories: repoCount(d, repoName),
       types: { commits: typeSum("commit", "commits"), prs: typeSum("pr", "prs"), issues: typeSum("issue", "issues"), pr_comments: typeSum("pr_comment", "pr_comments"), issue_comments: typeSum("issue_comment", "issue_comments") },
@@ -172,7 +174,7 @@ const DevStats = (() => {
   // `groups` (a Set of "nv", "ext", "una") limits everything to those people, retention included.
   // The first month of the data has no history, so it is marked `baseline` and its people are not called new.
   const peopleByMonth = (d, rows, win, repoName, groups = null) => {
-    const A = d.activity, counted = new Set(d.counted || []), isCounted = A.kinds.map(k => counted.has(k)), kind = kindFn(d);
+    const A = d.activity, counted = new Set(countedKinds(d)), isCounted = A.kinds.map(k => counted.has(k)), kind = kindFn(d);
     const match = repoMatch(d, repoName), hit = n => n.some((v, i) => isCounted[i] && v > 0);
     const skip = pi => groups && !groups.has(kind(d.contributors[pi].company));  // `groups` limits the view to some of "nv", "ext", "una"
     const first = new Map(), everyMonth = {};  // person -> first month in all the data; month -> people active in it in the selected repository
@@ -213,7 +215,7 @@ const DevStats = (() => {
   // in the window are listed, but "first" is still their first contribution anywhere. For a window of hours the days it touches are used.
   // Each entry: the person, their first day and repository, and their counted contributions in the window (and repository).
   const newcomerList = (d, win, repoName) => {
-    const A = d.activity, counted = new Set(d.counted || []), isCounted = A.kinds.map(k => counted.has(k)), kind = kindFn(d);
+    const A = d.activity, counted = new Set(countedKinds(d)), isCounted = A.kinds.map(k => counted.has(k)), kind = kindFn(d);
     const match = repoMatch(d, repoName), from = win.from.slice(0, 10), to = win.to.slice(0, 10);
     let start = d.window && d.window.since ? d.window.since.slice(0, 7) : "";
     const first = new Map(), inWin = new Map();  // person -> [first day, repository index]; person -> counted contributions in the window
@@ -402,6 +404,6 @@ const DevStats = (() => {
     return { from: w.from, to: w.to };
   };
 
-  return { UNKNOWN, UNKNOWN_COUNTRY, DEFAULT_DAYS, defaultWindow, parseWindow, checkWindow, windowParams, FIELDS, responsiveness, prList, ageLabel, median, percentile, MIN_FOR_SLOW, addDays, factor, leaders, health, concentration, repoMatch, repoCount, peopleByMonth, latestRetention, newcomers, active, momentum, compute, kpis, days, previous, topCompanies, pctLabel };
+  return { countedKinds, UNKNOWN, UNKNOWN_COUNTRY, DEFAULT_DAYS, defaultWindow, parseWindow, checkWindow, windowParams, FIELDS, responsiveness, prList, ageLabel, median, percentile, MIN_FOR_SLOW, addDays, factor, leaders, health, concentration, repoMatch, repoCount, peopleByMonth, latestRetention, newcomers, active, momentum, compute, kpis, days, previous, topCompanies, pctLabel };
 })();
 if (typeof module !== "undefined") module.exports = DevStats;
