@@ -53,11 +53,11 @@ The Pages site is private for now, and GitHub does not accept an API token there
 - **The nightly workflow's files.** They are the same files, downloaded with the GitHub CLI. This needs read access to the repository, and GitHub keeps them for a limited time.
 
   ```
-  gh run list --repo dsx-ai-factory/dsx-os-devstats --workflow pages.yml --limit 1
-  gh run download <run id> --repo dsx-ai-factory/dsx-os-devstats -n github-pages
+  RUN=$(gh api "repos/dsx-ai-factory/dsx-os-devstats/actions/artifacts?name=github-pages&per_page=1" --jq '.artifacts[0].workflow_run.id')
+  gh run download "$RUN" --repo dsx-ai-factory/dsx-os-devstats -n github-pages
   ```
 
-  The download is `artifact.tar`, with every published file in it.
+  The download is `artifact.tar`, with every published file in it. The first command asks for the latest artifact, not the latest run, because one of the two nightly runs skips publishing and has none.
 
 Once the site is public, every file is a plain HTTPS GET with no sign-in, and `llms.txt` at the site root is the entry point. Switching the Pages site to public is a separate step from making the repository public.
 
