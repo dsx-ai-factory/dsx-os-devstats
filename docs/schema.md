@@ -51,6 +51,8 @@ Both files carry `schema_version`. It is `1` today. The format may still change 
 
 `name`, `stars`, `url`, `group`, `start` (the day its history begins), `contributors`, `external_contributors` and `external_companies`.
 
+In a repo row, `external_contributors` counts everyone who is not at NVIDIA, **including people with no identified company**, while `external_companies` counts only identified companies. This differs from `contributors[].external` and `totals.external_contributors`, which are true or counted only for people whose company is known and is not NVIDIA, so an unaffiliated person is `external: false` there. Compare like with like.
+
 ### activity
 
 - `kinds`: the order of the five counts in each row.

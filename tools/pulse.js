@@ -148,7 +148,7 @@ function digest(p) {
       `- New contributors: ${n0(nc.total)}${vs(nc.total, nc.previous)}. By who: NVIDIA ${n0(nc.nvidia)}, External ${n0(nc.external)}, Unaffiliated ${n0(nc.unaffiliated)}.`,
       `- External companies: ${n0(k.external_companies)}${vs(k.external_companies, prev?.external_companies)}. Unaffiliated people are not counted as a company.`,
       `- Bus factor ${k.bus_factor} (people who account for half of all contributions). Elephant factor ${k.elephant_factor} (companies who account for half of what identified companies contributed).`);
-    if (ph) lines.push(`- PR handling: External PRs opened ${n0(ph.external.opened)}, typical first reply ${dur(ph.external.median_first_reply_minutes)}, ${n0(ph.external.no_response)} with no response. NVIDIA PRs opened ${n0(ph.nvidia.opened)}, typical first reply ${dur(ph.nvidia.median_first_reply_minutes)}.`);
+    if (ph) lines.push(`- PR handling: External PRs opened ${n0(ph.external.opened)}, typical (median) first reply ${dur(ph.external.median_first_reply_minutes)}, ${n0(ph.external.no_response)} with no response. NVIDIA PRs opened ${n0(ph.nvidia.opened)}, typical (median) first reply ${dur(ph.nvidia.median_first_reply_minutes)}.`);
     if (k.top_external_companies.length) lines.push(`- Top external companies by contributions: ${k.top_external_companies.map(c => `${c.company} ${n0(c.contributions)} (${c.contributors} ${c.contributors === 1 ? "person" : "people"})`).join("; ")}.`);
     lines.push(`- Contributor tiers: ${k.tiers.map(x => `${x.name} (${x.max == null ? x.min + "+" : x.min === x.max ? x.min : x.min + "-" + x.max} contributions) ${n0(x.total)} people`).join("; ")}.`, "");
   }
