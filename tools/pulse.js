@@ -15,8 +15,9 @@ const ALL_KINDS = ["commit", "pr", "issue", "pr_comment", "issue_comment"];   //
 const KIND_TEXT = { commit: "a direct commit", pr: "a PR", issue: "an issue", pr_comment: "a PR comment", issue_comment: "an issue comment" };
 const listOr = a => a.length < 2 ? a.join("") : `${a.slice(0, -1).join(", ")} or ${a[a.length - 1]}`;
 
-function pulse(d) {
-  const { first, windows } = DevStats.days(d), rows = d.activity.rows, merged = d.activity.merged || [], out = { schema_version: d.schema_version || null, counted: d.counted || ALL_KINDS, exclude_self_comments: d.exclude_self_comments !== false, generated: d.generated, as_of: d.activity.as_of || null, since: first, repos: d.repos.map(r => r.name), windows: {} };
+function pulse(input) {
+  const d = { ...input, counted: input.counted || ALL_KINDS };  // the helpers read d.counted; data from before it was written counts all five
+  const { first, windows } = DevStats.days(d), rows = d.activity.rows, merged = d.activity.merged || [], out = { schema_version: d.schema_version || null, counted: d.counted, exclude_self_comments: d.exclude_self_comments !== false, generated: d.generated, as_of: d.activity.as_of || null, since: first, repos: d.repos.map(r => r.name), windows: {} };
   for (const [name, win] of Object.entries(windows)) {
     const R = DevStats.compute(d, rows, win, null, merged), prev = DevStats.previous(win);
     const N = DevStats.newcomers(d, win, null);  // people whose first contribution falls in the window; `previous` is the count for the window before it (null when there is none)

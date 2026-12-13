@@ -502,3 +502,14 @@ test("the pulse.md definition of a contribution follows the configured kinds", (
   assert.ok(!pulse.digest(pulse.pulse({ ...d, exclude_self_comments: false })).includes("their own PRs"));
   assert.deepStrictEqual(pulse.pulse({ ...d, counted: ["pr"] }).counted, ["pr"]);
 });
+
+test("data without `counted` is calculated with all five kinds, and an explicit empty list stays empty", () => {
+  const pulse = require("../tools/pulse.js");
+  const d = { ...data, generated: "2026-03-31T00:00:00Z", window: { since: "2026-01-01" }, contributors: [{ company: "NVIDIA" }],
+    activity: { kinds: ["commit", "pr", "issue", "pr_comment", "issue_comment"], repos: ["a", "b"], rows: [[0, 0, "2026-03-20", 1, 2, 0, 0, 0]] } };
+  const legacy = { ...d }; delete legacy.counted;
+  const all = pulse.pulse({ ...d, counted: ["commit", "pr", "issue", "pr_comment", "issue_comment"] });
+  assert.strictEqual(pulse.pulse(legacy).windows.all.contributions.total, 3);                                  // 1 commit + 2 PRs, not zero
+  assert.deepStrictEqual(pulse.pulse(legacy).windows.all.contributions, all.windows.all.contributions);
+  assert.strictEqual(pulse.pulse({ ...d, counted: [] }).windows.all.contributions.total, 0);                  // configured empty: stays empty
+});

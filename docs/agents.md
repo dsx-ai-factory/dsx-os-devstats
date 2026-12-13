@@ -26,7 +26,7 @@ All of them are static and refreshed every night. `generated` in the JSON files 
 ### Limits
 
 - **`data.json` is large** (about 7 MB), because it is everything. An agent with code execution can load it and run the recipes. An agent that cannot run code may not manage it.
-- **Access.** The Pages site is private. The agent has to be signed in to GitHub, or use the user's token, to fetch any file.
+- **Access.** The Pages site is private, and GitHub does not accept an API token there: a plain request ends at a login page. An agent can read the files through a browser session where the user is signed in, or from the files the nightly workflow publishes: `gh run list --repo dsx-ai-factory/dsx-os-devstats --workflow pages.yml --limit 1` gives the latest run and `gh run download <run id> --repo dsx-ai-factory/dsx-os-devstats -n github-pages` downloads them (as `artifact.tar`, with every file in it). That needs read access to the repository, and GitHub keeps an artifact for a limited time.
 - **No query API and no search.** There is no server. Everything is a file.
 - **The format may change.** `schema_version` is 1. Until a consumer needs a promise, it can change without notice. A change that would break a reader raises the version.
 
@@ -35,12 +35,12 @@ All of them are static and refreshed every night. `generated` in the JSON files 
 | Step | What it adds | Status |
 |---|---|---|
 | **Look up** ([#120](https://github.com/dsx-ai-factory/dsx-os-devstats/issues/120)) | Small indexes and lookups per person, company and repo, so an agent does not download all of `data.json` | Not built. Starts only if Read shows where agents struggle |
-| **Ask** ([#121](https://github.com/dsx-ai-factory/dsx-os-devstats/issues/121)) | A small MCP server that runs on the user's machine and reads the files with their own GitHub token, so an agent without code execution gets answers through tools | Not built |
+| **Ask** ([#121](https://github.com/dsx-ai-factory/dsx-os-devstats/issues/121)) | A small MCP server that runs on the user's machine and reads the files from the latest workflow artifact with the user's own GitHub access, so an agent without code execution gets answers through tools | Not built |
 
 A hosted service with its own model is not planned: it would send contributor data to a model provider, which the privacy review did not cover, so it needs a review first.
 
 ## People in the data
 
-`contributors` lists individual people, each with the company shown for them and the signal behind it ([affiliation](affiliation.md)). The files hold the same fields as the dashboard's contributors table and nothing more. Comment text and profile text are never stored. A person who asks to be left out is removed from every file ([Leaving the dashboard](affiliation.md#leaving-the-dashboard)).
+`contributors` lists individual people, each with the company shown for them and the signal behind it ([affiliation](affiliation.md)). `data.json` holds more per person than the dashboard's contributors table: the counts per kind, the full repo list, first activity, daily activity per repo, a country when the profile names one, and employer history ([schema.md](schema.md) lists every field). The page loads the same file, so anyone who can open the dashboard can read them. Comment text and profile text are never stored; only the country is kept from a profile location. A person who asks to be left out is removed from every file ([Leaving the dashboard](affiliation.md#leaving-the-dashboard)).
 
 Please treat the data accordingly: answer questions about the numbers and about who contributes, but do not use it to build profiles of individuals beyond what the dashboard shows.

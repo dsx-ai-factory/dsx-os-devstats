@@ -22,7 +22,7 @@ Both files carry `schema_version`. It is `1` today. The format may still change 
 | `activity` | Daily activity rows, see below |
 | `prs` | One compact row per PR, for PR handling times, see below |
 | `monthly` | `{company: {"YYYY-MM": {commits, prs, issues, pr_comments, issue_comments, contributions}}}` |
-| `excluded` | Accounts left out of every number: bots, service accounts, deleted accounts. Each has `login`, `kind`, its counts and its repos |
+| `excluded` | Accounts left out of every number: bots, service accounts, deleted accounts. Each has `login`, `kind`, `is_login` (false for a commit author known only by name), its counts and its repos |
 | `unmapped_domains` | Email domains seen for people with no company, most common first. A hint for the maintainers, not a contributor list |
 
 ### contributors[]
@@ -57,8 +57,10 @@ Both files carry `schema_version`. It is `1` today. The format may still change 
 - `repos`: repo names. A row refers to a repo by its position in this list.
 - `rows`: `[contributor index, repo index, "YYYY-MM-DD", commits, prs, issues, pr_comments, issue_comments]`, one row per person, repo and day. The contributor index is the position in `contributors`. The sum over a date range gives any window's numbers; `site/stats.js` does exactly that.
 - `merged`: `[contributor index, repo index, "YYYY-MM-DD", count]`, PRs counted on the day they were merged, not opened.
-- `recent`, `merged_recent`: the same for the last 48 hours, with a time of day, for the exact "last 24 hours" window.
-- `as_of`: when the data was fetched; "last 30 days" counts back from here.
+- `recent`: `[contributor index, repo index, "YYYY-MM-DDTHH:MM", kind index]`, one row per event in the last 48 hours. The last item is a position in `kinds` (for example 4 is an `issue_comment`), not a count. Count the rows.
+- `merged_recent`: `[contributor index, repo index, "YYYY-MM-DDTHH:MM"]`, one row per PR merged in the last 48 hours. Count the rows.
+- Both exist for the exact "last 24 hours" window; older events keep only their date.
+- `as_of`: when the data was fetched from GitHub. The dashboard's "last 24 hours" counts back from here. The 7 and 30 day windows in `pulse.json` do not: they end on the UTC day of `generated`, so data fetched on 1 October and aggregated on 3 October ends its windows on 3 October.
 
 ### prs
 
@@ -66,7 +68,25 @@ Both files carry `schema_version`. It is `1` today. The format may still change 
 
 ## pulse.json
 
-Top level: `schema_version`, `generated`, `as_of`, `since`, `repos`, `counted` (the kinds that count as a contribution, as in `data.json`), `exclude_self_comments` and `windows`. `windows` has `all`, `last_7_days` and `last_30_days`, each with a `previous` period of the same length. A window holds `merged_prs`, `contributions` and `contributors` (split into NVIDIA, external and unaffiliated, with counts and percentages), `new_contributors`, `bus_factor`, `elephant_factor`, `pr_handling`, `types`, `external_companies`, `tiers` and `top_external_companies`. Details are in [architecture.md](https://github.com/dsx-ai-factory/dsx-os-devstats/blob/main/docs/architecture.md#pulse). `pulse.md` has the same numbers as text.
+Top level: `schema_version`, `generated`, `as_of`, `since`, `repos`, `counted` (the kinds that count as a contribution, as in `data.json`), `exclude_self_comments` and `windows`. `windows` has three entries: `all`, `last_7_days` and `last_30_days`. Each window ends on the UTC day of `generated`, and `all` starts at `since`.
+
+Every window has these fields. `Split` is an object with `total`, `nvidia`, `external`, `unaffiliated` (counts) and, for each of the three groups, `<group>_pct` (a whole number) and `<group>_label` (text such as `86%`, or `<1%`).
+
+| Field | Type | Meaning |
+|---|---|---|
+| `from`, `to` | string, `YYYY-MM-DD` | First and last day of the window |
+| `repositories` | integer | Repos in the data |
+| `types` | object | Counts of `commits`, `prs`, `issues`, `pr_comments`, `issue_comments` in the window (only the kinds in `counted` are non-zero) |
+| `merged_prs`, `contributions`, `contributors` | Split | PRs merged in the window, contributions in the window, people with at least one contribution |
+| `external_companies` | integer | Companies other than NVIDIA with at least one contributor in the window |
+| `bus_factor`, `elephant_factor` | integer | See [metrics.md](https://github.com/dsx-ai-factory/dsx-os-devstats/blob/main/docs/metrics.md) |
+| `tiers` | array | One entry per contributor tier: `name`, `min`, `max` (null for the last tier) and a Split of people in it |
+| `new_contributors` | object | `total`, `nvidia`, `external`, `unaffiliated` (counts), and `previous`: the count for the period before, or null when the data does not cover it |
+| `top_external_companies` | array | Up to 5 entries of `company`, `contributors`, `contributions` |
+| `pr_handling` | object | `external` and `nvidia`, each with `opened`, `median_first_reply_minutes` (null when there is no reply) and, for external, `no_response`. **Absent** when the data has no PR times |
+| `previous` | object or null | The period of equal length just before the window, with the same fields as above except `new_contributors`, `top_external_companies`, `tiers` and `pr_handling`. It is always null for `all`, and null for the 7 and 30 day windows when the data does not cover a full earlier period |
+
+`pulse.md` has the same numbers as text. More detail is in [architecture.md](https://github.com/dsx-ai-factory/dsx-os-devstats/blob/main/docs/architecture.md#pulse).
 
 ## Answering common questions
 
@@ -91,4 +111,4 @@ print(sorted({repos[r] for p, r, *_ in d["activity"]["rows"] if p in who}))
 
 ## People in these files
 
-`contributors` lists individual people, with the company shown for each and the signal behind it. It holds the same fields as the dashboard's contributors table and nothing more. Comment text and profile text are never stored. Anyone can leave the dashboard: see [Leaving the dashboard](https://github.com/dsx-ai-factory/dsx-os-devstats/blob/main/docs/affiliation.md#leaving-the-dashboard).
+`contributors` lists individual people, with the company shown for each and the signal behind it. It holds more per person than the dashboard's contributors table, which shows name, login, company and its basis, tier, contributions, top repo and last activity: also the counts per kind, the full repo list, first activity, daily activity per repo, a country when the profile names one, and employer history. The dashboard page loads this same file, so anyone who can open the dashboard can read these fields. Comment text and profile text are never stored; only the country is kept from a profile location. Anyone can leave the dashboard: see [Leaving the dashboard](https://github.com/dsx-ai-factory/dsx-os-devstats/blob/main/docs/affiliation.md#leaving-the-dashboard).
