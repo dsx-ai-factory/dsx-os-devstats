@@ -17,11 +17,27 @@ All of them are static and refreshed every night. `generated` in the JSON files 
 
 ### Questions an agent can answer
 
-- **"How many PRs were merged in the last 30 days?"** Read `windows.last_30_days.merged_prs` in `pulse.json`, or the Last 30 days section of `pulse.md`. No other file is needed.
-- **"Is `<github id>` in the report, and which repos does it contribute to?"** Find the person in `contributors` in `data.json` (compare logins in lower case). Their `repos` lists the repos. If there is no row, the login is not in this report: no activity in the tracked repos, a bot, or a person who asked to be left out.
-- **"Is `<company>` contributing to these repos?"** Take the `contributors` of that company and read their `repos`. `activity.merged` gives their merged PRs per repo.
+**From `pulse.md` or `pulse.json` alone**
 
-[schema.md](schema.md) has a short script for each.
+| Question | Where |
+|---|---|
+| How many PRs were merged in the last 7 or 30 days, or all time? Contributions and contributors? | `windows.<window>.merged_prs`, `contributions`, `contributors` |
+| How many new contributors? What are the bus factor and elephant factor? | `new_contributors`, `bus_factor`, `elephant_factor` |
+| Which external companies contributed most? How many companies other than NVIDIA? | `top_external_companies`, `external_companies` |
+| How fast do external PRs get a first reply, and how many get none? | `pr_handling` |
+
+**From `data.json`** (needs code; [schema.md](schema.md) has a recipe for the first three)
+
+| Question | Where |
+|---|---|
+| Is `<github id>` in the report, and which repos does it contribute to? | the person's row in `contributors` (compare logins in lower case); `repos` lists them. No row means not in this report |
+| Is `<company>` contributing to these repos? | the `contributors` of that company, and their `repos`; `activity.merged` gives their merged PRs per repo |
+| Which repos have the most contributors, or external contributors? | `repos` |
+| Which countries have the most contributors, and for how many is the country known? | `country` in `contributors` |
+| Which repo groups exist, and which repos are in one? | `groups` |
+| How many accounts are left out as bots or service accounts? | `excluded` |
+
+**Not in the data.** An agent should say so, not look elsewhere for it: comment text, email addresses, and who asked to be left out. `opted_out` is a count only, and a missing login could be an opt-out, a bot, or someone with no activity.
 
 ### Limits
 
