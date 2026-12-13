@@ -149,7 +149,7 @@ function digest(p) {
   }
   lines.push("## Definitions", "",
     "- **NVIDIA, External, Unaffiliated:** NVIDIA is a person whose company resolves to NVIDIA (including Run:ai). External is a person with another company. Unaffiliated is a person with no public evidence of a company. The rules are in https://github.com/dsx-ai-factory/dsx-os-devstats/blob/main/docs/affiliation.md.",
-    `- **Contribution:** ${listOr((p.counted || DevStats.countedKinds({})).map(k => KIND_TEXT[k] || k))}. Bots${p.exclude_self_comments === false ? "" : " and a person's comments on their own PRs and issues"} are not counted.`,
+    `- **Contribution:** ${(p.counted || DevStats.countedKinds({})).length ? listOr((p.counted || DevStats.countedKinds({})).map(k => KIND_TEXT[k] || k)) : "no kind of activity is counted in this configuration, so every count above is zero"}. Bots${p.exclude_self_comments === false ? "" : " and a person's comments on their own PRs and issues"} are not counted.`,
     "- **Previous period:** the period of equal length just before the window. Not shown when the data does not cover it.",
     "- **Typical first reply:** the median time from a PR being opened to its first reply.", "");
   return lines.join("\n");

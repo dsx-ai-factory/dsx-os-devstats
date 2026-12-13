@@ -527,3 +527,13 @@ test("the page and pulse read one default for missing `counted`", () => {
   assert.strictEqual(page.contributions.total, 3);
   assert.strictEqual(require("../tools/pulse.js").pulse(legacy).windows.last_30_days.contributions.total, 3);  // the same number in pulse.json
 });
+
+test("pulse.md says so when no kind of activity is counted", () => {
+  const pulse = require("../tools/pulse.js");
+  const d = { ...data, generated: "2026-03-31T00:00:00Z", window: { since: "2026-01-01" }, contributors: [{ company: "NVIDIA" }],
+    activity: { kinds: ["pr"], repos: ["a", "b"], rows: [[0, 0, "2026-03-20", 1]] } };
+  const line = pulse.digest(pulse.pulse({ ...d, counted: [] })).split("\n").find(l => l.startsWith("- **Contribution:**"));
+  assert.ok(line.startsWith("- **Contribution:** no kind of activity is counted"));
+  assert.ok(!line.startsWith("- **Contribution:** ."));
+  assert.ok(pulse.digest(pulse.pulse({ ...d, counted: ["pr"] })).includes("- **Contribution:** a PR."));      // a non-empty list reads as before
+});
