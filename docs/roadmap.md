@@ -8,8 +8,8 @@ The work is grouped into four phases. Items within a phase are listed in a sugge
 58 repos are enabled. Four are left out on purpose because their outside communities would swamp the picture: kubevirt,
 kata-containers, ovn-kubernetes and our fork of ovn-kubernetes. Runs locally and publishes to GitHub Pages every night.
 
-**Attributes** people to companies, with a recorded basis for each (see [affiliation](affiliation.md)). Coverage is 41.6%
-of 6,472 contributors; the 3,781 unaffiliated hold about 8% of contributions (12 December 2026).
+**Attributes** people to companies, with a recorded basis for each (see [affiliation](affiliation.md)). Coverage is 42.6%
+of 6,490 contributors; the 3,723 unaffiliated hold about 7% of contributions (14 December 2026).
 
 **Shows**, in four sections:
 
@@ -89,8 +89,8 @@ Contributions are defined in [metrics](metrics.md).
 
 ## Risks
 
-- **Attribution accuracy**: limits every company number: coverage is 41.6% of contributors across the 59 repos (the unaffiliated
-  hold about 8% of contributions, so the NVIDIA and external shares move little). The affiliations file and the pull request route
+- **Attribution accuracy**: limits every company number: coverage is 42.6% of contributors across the 59 repos (the unaffiliated
+  hold about 7% of contributions, so the NVIDIA and external shares move little). The affiliations file and the pull request route
   are the durable fix
 - **Run time**: profile lookups are capped per run, so after adding repos the unaffiliated count falls over several runs;
   runs recently took 10 to 40 minutes
