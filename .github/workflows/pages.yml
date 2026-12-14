@@ -44,7 +44,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
+      url: ${{ steps.deploy_retry.outputs.page_url || steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
@@ -99,8 +99,19 @@ jobs:
           done
           echo "The github-pages artifact is still not listed after a minute" >&2
           exit 1
+      # The deploy has failed on GitHub's side before ("No artifacts named github-pages" a second after the artifact was listed, or
+      # "Deployment failed, try again later"), after hours of collecting. The data is already saved, so try once more after a pause
+      # instead of making someone start a new run. If the second try fails too, the run fails.
       - name: "Publish: deploy to Pages"
         id: deploy
+        continue-on-error: true
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4.0.5
+      - name: "Publish: wait before trying the deploy again"
+        if: steps.deploy.outcome == 'failure'
+        run: sleep 60
+      - name: "Publish: deploy to Pages (second try)"
+        id: deploy_retry
+        if: steps.deploy.outcome == 'failure'
         uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4.0.5
   # Optional secret SLACK_WEBHOOK_URL: posts a message when the run fails. Without it this job does nothing.
   notify:
