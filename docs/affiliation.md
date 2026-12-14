@@ -12,13 +12,15 @@ flowchart LR
 1. `manual` / `dated`: the person declared themselves with a pull request ([declaring](#declaring-your-affiliation), [employers over time](#employers-over-time))
 2. `email`: the author email's domain is mapped to a company in `email_domains` (`nvidia.com` is NVIDIA, `redhat.com` is Red Hat; a subdomain counts); the most recent mapped email wins
 3. `signoff`: the same for a `Signed-off-by:` (DCO) trailer
-4. `profile_email`: the same for the email the person shows publicly on their GitHub profile
+4. `profile_email`: the same for the email the person shows publicly on their GitHub profile. Only its domain is mapped, and the address itself is not published
 5. `org`: public membership of a company's own GitHub org, listed in `org_companies` (`nvidia` and `dsx-ai-factory` for NVIDIA, `redhat` for Red Hat)
 6. `profile`: the company typed in the company field of their GitHub profile, never NVIDIA (text that names NVIDIA is skipped). Text that is not an employer ("Unemployed", "Independent") is skipped too. It is the weakest signal, because GitHub does not verify the field
 
 Signals 2 and 3 read the commits on a repository's default branch and, for a PR that was not merged (open, or closed without merging), the PR's own commits, which never reach the default branch. Only the PR author's commits are read. They count as evidence for the company, never as contributions.
 
-NVIDIA is named only by an `nvidia.com` email, an NVIDIA org, or a person's own pull request. A profile that says "NVIDIA" does not count, and neither does a `run.ai` email.
+NVIDIA is named only by an `nvidia.com` email, **public** membership of the `nvidia` or `dsx-ai-factory` GitHub org, or a person's own pull request. Private membership does not count, because the nightly run cannot see it. Neither does `NVIDIA-dev`, a profile that says "NVIDIA", or a `run.ai` email.
+
+To make your membership public, open the org's People page (`github.com/orgs/nvidia/people` or `github.com/orgs/dsx-ai-factory/people`), find yourself, and change the visibility from Private to Public. The next nightly run then shows you as NVIDIA, unless a stronger signal names another company: your own pull request, or a commit, sign-off or profile email that maps to one.
 Run:ai is a company of its own here: someone who types "Run:ai" on their profile shows as Run:ai until they join the NVIDIA GitHub org (public membership), and the next nightly run then shows them as NVIDIA.
 
 **Nothing else names a company.** A personal email, emails the person used in commits outside the tracked repositories, or a hand-made guess are not used. Everyone
