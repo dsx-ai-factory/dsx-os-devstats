@@ -5,7 +5,7 @@ The work is grouped into four phases. Items within a phase are listed in a sugge
 ## Where we are
 
 **Collects** commits, PRs, issues and comments for the DSX OS repos in `config/repos.yml`, whichever GitHub org they live in.
-58 repos are enabled. Four are left out on purpose because their outside communities would swamp the picture: kubevirt,
+59 repos are enabled. Four are left out on purpose because their outside communities would swamp the picture: kubevirt,
 kata-containers, ovn-kubernetes and our fork of ovn-kubernetes. Runs locally and publishes to GitHub Pages every night.
 
 **Attributes** people to companies, with a recorded basis for each (see [affiliation](affiliation.md)). Coverage is 42.6%
@@ -23,7 +23,7 @@ Contributions are defined in [metrics](metrics.md).
 ## Phase 1: Live and trustworthy
 
 - ✅ **Live publishing**: Pages published, nightly schedule, failure alerts (email and Slack), rate-limit handling, `pulse.json` and `pulse.svg`, merged PRs as the headline, external share three ways, contributor tiers
-- ✅ **Repo coverage**: enable the DSX OS repos in `config/repos.yml` (58 of them) and time full runs
+- ✅ **Repo coverage**: enable the DSX OS repos in `config/repos.yml` (59 of them) and time full runs
 - ✅ **Affiliation sources**: beyond email, dated
   affiliations (`from` / `until`) for people who changed employer, org membership, profile email and `login_overrides`
 - **Profile lookups**: keep them running when the repos were collected less than 24 hours ago (today a manual run inside that window
@@ -90,7 +90,7 @@ Contributions are defined in [metrics](metrics.md).
 ## Risks
 
 - **Attribution accuracy**: limits every company number: coverage is 42.6% of contributors across the 59 repos (the unaffiliated
-  hold about 7% of contributions, so the NVIDIA and external shares move little). The affiliations file and the pull request route
+  hold about 7% of contributions, so attributing them could move any one company's share by at most 7 points). The affiliations file and the pull request route
   are the durable fix
 - **Run time**: profile lookups are capped per run, so after adding repos the unaffiliated count falls over several runs;
   runs recently took 10 to 40 minutes
