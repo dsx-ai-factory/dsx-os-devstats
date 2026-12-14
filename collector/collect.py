@@ -324,6 +324,18 @@ def fetch_user(login, token):
             "location": u.get("location") or None, "orgs": sorted(o["login"] for o in orgs)}
 
 
+def drop_event_emails(users_file):
+    """Emails from pushes in other repositories were once cached with each profile. No signal reads them, so remove them
+    from a cache saved by an older run. Rewrites the file only when it held any."""
+    if not users_file.exists():
+        return
+    users = json.loads(users_file.read_text())
+    if any("event_emails" in u for u in users.values()):
+        for u in users.values():
+            u.pop("event_emails", None)
+        users_file.write_text(json.dumps(users, indent=1))
+
+
 def fetch_location(login, token):
     """The free-text location of a profile (None when empty or the account is gone): one call, for profiles saved before it was kept."""
     try:
@@ -431,6 +443,7 @@ def main(argv=None):
               "anonymous limit is 60 requests/hour", file=sys.stderr)
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
+    drop_event_emails(out / "users.json")  # before anything can return early, and whether or not profiles are fetched
     start = load_start()
     own_starts = load_repo_starts()  # repos collected from a date of their own
 
@@ -491,10 +504,6 @@ def main(argv=None):
         if not args.skip_users:
             users_file = out / "users.json"
             users = json.loads(users_file.read_text()) if users_file.exists() else {}
-            if any("event_emails" in u for u in users.values()):  # emails from pushes in other repos were once kept; no signal reads them, so drop them from the cache
-                for u in users.values():
-                    u.pop("event_emails", None)
-                users_file.write_text(json.dumps(users, indent=1))
             now = datetime.now(timezone.utc)
             todo, deferred = profiles_to_fetch(users, counts, now, args.max_profiles)
             if deferred:

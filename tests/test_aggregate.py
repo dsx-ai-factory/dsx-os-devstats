@@ -874,6 +874,18 @@ class ProfileEmailTest(unittest.TestCase):
         self.assertNotIn("event_emails", u)
         self.assertFalse(any("events" in c for c in calls))  # no call for pushes in other repos
 
+    def test_drop_event_emails_cleans_the_cache(self):
+        import json, tempfile
+        with tempfile.TemporaryDirectory() as d:
+            f = Path(d) / "users.json"
+            self.assertIsNone(collect.drop_event_emails(f))  # no cache yet: nothing to do
+            f.write_text(json.dumps({"a": {"orgs": [], "event_emails": ["a@x.com"]}, "b": {"orgs": []}}))
+            collect.drop_event_emails(f)
+            self.assertEqual(json.loads(f.read_text()), {"a": {"orgs": []}, "b": {"orgs": []}})
+            before = f.stat().st_mtime_ns
+            collect.drop_event_emails(f)
+            self.assertEqual(f.stat().st_mtime_ns, before)  # a clean cache is not rewritten
+
     def test_profile_email_names_the_company(self):
         p = {"emails": {}, "signoffs": {}}
         profile = {"email": "x@nutanix.com"}
