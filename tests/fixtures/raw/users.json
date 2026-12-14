@@ -16,15 +16,11 @@
   "location": "Remote",
   "orgs": [
    "Rancher"
-  ],
-  "event_emails": []
+  ]
  },
- "event-dev": {
+ "nosignal-dev": {
   "name": null,
   "company": null,
-  "orgs": [],
-  "event_emails": [
-   "e@amd.com"
-  ]
+  "orgs": []
  }
 }

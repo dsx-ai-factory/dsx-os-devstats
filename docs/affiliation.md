@@ -21,7 +21,7 @@ Signals 2 and 3 read the commits on a repository's default branch and, for a PR 
 NVIDIA is named only by an `nvidia.com` email, an NVIDIA org, or a person's own pull request. A profile that says "NVIDIA" does not count, and neither does a `run.ai` email.
 Run:ai is a company of its own here: someone who types "Run:ai" on their profile shows as Run:ai until they join the NVIDIA GitHub org (public membership), and the next nightly run then shows them as NVIDIA.
 
-**Nothing else names a company.** A personal email, emails the person used in commits outside the tracked repositories, or a hand-made guess are not used. Everyone
+**Nothing else names a company.** A personal email, emails the person used in commits outside the tracked repositories (not even collected), or a hand-made guess are not used. Everyone
 else is **Unaffiliated** until they declare a company with a pull request. `Co-authored-by:` trailers are not used either: they name
 other people, so they can't be tied to a login.
 
