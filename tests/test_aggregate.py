@@ -3,6 +3,7 @@
 import re
 import sys
 import unittest
+from unittest import mock
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -29,8 +30,8 @@ class AggregateTest(unittest.TestCase):
         self.assertEqual(src["nvdev"], "email")
         self.assertEqual(src["signoff-dev"], "signoff")      # noreply author, corporate Signed-off-by
         self.assertEqual(self.by_login["signoff-dev"]["company"], "Red Hat")
-        self.assertEqual(src["event-dev"], "unknown")        # emails in other public commits name no company
-        self.assertEqual(self.by_login["event-dev"]["company"], aggregate.UNKNOWN)
+        self.assertEqual(src["nosignal-dev"], "unknown")      # nothing on the profile names a company
+        self.assertEqual(self.by_login["nosignal-dev"]["company"], aggregate.UNKNOWN)
         self.assertEqual(src["org-dev"], "org")
         self.assertEqual(self.by_login["org-dev"]["company"], "SUSE")
         self.assertEqual(src["profile-dev"], "unknown")      # NVIDIA typed on the profile is not a signal
@@ -41,7 +42,7 @@ class AggregateTest(unittest.TestCase):
 
     def test_coverage_and_unmapped_domains(self):
         t = self.out["totals"]
-        self.assertEqual(t["attribution"]["unknown"], 4)  # nobody, commenter-only, event-dev, profile-dev
+        self.assertEqual(t["attribution"]["unknown"], 4)  # nobody, commenter-only, nosignal-dev, profile-dev
         self.assertAlmostEqual(t["coverage"], 1 - 4 / t["contributors"], places=3)
         self.assertIn("example.org", self.out["unmapped_domains"])
 
@@ -305,7 +306,7 @@ class RealConfigPolicyTest(unittest.TestCase):
                            (none, {"company": "NVIDIA"}), (none, {"company": "@NVIDIA"}),                      # nor is NVIDIA typed on a profile
                            ({"emails": {"dev@nvdia.com": "2026-01-01"}, "signoffs": {}}, {}),
                            ({"emails": {}, "signoffs": {}}, {"orgs": ["kubernetes", "cncf"]}),  # not a company's own org
-                           ({"emails": {}, "signoffs": {}}, {"company": "NVIDIA Research", "event_emails": ["x@nvidia.com"]})):  # other commits' emails and longer profile text do not name NVIDIA
+                           ({"emails": {}, "signoffs": {}}, {"company": "NVIDIA Research"})):  # longer profile text does not name NVIDIA
             self.assertEqual(aggregate.resolve_company("x", p, profile, cfg), (aggregate.UNKNOWN, "unknown"))
 
 
@@ -861,10 +862,33 @@ class ProfileEmailTest(unittest.TestCase):
         self.assertEqual(aggregate.resolve_company("x", p, {"email": "x@gmail.com", "company": "Acme"}, self.cfg), ("Acme", "profile"))  # a personal address names nobody; the profile text still can
         self.assertEqual(aggregate.resolve_company("x", {"emails": {"x@redhat.com": "2026-01-01"}, "signoffs": {}}, {"email": "x@suse.com"}, self.cfg), ("Red Hat", "email"))  # a commit email wins
 
-    def test_event_emails_name_no_company(self):
+    def test_fetch_user_reads_only_the_profile(self):
+        calls = []
+        def fake_get(url, token):
+            calls.append(url)
+            return ({"name": "A", "company": "Acme", "email": "A@Acme.com", "avatar_url": None, "location": None} if url.endswith("/users/a") else [{"login": "acme"}]), {}
+        with mock.patch.object(collect, "get", fake_get):
+            u = collect.fetch_user("a", "t")
+        self.assertEqual(u["email"], "a@acme.com")
+        self.assertEqual(u["orgs"], ["acme"])
+        self.assertNotIn("event_emails", u)
+        self.assertFalse(any("events" in c for c in calls))  # no call for pushes in other repos
+
+    def test_drop_event_emails_cleans_the_cache(self):
+        import json, tempfile
+        with tempfile.TemporaryDirectory() as d:
+            f = Path(d) / "users.json"
+            self.assertIsNone(collect.drop_event_emails(f))  # no cache yet: nothing to do
+            f.write_text(json.dumps({"a": {"orgs": [], "event_emails": ["a@x.com"]}, "b": {"orgs": []}}))
+            collect.drop_event_emails(f)
+            self.assertEqual(json.loads(f.read_text()), {"a": {"orgs": []}, "b": {"orgs": []}})
+            before = f.stat().st_mtime_ns
+            collect.drop_event_emails(f)
+            self.assertEqual(f.stat().st_mtime_ns, before)  # a clean cache is not rewritten
+
+    def test_profile_email_names_the_company(self):
         p = {"emails": {}, "signoffs": {}}
-        profile = {"email": "x@nutanix.com", "event_emails": ["x@amd.com"]}
-        self.assertEqual(aggregate.resolve_company("x", p, {"event_emails": ["x@amd.com"]}, self.cfg), (aggregate.UNKNOWN, "unknown"))  # emails in other commits name nobody
+        profile = {"email": "x@nutanix.com"}
         self.assertEqual(aggregate.resolve_company("x", p, profile, self.cfg), ("Nutanix", "profile_email"))  # the profile email does
         self.assertEqual(aggregate.resolve_company("x", p, {**profile, "company": "Elsewhere"}, self.cfg), ("Nutanix", "profile_email"))  # and beats the profile text
         self.assertEqual(aggregate.resolve_company("x", {"emails": {"x@suse.com": "2026-01-01"}, "signoffs": {}}, profile, self.cfg), ("SUSE", "email"))

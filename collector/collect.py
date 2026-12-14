@@ -311,27 +311,29 @@ def pr_commits(full_name, pr, token, max_pages=None):
 
 
 def fetch_user(login, token):
-    """Profile company and public email, public org memberships and emails the user commits with in other public repos."""
+    """Profile company, public email, location and public org memberships: what the person shows on their own GitHub profile."""
     try:
         u, _ = get(f"{API}/users/{login}", token)
         orgs, _ = get(f"{API}/users/{login}/orgs", token)
-        events, _ = get(f"{API}/users/{login}/events/public?per_page=100", token)
     except urllib.error.HTTPError as e:
         if e.code != 404:
             raise
         print(f"  no profile for {login} (deleted account?)", file=sys.stderr)
-        return {"name": None, "company": None, "email": None, "avatar_url": None, "location": None, "orgs": [], "event_emails": []}
-    names = {n.lower() for n in (login, u.get("name")) if n}
-    emails = set()
-    for ev in events:
-        if ev.get("type") != "PushEvent":
-            continue
-        for c in ev["payload"].get("commits", []):
-            a = c.get("author") or {}
-            if (a.get("name") or "").lower() in names and a.get("email"):
-                emails.add(a["email"].lower())  # only commits this user authored, not ones they merely pushed
+        return {"name": None, "company": None, "email": None, "avatar_url": None, "location": None, "orgs": []}
     return {"name": u.get("name"), "company": u.get("company"), "email": (u.get("email") or "").lower() or None, "avatar_url": u.get("avatar_url"),
-            "location": u.get("location") or None, "orgs": sorted(o["login"] for o in orgs), "event_emails": sorted(emails)}
+            "location": u.get("location") or None, "orgs": sorted(o["login"] for o in orgs)}
+
+
+def drop_event_emails(users_file):
+    """Emails from pushes in other repositories were once cached with each profile. No signal reads them, so remove them
+    from a cache saved by an older run. Rewrites the file only when it held any."""
+    if not users_file.exists():
+        return
+    users = json.loads(users_file.read_text())
+    if any("event_emails" in u for u in users.values()):
+        for u in users.values():
+            u.pop("event_emails", None)
+        users_file.write_text(json.dumps(users, indent=1))
 
 
 def fetch_location(login, token):
@@ -360,7 +362,7 @@ def profiles_to_fetch(users, counts, now, limit):
         u = users.get(login)
         if login.endswith("[bot]"):
             continue
-        if u and "orgs" in u:  # entries from older runs lack orgs/event_emails and are refetched
+        if u and "orgs" in u:  # entries from older runs lack orgs and are refetched
             u.setdefault("fetched_at", now.strftime(ISO))  # stamp old entries rather than refetching them all at once
             age = now - parse_ts(u["fetched_at"])
             if "email" not in u:  # saved before the public email was kept: look it up once, whatever the age or company
@@ -441,6 +443,7 @@ def main(argv=None):
               "anonymous limit is 60 requests/hour", file=sys.stderr)
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
+    drop_event_emails(out / "users.json")  # before anything can return early, and whether or not profiles are fetched
     start = load_start()
     own_starts = load_repo_starts()  # repos collected from a date of their own
 

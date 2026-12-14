@@ -108,7 +108,7 @@ Collecting is the slow, rate-limited step, so it avoids refetching what it alrea
 3. **Weekly full refresh:** every 7 days a repo is fetched in full anyway, which also drops anything deleted on GitHub.
 4. **`--force`** fetches everything in full and ignores the rules above.
 5. **Profiles:** cached for 30 days, or 7 days when the profile names no company yet (a person may add one or a public email); entries saved before the email was kept are looked up once more, whatever their age. At most `--max-profiles` (default 300) are looked up per run, most active first;
-   the rest wait for the next run. The profile's free-text location is kept in the cache too; a profile saved before it was kept gets one extra call for the location alone (same per-run cap), and is not refetched in full for it.
+   the rest wait for the next run. A profile lookup reads only what the person shows on their own profile (company, public email, location, public org memberships): two calls, none for their activity in other repositories. The profile's free-text location is kept in the cache too; a profile saved before it was kept gets one extra call for the location alone (same per-run cap), and is not refetched in full for it.
 6. **Rate limit:** the collector waits for the limit to reset (up to `--max-wait-minutes`, default 65) instead of
    failing. Past that it stops and keeps what it finished.
 
