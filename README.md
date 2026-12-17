@@ -1,6 +1,6 @@
 # DSX OS DevStats
 
-[![Live dashboard](docs/live-dashboard.svg)](https://automatic-adventure-2my4nez.pages.github.io/)
+[![Live dashboard](docs/live-dashboard.svg)](https://dsx-ai-factory.github.io/dsx-os-devstats/)
 
 A dashboard for the DSX OS open source repositories. It shows who contributes, which companies they work for, and how
 healthy the community is, with NVIDIA shown separately from external companies so growth in outside contribution is
@@ -37,7 +37,7 @@ split **NVIDIA / External / Unaffiliated**.
   the same slice (a choice such as Table or Map, and the search boxes, are not). Clicking the title in the top bar resets
   everything.
 - Bots and service accounts are left out and listed.
-- A [summary card](https://automatic-adventure-2my4nez.pages.github.io/pulse.svg) of the last 30 days is published
+- A [summary card](https://dsx-ai-factory.github.io/dsx-os-devstats/pulse.svg) of the last 30 days is published
   alongside, for slides and status updates.
 - **For AI agents:** `llms.txt` lists every published file, `pulse.md` has the headline numbers as text, and
   [`docs/schema.md`](docs/schema.md) explains every field. [`docs/agents.md`](docs/agents.md) says what an agent can do with them.
