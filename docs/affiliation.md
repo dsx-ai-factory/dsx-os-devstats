@@ -52,7 +52,7 @@ To change or withdraw your entry, open another pull request.
 
 ## Mapping a company domain
 
-A company's email domain is mapped under `email_domains` (`example.com: Example Corp`), which covers everyone who commits with it, signs off with it or shows it on their profile. The signals are tried in order (a declaration of their own, then commit email, sign-off email and profile email), and the first one that maps a company wins; among commit emails the most recent mapped address wins. `data.json` lists
+A company's email domain is mapped under `email_domains` (`example.com: Example Corp`), which covers everyone who commits with it, signs off with it or shows it on their profile. The signals are tried in order (a declaration of their own, which can also say they have no employer, then commit email, sign-off email and profile email), and the first one that decides wins; among commit emails the most recent mapped address wins. `data.json` lists
 `unmapped_domains`, the most common non-free domains seen on unaffiliated contributors, as candidates. NVIDIA is never added this way except `nvidia.com`.
 
 Anyone can propose a domain, for example someone who works with a partner. It is a pull request that adds one line, reviewed like any other, and it does not need the people it covers to do anything:
@@ -61,7 +61,7 @@ Anyone can propose a domain, for example someone who works with a partner. It is
 2. Under `email_domains`, add `partner.com: Partner` with the company's own domain. Use the company's spelling already in the file (`Fireworks AI`, not `Fireworks AI Inc.`). Map only a domain that tells an employee from anyone else: not a personal, university-alumni or shared domain, not a free mail service, and not one the company also gives to customers or partners (`bloomberg.net` goes to Terminal customers too).
 3. Sign off your commit (see [CONTRIBUTING.md](../CONTRIBUTING.md)) and fill in the **Company email domain** section of the pull request form.
 
-The people it covers show under the company from the next nightly run.
+The people it covers show under the company from the next nightly run, unless a stronger signal decides otherwise, for example their own declaration for another company.
 
 ## Checking a login
 

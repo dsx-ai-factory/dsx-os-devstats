@@ -49,9 +49,9 @@ def explain(login, data):
         return lines
     if source == "dated":  # a dated declaration overrides every email and org signal
         if company.startswith("Unaffiliated"):  # today's period is Independent: no employer
-            what = "They declared no employer for today (Independent) in dated_affiliations"
+            what = "In this data they declared no employer (Independent) in dated_affiliations"
         else:
-            what = f"They declared {company} as today's employer in dated_affiliations"
+            what = f"In this data they declared {company} as their employer in dated_affiliations"
         return [*lines, f"  {what}, and that overrides every email and org signal.",
                 "  To change it, they edit their entry in their own pull request (docs/affiliation.md#employers-over-time)."]
     lines.append(f"  Decided by {SIGNALS.get(source, source)}.")
