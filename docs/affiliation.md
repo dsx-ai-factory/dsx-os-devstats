@@ -50,8 +50,28 @@ you add (`tools/check_affiliations.py`): each new `login_overrides` line must be
 comment saying who the person is, and a company that is already in the file must be spelled the way the file spells it.
 To change or withdraw your entry, open another pull request.
 
-A company's email domain is mapped by a maintainer under `email_domains` (`example.com: Example Corp`), which covers everyone who commits with it. `data.json` lists
+## Mapping a company domain
+
+A company's email domain is mapped under `email_domains` (`example.com: Example Corp`), which covers everyone who commits with it, signs off with it or shows it on their profile. The signals are tried in order (a declaration of their own, which can also say they have no employer, then commit email, sign-off email and profile email), and the first one that decides wins; among commit emails the most recent mapped address wins. `data.json` lists
 `unmapped_domains`, the most common non-free domains seen on unaffiliated contributors, as candidates. NVIDIA is never added this way except `nvidia.com`.
+
+Anyone can propose a domain, for example someone who works with a partner. It is a pull request that adds one line, reviewed like any other, and it does not need the people it covers to do anything:
+
+1. Open [`config/affiliations.yml`](https://github.com/dsx-ai-factory/dsx-os-devstats/edit/main/config/affiliations.yml) in GitHub's editor.
+2. Under `email_domains`, add `partner.com: Partner` with the company's own domain. Use the company's spelling already in the file (`Fireworks AI`, not `Fireworks AI Inc.`). Map only a domain that tells an employee from anyone else: not a personal, university-alumni or shared domain, not a free mail service, and not one the company also gives to customers or partners (`bloomberg.net` goes to Terminal customers too).
+3. Sign off your commit (see [CONTRIBUTING.md](../CONTRIBUTING.md)) and fill in the **Company email domain** section of the pull request form.
+
+The people it covers show under the company from the next nightly run, unless a stronger signal decides otherwise, for example their own declaration for another company.
+
+## Checking a login
+
+Anyone can check why a login shows the company it does. Open the **Check a GitHub login** box at the bottom of the dashboard (or a link ending in `?login=octocat`): it shows the company, the signal that decided it, and, for someone with no company, the ways to get one. The dates and filters do not apply, and the tables do not show the signal.
+
+To check several logins at once, or offline, save the dashboard's `/data.json` and run:
+
+```
+python3 tools/why.py octocat other-login --data data.json
+```
 
 ## Company names
 
