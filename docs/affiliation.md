@@ -43,6 +43,7 @@ consent (it stays in git history, and the file is public).
    Capitalisation of the login does not matter. If the login already has a line, edit that one: a second line for the same
    login stops the run with an error. Use the company's spelling already in the file (`Fireworks AI`, not `Fireworks AI Inc.`).
 3. Sign off your commit (see [CONTRIBUTING.md](../CONTRIBUTING.md)).
+4. In the pull request form, fill in the **Affiliation change** section and tick the consent box. The pull request is the record that you agreed.
 
 Changes are reviewed like any other pull request. The `DCO` check and the tests run on it, and so does a check of the lines
 you add (`tools/check_affiliations.py`): each new `login_overrides` line must be the pull request author's own login, needs a
