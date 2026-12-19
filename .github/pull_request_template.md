@@ -17,7 +17,7 @@ The `login_overrides` line ends with a comment naming you, for example `octocat:
 
 ## Company email domain
 
-<!-- Only if you add a line under `email_domains` in config/affiliations.yml (docs/affiliation.md#mapping-a-company-domain). -->
+<!-- Only if you add a line under `email_domains` in config/affiliations.yml (docs/affiliation.md#declaring-your-affiliation). -->
 
 - **Domain and company:**
 - **Why this domain is the company's own** (a link to the company's site is enough):
