@@ -13,6 +13,7 @@ DATA = {"contributors": [
     {"login": "runai", "company": "Run:ai", "source": "profile"},
     {"login": "declared", "company": "Run:ai", "source": "manual"},
     {"login": "indie", "company": "Unaffiliated / Unknown", "source": "dated"},
+    {"login": "moved", "company": "Intel", "source": "dated"},
     {"login": "nobody", "company": "Unaffiliated / Unknown", "source": "unknown"},
     {"login": None, "company": "Unaffiliated / Unknown", "source": "unknown"},
 ], "excluded": [{"login": "some[bot]", "kind": "bot", "is_login": True}, {"login": "alice", "kind": "unlinked", "is_login": False}]}
@@ -40,6 +41,12 @@ class ExplainTest(unittest.TestCase):
         t = self.text("indie")
         self.assertIn("dated_affiliations", t)
         self.assertNotIn("public email", t)  # the weaker signals cannot change it
+
+    def test_a_dated_employer_is_not_called_independent(self):
+        t = self.text("moved")
+        self.assertIn("Intel", t)
+        self.assertNotIn("no employer", t)  # it names an employer, so it must not say there is none
+        self.assertIn("overrides every email and org signal", t)
 
     def test_the_options_say_what_must_be_mapped(self):
         t = self.text("nobody")
