@@ -49,8 +49,28 @@ you add (`tools/check_affiliations.py`): each new `login_overrides` line must be
 comment saying who the person is, and a company that is already in the file must be spelled the way the file spells it.
 To change or withdraw your entry, open another pull request.
 
-A company's email domain is mapped by a maintainer under `email_domains` (`example.com: Example Corp`), which covers everyone who commits with it. `data.json` lists
+## Mapping a company domain
+
+A company's email domain is mapped under `email_domains` (`example.com: Example Corp`), which covers everyone who commits with it, signs off with it or shows it on their profile. `data.json` lists
 `unmapped_domains`, the most common non-free domains seen on unaffiliated contributors, as candidates. NVIDIA is never added this way except `nvidia.com`.
+
+Anyone can propose a domain, for example someone who works with a partner. It is a pull request that adds one line, reviewed like any other, and it does not need the people it covers to do anything:
+
+1. Open [`config/affiliations.yml`](https://github.com/dsx-ai-factory/dsx-os-devstats/edit/main/config/affiliations.yml) in GitHub's editor.
+2. Under `email_domains`, add `partner.com: Partner` with the company's own domain, in alphabetical position if the list is sorted. Use the company's spelling already in the file (`Fireworks AI`, not `Fireworks AI Inc.`). Map only a domain the company owns: not a personal, university-alumni or shared domain, and not a free mail service.
+3. Sign off your commit (see [CONTRIBUTING.md](../CONTRIBUTING.md)) and use the pull request template `domain.md` (add `?template=domain.md` to the pull request URL).
+
+The people it covers show under the company from the next nightly run.
+
+## Checking a login
+
+To see why a login shows the company it does, save the dashboard's `/data.json` and run:
+
+```
+python3 tools/why.py octocat --data data.json
+```
+
+It prints the company, the signal that decided it, and, for someone with no company, the ways to get one. The dashboard itself does not show the signal.
 
 ## Company names
 
