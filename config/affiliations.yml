@@ -90,6 +90,34 @@ email_domains:
   g.skku.edu: Sungkyunkwan University
   robots.ox.ac.uk: University of Oxford
   mail.polimi.it: Politecnico di Milano
+  adobe.com: Adobe
+  amazon.com: Amazon
+  antgroup.com: Ant Group
+  baidu.com: Baidu
+  cisco.com: Cisco
+  cloudflare.com: Cloudflare
+  cohere.com: Cohere
+  comcast.com: Comcast
+  coupang.com: Coupang
+  cursor.com: Cursor
+  datadoghq.com: Datadog
+  datarobot.com: DataRobot
+  fireworks.ai: Fireworks AI
+  fujitsu.com: Fujitsu
+  houzz.com: Houzz
+  imprivata.com: Imprivata
+  infoblox.com: Infoblox
+  inovex.de: inovex
+  ntt.com: NTT
+  openai.com: OpenAI
+  primeintellect.ai: Prime Intellect
+  samsara.com: Samsara
+  samsung.com: Samsung
+  scaleops.com: ScaleOps
+  alauda.io: Alauda
+  hyperbolic.xyz: Hyperbolic
+  dentsplysirona.com: Dentsply Sirona
+  enedis.fr: Enedis
 company_aliases:
   aws: AWS
   datadog: Datadog
