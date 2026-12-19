@@ -11,9 +11,11 @@ DATA = {"contributors": [
     {"login": "Placed", "company": "Red Hat", "source": "signoff"},
     {"login": "typed", "company": "Acme", "source": "profile"},
     {"login": "runai", "company": "Run:ai", "source": "profile"},
+    {"login": "declared", "company": "Run:ai", "source": "manual"},
+    {"login": "indie", "company": "Unaffiliated / Unknown", "source": "dated"},
     {"login": "nobody", "company": "Unaffiliated / Unknown", "source": "unknown"},
     {"login": None, "company": "Unaffiliated / Unknown", "source": "unknown"},
-], "excluded": [{"login": "some[bot]", "kind": "bot"}]}
+], "excluded": [{"login": "some[bot]", "kind": "bot", "is_login": True}, {"login": "alice", "kind": "unlinked", "is_login": False}]}
 
 
 class ExplainTest(unittest.TestCase):
@@ -31,6 +33,19 @@ class ExplainTest(unittest.TestCase):
     def test_run_ai_points_to_public_org_membership(self):
         self.assertIn("nvidia or dsx-ai-factory", self.text("runai"))
 
+    def test_a_declared_run_ai_is_not_promised_a_change(self):
+        self.assertNotIn("nvidia or dsx-ai-factory", self.text("declared"))
+
+    def test_independent_declaration_gets_its_own_guidance(self):
+        t = self.text("indie")
+        self.assertIn("dated_affiliations", t)
+        self.assertNotIn("public email", t)  # the weaker signals cannot change it
+
+    def test_the_options_say_what_must_be_mapped(self):
+        t = self.text("nobody")
+        self.assertIn("email_domains", t)
+        self.assertIn("org_companies", t)
+
     def test_no_signal_lists_the_ways_to_fix_it(self):
         t = self.text("nobody")
         self.assertIn("No signal", t)
@@ -40,6 +55,7 @@ class ExplainTest(unittest.TestCase):
     def test_excluded_and_missing_logins(self):
         self.assertIn("excluded", self.text("some[bot]"))
         self.assertIn("not in the data", self.text("never-seen"))
+        self.assertIn("not in the data", self.text("alice"))  # an unlinked author name is not a login
 
     def test_every_signal_the_collector_can_name_has_a_sentence(self):
         for source in ("manual", "dated", "email", "signoff", "profile_email", "org", "profile"):

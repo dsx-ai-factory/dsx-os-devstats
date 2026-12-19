@@ -26,9 +26,9 @@ SIGNALS = {
 }
 
 HOW = [
-    "Commit, or sign off, with a company email, then ask a maintainer to map the domain if it is not mapped yet (docs/affiliation.md#mapping-a-company-domain).",
-    "Show the company email as the public email on their GitHub profile (Settings, Public email; it must be verified).",
-    "Make their membership of the company's GitHub org public (the org's People page, visibility Public).",
+    "Commit, or sign off, with a company email. It only counts once its domain is mapped in email_domains: propose it (docs/affiliation.md#mapping-a-company-domain).",
+    "Show the company email as the public email on their GitHub profile (Settings, Public email; it must be verified). The domain must be mapped in email_domains too.",
+    "Make their membership of the company's GitHub org public (the org's People page, visibility Public). The org must be listed in org_companies, which a pull request can add.",
     "Declare it in their own pull request (docs/affiliation.md#declaring-your-affiliation).",
 ]
 
@@ -37,7 +37,7 @@ def explain(login, data):
     """Lines saying why `login` shows the company it does."""
     who = next((c for c in data.get("contributors", []) if (c.get("login") or "").lower() == login.lower()), None)
     if who is None:
-        excluded = {str(e.get("login") or e).lower() for e in data.get("excluded", []) if isinstance(e, (dict, str))}
+        excluded = {str(e.get("login")).lower() for e in data.get("excluded", []) if isinstance(e, dict) and e.get("is_login", True) and e.get("login")}  # an unlinked commit author is stored by name, not login
         if login.lower() in excluded:
             return [f"{login}: excluded (a bot, service account or similar), so not counted."]
         return [f"{login}: not in the data. No activity in the tracked repositories yet, or the person asked to be left out."]
@@ -47,11 +47,14 @@ def explain(login, data):
         lines.append("  No signal names a company. To change that, any one of:")
         lines += [f"  - {h}" for h in HOW]
         return lines
+    if source == "dated":  # today's period is Independent: it overrides every email and org signal
+        return lines + ["  They declared no employer for today (Independent) in dated_affiliations, and that overrides every email and org signal.",
+                        "  To change it, they edit their entry in their own pull request (docs/affiliation.md#employers-over-time)."]
     lines.append(f"  Decided by {SIGNALS.get(source, source)}.")
     if source == "profile":
         lines.append("  A company email, a public org membership or a declaration would override it.")
-    if company == "Run:ai":
-        lines.append("  Run:ai is its own company here. Public membership of the nvidia or dsx-ai-factory GitHub org shows them as NVIDIA.")
+    if company == "Run:ai" and source == "profile":
+        lines.append("  Run:ai is its own company here. Public membership of the nvidia or dsx-ai-factory GitHub org shows them as NVIDIA, unless a stronger signal (a company email or a declaration) names another company.")
     return lines
 
 

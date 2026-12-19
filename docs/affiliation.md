@@ -52,7 +52,7 @@ To change or withdraw your entry, open another pull request.
 
 ## Mapping a company domain
 
-A company's email domain is mapped under `email_domains` (`example.com: Example Corp`), which covers everyone who commits with it, signs off with it or shows it on their profile. `data.json` lists
+A company's email domain is mapped under `email_domains` (`example.com: Example Corp`), which covers everyone who commits with it, signs off with it or shows it on their profile, unless a stronger signal decides otherwise (their own declaration, a dated declaration, or a more recent mapped email on another domain). `data.json` lists
 `unmapped_domains`, the most common non-free domains seen on unaffiliated contributors, as candidates. NVIDIA is never added this way except `nvidia.com`.
 
 Anyone can propose a domain, for example someone who works with a partner. It is a pull request that adds one line, reviewed like any other, and it does not need the people it covers to do anything:
