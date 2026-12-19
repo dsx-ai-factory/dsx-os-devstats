@@ -1,7 +1,7 @@
 # Company affiliation
 
 DevStats names a company only when the evidence is firm. Each contributor gets a company from the first signal that applies, strongest first
-(configured in `config/affiliations.yml`). The signal is kept in `data.json` as `source`. The dashboard shows it only in the **Check a GitHub login** box at the top, not in its tables:
+(configured in `config/affiliations.yml`). The signal is kept in `data.json` as `source`. The dashboard shows it only in the **Check a GitHub login** box at the bottom, not in its tables:
 
 ```mermaid
 flowchart LR

@@ -19,8 +19,10 @@ class SignalShownOnlyInTheLookupTest(unittest.TestCase):
         self.assertIn('affLink("add", { logins: c.login })', PAGE)                           # "add" next to an unaffiliated person
         self.assertIn("affLink(`Add people to ${esc(label(c.company))}`", PAGE)              # drilldown link of a company
 
-    def test_lookup_is_the_first_card_and_names_every_signal(self):
-        self.assertIn('<main>\n  <div class="card" id="lookup">', PAGE)  # at the top, before the dates and filters
+    def test_lookup_is_the_last_card_and_names_every_signal(self):
+        self.assertLess(PAGE.index('id="pcard"'), PAGE.index('id="lookup"'))              # below the Contributions card, after the dates and filters
+        self.assertLess(PAGE.index('id="lookup"'), PAGE.index('id="definition"'))         # and still inside the page's cards
+        self.assertIn('<a href="#lookup">Check a login</a>', PAGE)                         # reachable from the section links at the top
         for source in ("manual", "dated", "email", "signoff", "profile_email", "org", "profile"):
             self.assertIn(f"{source}:", PAGE[PAGE.index("const SIGNALS"):PAGE.index("const lookupIn")])
 
