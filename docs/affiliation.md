@@ -65,13 +65,13 @@ The people it covers show under the company from the next nightly run.
 
 ## Checking a login
 
-To see why a login shows the company it does, save the dashboard's `/data.json` and run:
+Anyone can check why a login shows the company it does. Open the **Check a GitHub login** box at the bottom of the dashboard (or a link ending in `?login=octocat`): it shows the company, the signal that decided it, and, for someone with no company, the ways to get one. The dates and filters do not apply, and the tables do not show the signal.
+
+To check several logins at once, or offline, save the dashboard's `/data.json` and run:
 
 ```
-python3 tools/why.py octocat --data data.json
+python3 tools/why.py octocat other-login --data data.json
 ```
-
-It prints the company, the signal that decided it, and, for someone with no company, the ways to get one. The dashboard shows the same in its **Check a GitHub login** box at the bottom of the page, but not in its tables.
 
 ## Company names
 
