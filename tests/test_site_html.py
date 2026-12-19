@@ -26,6 +26,14 @@ class SignalShownOnlyInTheLookupTest(unittest.TestCase):
         for source in ("manual", "dated", "email", "signoff", "profile_email", "org", "profile"):
             self.assertIn(f"{source}:", PAGE[PAGE.index("const SIGNALS"):PAGE.index("const lookupIn")])
 
+    def test_lookup_edge_cases(self):
+        start = PAGE.index("const lookupIn")
+        lookup = PAGE[start:PAGE.index("if (lk.value.trim()) syncLookup();", start) + 40]
+        self.assertIn("e.is_login !== false", lookup)                   # an unlinked commit author's name is not a login
+        self.assertIn('p.source === "dated"', lookup)                   # an Independent declaration gets its own guidance
+        self.assertIn("if (!lk.value && qs.get(\"login\"))", lookup)  # input typed while data.json loads is kept
+        self.assertIn("if (lk.value.trim()) syncLookup();", lookup)
+
 
 if __name__ == "__main__":
     unittest.main()

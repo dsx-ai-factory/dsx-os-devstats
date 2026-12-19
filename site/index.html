@@ -934,7 +934,7 @@ fetch("data.json").then(r => r.json()).then(d => {
     if (!login) { el.innerHTML = ""; return; }
     const p = d.contributors.find(c => (c.login || "").toLowerCase() === login);
     if (!p) {
-      const ex = (d.excluded || []).find(e => (e.login || "").toLowerCase() === login);
+      const ex = (d.excluded || []).find(e => e.is_login !== false && (e.login || "").toLowerCase() === login)  // an unlinked commit author is stored by name, not by login;
       el.innerHTML = ex ? `<p><b>${esc(ex.login)}</b> is excluded (a bot, service account or similar), so it is not counted.</p>`
         : `<p><b>${esc(raw.trim())}</b> is not in the data: no activity in the tracked repositories yet, or the person asked to be left out.</p>`;
       return;
@@ -943,6 +943,10 @@ fetch("data.json").then(r => r.json()).then(d => {
     const head = `<p><a href="https://github.com/${esc(p.login)}">${esc(p.name || p.login)}</a> <span class="sub">@${esc(p.login)}</span> · <span class="tag ${kind(p.company)}">${esc(label(p.company))}</span></p>`
       + `<p class="sub">${p.contributions.toLocaleString()} ${p.contributions === 1 ? "contribution" : "contributions"} (${p.commits} commits, ${p.prs} PRs, ${p.issues} issues, ${cm} ${cm === 1 ? "comment" : "comments"})${last ? `, last active ${esc(last)}` : ""}.</p>`;
     if (p.company !== UNKNOWN) { el.innerHTML = head + `<p>Decided by ${esc(SIGNALS[p.source] || p.source)}.</p>`; return; }
+    if (p.source === "dated") {  // "Independent" today, declared in a dated affiliation: it overrides emails, profile and org
+      el.innerHTML = head + `<p>They declared no employer for today (<code>Independent</code>) in <code>dated_affiliations</code>, and that overrides every email and org signal. To change it, they open a pull request from their own account that edits their entry ${affLink("in the file")}, then tick the consent box.</p>`;
+      return;
+    }
     el.innerHTML = head + `<p>No signal names a company. Any one of these changes that:</p><ul>
       <li>commit or sign off with a company email (a maintainer may need to map the domain: ${affLink("propose a domain")});</li>
       <li>show a verified company email as the public email on the GitHub profile;</li>
@@ -950,12 +954,14 @@ fetch("data.json").then(r => r.json()).then(d => {
       <li>declare it with a pull request from their own account: add <code>${esc(p.login)}: Company  # Your Name</code> under <code>login_overrides</code> ${affLink("in the file")}, then tick the consent box in the pull request.</li></ul>`;
   };
   const lk = document.getElementById("lk"), lkOut = document.getElementById("lkresult");
-  lk.addEventListener("input", () => {
+  const syncLookup = () => {  // the result and the URL both follow what is in the box
     lookupIn(lkOut, lk.value);
     const url = new URL(location); if (lk.value.trim()) url.searchParams.set("login", lk.value.trim()); else url.searchParams.delete("login");
     history.replaceState(null, "", url);
-  });
-  if (qs.get("login")) { lk.value = qs.get("login"); lookupIn(lkOut, lk.value); }
+  };
+  lk.addEventListener("input", syncLookup);
+  if (!lk.value && qs.get("login")) lk.value = qs.get("login");  // text typed while data.json was loading wins over the link
+  if (lk.value.trim()) syncLookup();
 
   document.getElementById("defn").innerHTML = "A <b>contribution</b> is any one of: " + DevStats.countedKinds(d).map(k => TYPE_NAMES[k] || k).join("; ") +
     ". Every individual item counts separately, so three comments on one pull request are three contributions. Each is dated when it happened and counted only if that date falls inside the selected window." + (d.exclude_self_comments ? " Comments on your own pull request or issue are not counted." : "");
