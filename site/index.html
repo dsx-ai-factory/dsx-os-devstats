@@ -947,7 +947,7 @@ fetch("data.json").then(r => r.json()).then(d => {
       <li>commit or sign off with a company email (a maintainer may need to map the domain: ${affLink("propose a domain")});</li>
       <li>show a verified company email as the public email on the GitHub profile;</li>
       <li>make membership of the company's GitHub org public;</li>
-      <li>declare it with a pull request from their own account: add <code>${esc(p.login)}: Company  # Your Name</code> under <code>login_overrides</code> ${affLink("in the file")}.</li></ul>`;
+      <li>declare it with a pull request from their own account: add <code>${esc(p.login)}: Company  # Your Name</code> under <code>login_overrides</code> ${affLink("in the file")}, then tick the consent box in the pull request.</li></ul>`;
   };
   const lk = document.getElementById("lk"), lkOut = document.getElementById("lkresult");
   lk.addEventListener("input", () => {
