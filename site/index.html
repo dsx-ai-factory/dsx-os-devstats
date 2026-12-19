@@ -26,6 +26,7 @@
   #banner .row { position:relative; max-width:1200px; margin:0 auto; padding:8px 56px 0; text-align:center; }
   h1 { margin:0; font-size:18px; } h1 a { color:inherit; text-decoration:none; } .sub { color:var(--muted); font-size:12px; }
   .gh { position:absolute; right:24px; top:10px; color:var(--text,inherit); display:inline-flex; } .gh:hover { opacity:.7; }
+  #lkresult { margin-top:10px; } #lkresult p { margin:6px 0; } #lkresult ul { margin:6px 0 6px 20px; padding:0; } #lkresult code { background:var(--hover); padding:1px 5px; border-radius:4px; }
   .sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
   #gen svg { vertical-align:-1px; } #gen.stale { color:var(--una); font-weight:600; }
   #secnav { display:flex; gap:18px; padding:6px 24px 8px; font-size:13px; overflow-x:auto; white-space:nowrap; }
@@ -115,6 +116,12 @@
   <div id="scopebar" aria-live="polite"><span id="scopetext"></span></div>
 </header>
 <main>
+  <div class="card" id="lookup">
+    <h2>Check a GitHub login</h2>
+    <p class="lede">Which company a login shows under, in all the data: the dates, repositories and filters below do not apply. A link with <code>?login=octocat</code> opens on a result.</p>
+    <div class="controls"><input type="search" id="lk" placeholder="GitHub login, for example octocat" aria-label="GitHub login to check" autocomplete="off" spellcheck="false"></div>
+    <div id="lkresult" aria-live="polite"></div>
+  </div>
   <div class="card" id="windowcard">
     <p class="winlabel" id="winlabel"></p>
     <p class="lede" id="winnote"></p>
@@ -918,6 +925,36 @@ fetch("data.json").then(r => r.json()).then(d => {
     const noCompany = ppl.filter(c => c.company === UNKNOWN).length;
     if (noCompany) pn.innerHTML += ` · ${noCompany.toLocaleString()} ${noCompany === 1 ? "has" : "have"} no company yet. Is that you or your team? ${affLink("Suggest an affiliation (pull request)", {})}`;
   };
+
+  // ---- check a login: the company one GitHub login shows under, in all the data (no dates, repositories or filters), and the signal that decided it
+  const SIGNALS = {manual:"declared in their own pull request", dated:"declared, with dates, in their own pull request", email:"the domain of an email on their commits", signoff:"the domain of a Signed-off-by email", profile_email:"the domain of the public email on their GitHub profile", org:"their public membership of a company's GitHub org", profile:"the company typed on their GitHub profile (the weakest signal)"};
+  const lookupIn = (el, raw) => {
+    const login = raw.trim().replace(/^@/, "").toLowerCase();
+    if (!login) { el.innerHTML = ""; return; }
+    const p = d.contributors.find(c => (c.login || "").toLowerCase() === login);
+    if (!p) {
+      const ex = (d.excluded || []).find(e => (e.login || "").toLowerCase() === login);
+      el.innerHTML = ex ? `<p><b>${esc(ex.login)}</b> is excluded (a bot, service account or similar), so it is not counted.</p>`
+        : `<p><b>${esc(raw.trim())}</b> is not in the data: no activity in the tracked repositories yet, or the person asked to be left out.</p>`;
+      return;
+    }
+    const cm = p.pr_comments + p.issue_comments, last = (p.last || "").slice(0, 10);
+    const head = `<p><a href="https://github.com/${esc(p.login)}">${esc(p.name || p.login)}</a> <span class="sub">@${esc(p.login)}</span> · <span class="tag ${kind(p.company)}">${esc(label(p.company))}</span></p>`
+      + `<p class="sub">${p.contributions.toLocaleString()} ${p.contributions === 1 ? "contribution" : "contributions"} (${p.commits} commits, ${p.prs} PRs, ${p.issues} issues, ${cm} ${cm === 1 ? "comment" : "comments"})${last ? `, last active ${esc(last)}` : ""}.</p>`;
+    if (p.company !== UNKNOWN) { el.innerHTML = head + `<p>Decided by ${esc(SIGNALS[p.source] || p.source)}.</p>`; return; }
+    el.innerHTML = head + `<p>No signal names a company. Any one of these changes that:</p><ul>
+      <li>commit or sign off with a company email (a maintainer may need to map the domain: ${affLink("propose a domain")});</li>
+      <li>show a verified company email as the public email on the GitHub profile;</li>
+      <li>make membership of the company's GitHub org public;</li>
+      <li>declare it with a pull request from their own account: add <code>${esc(p.login)}: Company  # Your Name</code> under <code>login_overrides</code> ${affLink("in the file")}.</li></ul>`;
+  };
+  const lk = document.getElementById("lk"), lkOut = document.getElementById("lkresult");
+  lk.addEventListener("input", () => {
+    lookupIn(lkOut, lk.value);
+    const url = new URL(location); if (lk.value.trim()) url.searchParams.set("login", lk.value.trim()); else url.searchParams.delete("login");
+    history.replaceState(null, "", url);
+  });
+  if (qs.get("login")) { lk.value = qs.get("login"); lookupIn(lkOut, lk.value); }
 
   document.getElementById("defn").innerHTML = "A <b>contribution</b> is any one of: " + DevStats.countedKinds(d).map(k => TYPE_NAMES[k] || k).join("; ") +
     ". Every individual item counts separately, so three comments on one pull request are three contributions. Each is dated when it happened and counted only if that date falls inside the selected window." + (d.exclude_self_comments ? " Comments on your own pull request or issue are not counted." : "");
