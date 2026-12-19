@@ -1,8 +1,7 @@
 # Company affiliation
 
-DevStats names a company only when the evidence is firm. Each contributor gets a company and the signal that decided it
-(shown when you hover a company in the contributor table). The first signal that applies wins, strongest first
-(configured in `config/affiliations.yml`):
+DevStats names a company only when the evidence is firm. Each contributor gets a company from the first signal that applies, strongest first
+(configured in `config/affiliations.yml`). The signal is kept in `data.json` as `source`, and the dashboard does not show it:
 
 ```mermaid
 flowchart LR
