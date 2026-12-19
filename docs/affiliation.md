@@ -58,7 +58,7 @@ Anyone can propose a domain, for example someone who works with a partner. It is
 
 1. Open [`config/affiliations.yml`](https://github.com/dsx-ai-factory/dsx-os-devstats/edit/main/config/affiliations.yml) in GitHub's editor.
 2. Under `email_domains`, add `partner.com: Partner` with the company's own domain, in alphabetical position if the list is sorted. Use the company's spelling already in the file (`Fireworks AI`, not `Fireworks AI Inc.`). Map only a domain the company owns: not a personal, university-alumni or shared domain, and not a free mail service.
-3. Sign off your commit (see [CONTRIBUTING.md](../CONTRIBUTING.md)) and use the pull request template `domain.md` (add `?template=domain.md` to the pull request URL).
+3. Sign off your commit (see [CONTRIBUTING.md](../CONTRIBUTING.md)) and fill in the **Company email domain** section of the pull request form.
 
 The people it covers show under the company from the next nightly run.
 
@@ -70,7 +70,7 @@ To see why a login shows the company it does, save the dashboard's `/data.json` 
 python3 tools/why.py octocat --data data.json
 ```
 
-It prints the company, the signal that decided it, and, for someone with no company, the ways to get one. The dashboard itself does not show the signal.
+It prints the company, the signal that decided it, and, for someone with no company, the ways to get one. The dashboard shows the same in its **Check a GitHub login** box at the bottom of the page, but not in its tables.
 
 ## Company names
 
