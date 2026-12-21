@@ -61,6 +61,10 @@ class ProblemsTest(unittest.TestCase):
         self.assertEqual(ca.parse_entry("  alice: 'It''s Co'  # Alice Smith"), ("alice", "It's Co", "Alice Smith"))
         self.assertEqual(ca.parse_entry('  "0123": Acme  # Alice Smith'), ("0123", "Acme", "Alice Smith"))
         self.assertIsNone(ca.parse_entry('  alice: "never closed  # Alice Smith'))
+        self.assertEqual(ca.parse_entry('  alice: "fireworks\\u0020ai\\""  # Alice Smith'), ("alice", 'fireworks ai"', "Alice Smith"))  # YAML escapes are decoded
+        self.assertEqual(len(run('alice: "fireworks\\u0020ai"  # Alice Smith')), 1)  # so a wrong spelling is still caught
+        self.assertEqual(run('alice: "Fireworks\\u0020AI"  # Alice Smith'), [])
+        self.assertIsNone(ca.parse_entry('  alice: "bad \\q escape"  # Alice Smith'))  # not valid YAML
         self.assertEqual(run('"0123": Brand New Co  # Alice Smith'), [])
         self.assertEqual(run('alice: "Foo: \\"Bar\\""  # Alice Smith'), [])
 
