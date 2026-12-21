@@ -289,6 +289,12 @@ class RealConfigPolicyTest(unittest.TestCase):
         self.assertIn("non_companies", raw)  # profile text that is not an employer is skipped
         self.assertIn("opt_out", raw)  # the list people add themselves to (see docs/affiliation.md#leaving-the-dashboard)
 
+    def test_the_shipped_config_does_not_map_addresses_that_tools_or_customers_use(self):
+        import yaml
+        raw = yaml.safe_load((ROOT / "config" / "affiliations.yml").read_text(encoding="utf-8"))
+        for domain in ("cursor.com", "openai.com", "bloomberg.net"):  # AI agents commit and sign off as cursoragent@cursor.com or noreply@openai.com; Terminal customers get bloomberg.net
+            self.assertNotIn(domain, raw["email_domains"])
+
     def test_the_shipped_config_resolves_nvidia_by_email_or_org_only(self):
         cfg = aggregate.load_cfg(ROOT / "config" / "affiliations.yml")
         p = {"emails": {"dev@nvidia.com": "2026-01-01"}, "signoffs": {}}
