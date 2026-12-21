@@ -112,7 +112,7 @@
     <a class="gh" href="https://github.com/dsx-ai-factory/dsx-os-devstats" title="dsx-os-devstats on GitHub" aria-label="dsx-os-devstats on GitHub"><svg viewBox="0 0 16 16" width="22" height="22" aria-hidden="true" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
     <div class="sub">Contributors across <a href="repos.yml">DSX OS repos</a> · <a href="pulse.svg">Summary card</a> · <a href="llms.txt" title="Plain text and JSON versions of this page, for scripts and AI agents">For agents</a> · <span id="gen"></span></div>
   </div>
-  <nav id="secnav" aria-label="Sections"><a href="#overview">Overview</a><a href="#overtime">Activity</a><a href="#health">Health</a><a href="#pcard">Contributions</a><a href="#lookup">Check a login</a></nav>
+  <nav id="secnav" aria-label="Sections"><a href="#overview">Overview</a><a href="#overtime">Activity</a><a href="#health">Health</a><a href="#pcard">Contributions</a><a href="#lookup">Check or fix your affiliation</a></nav>
   <div id="scopebar" aria-live="polite"><span id="scopetext"></span></div>
 </header>
 <main>
@@ -235,9 +235,9 @@
     </details></div>
 
   <div class="card" id="lookup">
-    <h2>Check a GitHub login</h2>
-    <p class="lede">Which company a login shows under, in all the data: the dates, repositories and filters above do not apply. A link with <code>?login=octocat</code> opens on a result.</p>
-    <div class="controls"><input type="search" id="lk" placeholder="GitHub login, for example octocat" aria-label="GitHub login to check" autocomplete="off" spellcheck="false"></div>
+    <h2>Check or fix your affiliation</h2>
+    <p class="lede">Enter a GitHub login to see its company and how to change it.</p>
+    <div class="controls"><input type="search" id="lk" placeholder="Your GitHub login, for example octocat" aria-label="GitHub login" autocomplete="off" spellcheck="false"></div>
     <div id="lkresult" aria-live="polite"></div>
   </div>
 
@@ -929,6 +929,7 @@ fetch("data.json").then(r => r.json()).then(d => {
 
   // ---- check a login: the company one GitHub login shows under, in all the data (no dates, repositories or filters), and the signal that decided it
   const SIGNALS = {manual:"declared in their own pull request", dated:"declared, with dates, in their own pull request", email:"the domain of an email on their commits", signoff:"the domain of a Signed-off-by email", profile_email:"the domain of the public email on their GitHub profile", org:"their public membership of a company's GitHub org", profile:"the company typed on their GitHub profile (the weakest signal)"};
+  const CURATED = new Set(d.contributors.filter(c => c.company !== UNKNOWN && c.source !== "profile").map(c => c.company));  // company names that come from the config (emails, orgs, declarations), not from free profile text: the suggestions
   const lookupIn = (el, raw) => {
     const login = raw.trim().replace(/^@/, "").toLowerCase();
     if (!login) { el.innerHTML = ""; return; }
@@ -939,19 +940,31 @@ fetch("data.json").then(r => r.json()).then(d => {
         : `<p><b>${esc(raw.trim())}</b> is not in the data: no activity in the tracked repositories yet, or the person asked to be left out.</p>`;
       return;
     }
-    const cm = p.pr_comments + p.issue_comments, last = (p.last || "").slice(0, 10);
+    const last = (p.last || "").slice(0, 10);
     const head = `<p><a href="https://github.com/${esc(p.login)}">${esc(p.name || p.login)}</a> <span class="sub">@${esc(p.login)}</span> · <span class="tag ${kind(p.company)}">${esc(label(p.company))}</span></p>`
-      + `<p class="sub">${p.contributions.toLocaleString()} ${p.contributions === 1 ? "contribution" : "contributions"} (${p.commits} commits, ${p.prs} PRs, ${p.issues} issues, ${cm} ${cm === 1 ? "comment" : "comments"})${last ? `, last active ${esc(last)}` : ""}.</p>`;
+      + `<p class="sub">${p.contributions.toLocaleString()} ${p.contributions === 1 ? "contribution" : "contributions"}${last ? `, last active ${esc(last)}` : ""}.</p>`;
     if (p.company !== UNKNOWN) { el.innerHTML = head + `<p>Decided by ${esc(SIGNALS[p.source] || p.source)}.</p>`; return; }
     if (p.source === "dated") {  // "Independent" today, declared in a dated affiliation: it overrides emails, profile and org
-      el.innerHTML = head + `<p>They declared no employer for today (<code>Independent</code>) in <code>dated_affiliations</code>, and that overrides every email and org signal. To change it, they open a pull request from their own account that edits their entry ${affLink("in the file")}, then tick the consent box.</p>`;
+      el.innerHTML = head + `<p>They declared no employer for today (<code>Independent</code>) in <code>dated_affiliations</code>, and that overrides every email and org signal. To change it, they open a pull request from their own account that edits their entry in ${affLink("config/affiliations.yml")}, then ticks the consent box.</p>`;
       return;
     }
-    el.innerHTML = head + `<p>No signal names a company. Any one of these changes that:</p><ul>
-      <li>commit or sign off with a company email (a maintainer may need to map the domain: ${affLink("propose a domain")});</li>
-      <li>show a verified company email as the public email on the GitHub profile;</li>
-      <li>make membership of the company's GitHub org public;</li>
-      <li>declare it with a pull request from their own account: add <code>${esc(p.login)}: Company  # Your Name</code> under <code>login_overrides</code> ${affLink("in the file")}, then tick the consent box in the pull request.</li></ul>`;
+    el.innerHTML = head + `<p>No company yet. To be shown under yours:</p>
+      <div id="lkdecl">
+        <p>1. <b>Write the line.</b> Pick your employer from the list if it is there, otherwise type its name as the company writes it.</p>
+        <div class="controls"><input id="lkco" list="lkcos" style="width:16em" placeholder="Employer, for example Red Hat" aria-label="Employer" title="Pick your employer from the list if it is there, so the spelling matches" autocomplete="off" spellcheck="false"><datalist id="lkcos">${[...CURATED].sort().map(c => `<option value="${esc(c)}">`).join("")}</datalist>
+          <input id="lkname" placeholder="Your name" aria-label="Your name" value="${esc(p.name || "")}" autocomplete="off"></div>
+        <p><code id="lkline"></code> <button type="button" id="lkcopy" disabled>Copy</button></p>
+        <p>2. <b>Add it to the file.</b> ${affLink("Open config/affiliations.yml")}, paste it under <code>login_overrides</code>, then choose Commit changes and Propose changes.</p>
+        <p>3. <b>Open the pull request.</b> On the pull request page, tick the consent box and choose Create pull request. <span class="sub">It has to be your own pull request.</span></p></div>
+      <p class="sub">Or use a company email on your commits or as the public email on your GitHub profile (${affLink("map its domain")} if it is new), or make your membership of the company's GitHub org public.</p>`;
+    const co = el.querySelector("#lkco"), nm = el.querySelector("#lkname"), line = el.querySelector("#lkline"), copy = el.querySelector("#lkcopy");
+    const build = () => { line.textContent = DevStats.affiliationLine(p.login, co.value, nm.value); copy.disabled = !co.value.trim(); copy.textContent = "Copy"; };
+    co.addEventListener("input", build); nm.addEventListener("input", build); build();
+    copy.addEventListener("click", () => {
+      const select = () => { const r = document.createRange(); r.selectNodeContents(line); const s = getSelection(); s.removeAllRanges(); s.addRange(r); copy.textContent = "Selected: press Ctrl+C or \u2318C"; };  // nothing was copied: the line is selected for the person to copy
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(line.textContent).then(() => { copy.textContent = "Copied"; }, select);
+      else select();
+    });
   };
   const lk = document.getElementById("lk"), lkOut = document.getElementById("lkresult");
   const syncLookup = () => {  // the result and the URL both follow what is in the box

@@ -47,6 +47,28 @@ def added_line_numbers(diff):
     return out
 
 
+def _quoted(rest):
+    """(value, text after the closing quote) of a YAML quoted scalar at the start of `rest`, or None when it never closes or is
+    not valid YAML. The closing quote is found by hand (a backslash escapes the next character in a double-quoted value, a doubled
+    quote stands for one in a single-quoted one) and the value is decoded by PyYAML, so every escape (`\\u0020`, `\\x41`, `\\"`) means what it means to the collector."""
+    q, i = rest[0], 1
+    while i < len(rest):
+        c = rest[i]
+        if q == '"' and c == "\\":
+            i += 2
+        elif c == q and q == "'" and rest[i + 1:i + 2] == "'":
+            i += 2
+        elif c == q:
+            try:
+                value = yaml.safe_load(rest[:i + 1])
+            except yaml.YAMLError:
+                return None
+            return (value, rest[i + 1:]) if isinstance(value, str) else None
+        else:
+            i += 1
+    return None
+
+
 def parse_entry(line):
     """(key, company, comment) of a one-line `key: company  # comment` entry, or None for any other layout. A comment needs
     whitespace before the `#`, as in YAML; `NVIDIA# x` is a company, not a comment."""
@@ -55,10 +77,10 @@ def parse_entry(line):
         return None
     rest = m["rest"]
     if rest[0] in "\"'":
-        end = rest.find(rest[0], 1)
-        if end < 0:
+        quoted = _quoted(rest)
+        if quoted is None:
             return None
-        value, tail = rest[1:end], rest[end + 1:]
+        value, tail = quoted
         if tail.strip() and not re.match(r"^\s+#", tail):
             return None
         comment = tail.strip()[1:].strip() if tail.strip() else ""
