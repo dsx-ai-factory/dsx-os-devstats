@@ -929,6 +929,7 @@ fetch("data.json").then(r => r.json()).then(d => {
 
   // ---- check a login: the company one GitHub login shows under, in all the data (no dates, repositories or filters), and the signal that decided it
   const SIGNALS = {manual:"declared in their own pull request", dated:"declared, with dates, in their own pull request", email:"the domain of an email on their commits", signoff:"the domain of a Signed-off-by email", profile_email:"the domain of the public email on their GitHub profile", org:"their public membership of a company's GitHub org", profile:"the company typed on their GitHub profile (the weakest signal)"};
+  const CURATED = new Set(d.contributors.filter(c => c.company !== UNKNOWN && c.source !== "profile").map(c => c.company));  // company names that come from the config (emails, orgs, declarations), not from free profile text: the suggestions
   const lookupIn = (el, raw) => {
     const login = raw.trim().replace(/^@/, "").toLowerCase();
     if (!login) { el.innerHTML = ""; return; }
@@ -951,7 +952,20 @@ fetch("data.json").then(r => r.json()).then(d => {
       <li>commit or sign off with a company email (a maintainer may need to map the domain: ${affLink("propose a domain")});</li>
       <li>show a verified company email as the public email on the GitHub profile;</li>
       <li>make membership of the company's GitHub org public;</li>
-      <li>declare it with a pull request from their own account: add <code>${esc(p.login)}: Company  # Your Name</code> under <code>login_overrides</code> ${affLink("in the file")}, then tick the consent box in the pull request.</li></ul>`;
+      <li>declare it with a pull request from their own account (build the line below).</li></ul>
+      <div id="lkdecl"><p><b>Build the line to add</b></p>
+        <div class="controls"><input id="lkco" list="lkcos" placeholder="Company" aria-label="Company" autocomplete="off" spellcheck="false"><datalist id="lkcos">${[...CURATED].sort().map(c => `<option value="${esc(c)}">`).join("")}</datalist>
+          <input id="lkname" placeholder="Your name" aria-label="Your name" value="${esc(p.name || "")}" autocomplete="off"></div>
+        <p><code id="lkline"></code> <button type="button" id="lkcopy" disabled>Copy</button> ${affLink("Open the file in GitHub's editor")}</p>
+        <p class="sub">Paste it under <code>login_overrides</code>, sign off the commit, and tick the consent box in the pull request. A check rejects a line whose login is not the pull request author's, so only the person themselves can add it.</p></div>`;
+    const co = el.querySelector("#lkco"), nm = el.querySelector("#lkname"), line = el.querySelector("#lkline"), copy = el.querySelector("#lkcopy");
+    const build = () => { line.textContent = DevStats.affiliationLine(p.login, co.value, nm.value); copy.disabled = !co.value.trim(); copy.textContent = "Copy"; };
+    co.addEventListener("input", build); nm.addEventListener("input", build); build();
+    copy.addEventListener("click", () => {
+      const done = () => { copy.textContent = "Copied"; };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(line.textContent).then(done, () => {});
+      else { const r = document.createRange(); r.selectNodeContents(line); const s = getSelection(); s.removeAllRanges(); s.addRange(r); done(); }  // no clipboard API: select it so Ctrl+C works
+    });
   };
   const lk = document.getElementById("lk"), lkOut = document.getElementById("lkresult");
   const syncLookup = () => {  // the result and the URL both follow what is in the box

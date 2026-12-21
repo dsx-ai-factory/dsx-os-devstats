@@ -34,6 +34,14 @@ class SignalShownOnlyInTheLookupTest(unittest.TestCase):
         self.assertIn("if (!lk.value && qs.get(\"login\"))", lookup)  # input typed while data.json loads is kept
         self.assertIn("if (lk.value.trim()) syncLookup();", lookup)
 
+    def test_unaffiliated_person_gets_the_line_builder(self):
+        start = PAGE.index("const lookupIn")
+        lookup = PAGE[start:PAGE.index("if (lk.value.trim()) syncLookup();", start)]
+        self.assertIn('id="lkdecl"', lookup)
+        self.assertIn("DevStats.affiliationLine(p.login, co.value, nm.value)", lookup)  # the line comes from the tested helper
+        self.assertIn("navigator.clipboard", lookup)
+        self.assertLess(lookup.index('p.source === "dated"'), lookup.index('id="lkdecl"'))  # not offered to a dated declaration
+
 
 if __name__ == "__main__":
     unittest.main()

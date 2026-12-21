@@ -551,3 +551,19 @@ test("pulse.md opens with the last 30 days, then 7 days, then all time, so a cut
   assert.ok(!md.includes(";;") && !md.includes("\n\n\n"));                                          // no stray separators or blank lines
   assert.ok(md.includes("`llms.txt` lists every file.\n\n**Last 30 days at a glance:**"));            // a blank line before it
 });
+
+test("affiliationLine builds the line to add under login_overrides, quoting what YAML would misread", () => {
+  assert.strictEqual(DevStats.affiliationLine("octocat", "Acme", "Mona Lisa"), "octocat: Acme  # Mona Lisa");
+  assert.strictEqual(DevStats.affiliationLine("octocat", "Run:ai", "Mona Lisa"), "octocat: Run:ai  # Mona Lisa");   // a colon not followed by a space is fine
+  assert.strictEqual(DevStats.affiliationLine("octocat", "Foo: Bar", "M"), 'octocat: "Foo: Bar"  # M');
+  assert.strictEqual(DevStats.affiliationLine("octocat", "Foo #1", "M"), 'octocat: "Foo #1"  # M');
+  assert.strictEqual(DevStats.affiliationLine("octocat", "no", "M"), 'octocat: "no"  # M');                          // a YAML boolean
+  assert.strictEqual(DevStats.affiliationLine("octocat", "2024", "M"), 'octocat: "2024"  # M');                      // a number
+  assert.strictEqual(DevStats.affiliationLine("octocat", "3M", "M"), "octocat: 3M  # M");
+  assert.strictEqual(DevStats.affiliationLine("octocat", "Acme   Corp", "M"), "octocat: Acme Corp  # M");            // white space is collapsed
+});
+
+test("affiliationLine falls back to a placeholder company and the login for the comment", () => {
+  assert.strictEqual(DevStats.affiliationLine("octocat", "", ""), "octocat: Company  # octocat");
+  assert.strictEqual(DevStats.affiliationLine("octocat", "Acme", "  "), "octocat: Acme  # octocat");
+});

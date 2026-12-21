@@ -404,6 +404,14 @@ const DevStats = (() => {
     return { from: w.from, to: w.to };
   };
 
-  return { countedKinds, UNKNOWN, UNKNOWN_COUNTRY, DEFAULT_DAYS, defaultWindow, parseWindow, checkWindow, windowParams, FIELDS, responsiveness, prList, ageLabel, median, percentile, MIN_FOR_SLOW, addDays, factor, leaders, health, concentration, repoMatch, repoCount, peopleByMonth, latestRetention, newcomers, active, momentum, compute, kpis, days, previous, topCompanies, pctLabel };
+  // The line a person adds under `login_overrides` in config/affiliations.yml to declare their company: `login: Company  # Name`.
+  // A company that YAML would misread (a colon or # followed by a space, a leading symbol, a bare number or word like "no") is quoted.
+  const yamlScalar = s => /^[^\p{L}\p{N}]|:\s|\s#|:$|^(true|false|yes|no|null|on|off|y|n)$|^[\d.+-]+$/iu.test(s) ? JSON.stringify(s) : s;
+  const affiliationLine = (login, company, name) => {
+    const one = s => String(s || "").replace(/\s+/g, " ").trim();
+    return `${one(login)}: ${yamlScalar(one(company) || "Company")}  # ${one(name) || one(login)}`;
+  };
+
+  return { affiliationLine, countedKinds, UNKNOWN, UNKNOWN_COUNTRY, DEFAULT_DAYS, defaultWindow, parseWindow, checkWindow, windowParams, FIELDS, responsiveness, prList, ageLabel, median, percentile, MIN_FOR_SLOW, addDays, factor, leaders, health, concentration, repoMatch, repoCount, peopleByMonth, latestRetention, newcomers, active, momentum, compute, kpis, days, previous, topCompanies, pctLabel };
 })();
 if (typeof module !== "undefined") module.exports = DevStats;
