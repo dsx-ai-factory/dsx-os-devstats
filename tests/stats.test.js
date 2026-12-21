@@ -567,3 +567,9 @@ test("affiliationLine falls back to a placeholder company and the login for the 
   assert.strictEqual(DevStats.affiliationLine("octocat", "", ""), "octocat: Company  # octocat");
   assert.strictEqual(DevStats.affiliationLine("octocat", "Acme", "  "), "octocat: Acme  # octocat");
 });
+
+test("affiliationLine quotes a login that YAML would not read as text, and escapes quotes in a company", () => {
+  assert.strictEqual(DevStats.affiliationLine("0123", "Acme", "M"), '"0123": Acme  # M');          // a number, so the key would not be a string
+  assert.strictEqual(DevStats.affiliationLine("no", "Acme", "M"), '"no": Acme  # M');
+  assert.strictEqual(DevStats.affiliationLine("octocat", 'Foo: "Bar"', "M"), 'octocat: "Foo: \\"Bar\\""  # M');
+});

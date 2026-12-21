@@ -55,6 +55,15 @@ class ProblemsTest(unittest.TestCase):
         self.assertEqual(run('alice: "Fireworks AI"  # Alice Smith'), [])
         self.assertEqual(len(run('alice: "fireworks ai"  # Alice Smith')), 1)
 
+    def test_escaped_quotes_and_quoted_logins_are_read(self):
+        # what site/stats.js affiliationLine writes for a company with quotes, and for a login YAML would read as a number
+        self.assertEqual(ca.parse_entry('  alice: "Foo: \\"Bar\\""  # Alice Smith'), ("alice", 'Foo: "Bar"', "Alice Smith"))
+        self.assertEqual(ca.parse_entry("  alice: 'It''s Co'  # Alice Smith"), ("alice", "It's Co", "Alice Smith"))
+        self.assertEqual(ca.parse_entry('  "0123": Acme  # Alice Smith'), ("0123", "Acme", "Alice Smith"))
+        self.assertIsNone(ca.parse_entry('  alice: "never closed  # Alice Smith'))
+        self.assertEqual(run('"0123": Brand New Co  # Alice Smith'), [])
+        self.assertEqual(run('alice: "Foo: \\"Bar\\""  # Alice Smith'), [])
+
     def test_a_new_company_is_accepted_as_typed(self):
         self.assertEqual(run("alice: Brand New Co  # Alice Smith"), [])
 

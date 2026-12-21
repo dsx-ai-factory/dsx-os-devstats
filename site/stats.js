@@ -409,7 +409,7 @@ const DevStats = (() => {
   const yamlScalar = s => /^[^\p{L}\p{N}]|:\s|\s#|:$|^(true|false|yes|no|null|on|off|y|n)$|^[\d.+-]+$/iu.test(s) ? JSON.stringify(s) : s;
   const affiliationLine = (login, company, name) => {
     const one = s => String(s || "").replace(/\s+/g, " ").trim();
-    return `${one(login)}: ${yamlScalar(one(company) || "Company")}  # ${one(name) || one(login)}`;
+    return `${yamlScalar(one(login))}: ${yamlScalar(one(company) || "Company")}  # ${one(name) || one(login)}`;  // a login like 0123 or no is quoted too, or YAML would not read it as text
   };
 
   return { affiliationLine, countedKinds, UNKNOWN, UNKNOWN_COUNTRY, DEFAULT_DAYS, defaultWindow, parseWindow, checkWindow, windowParams, FIELDS, responsiveness, prList, ageLabel, median, percentile, MIN_FOR_SLOW, addDays, factor, leaders, health, concentration, repoMatch, repoCount, peopleByMonth, latestRetention, newcomers, active, momentum, compute, kpis, days, previous, topCompanies, pctLabel };

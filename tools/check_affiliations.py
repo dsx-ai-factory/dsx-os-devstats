@@ -47,6 +47,26 @@ def added_line_numbers(diff):
     return out
 
 
+def _quoted(rest):
+    """(value, text after the closing quote) of a YAML quoted scalar at the start of `rest`, or None when it never closes. A
+    double-quoted value may escape a character with a backslash (`\\"`), a single-quoted one doubles its quote (`''`)."""
+    q, out, i = rest[0], [], 1
+    while i < len(rest):
+        c = rest[i]
+        if q == '"' and c == "\\" and i + 1 < len(rest):
+            out.append(rest[i + 1])
+            i += 2
+        elif c == q and q == "'" and rest[i + 1:i + 2] == "'":
+            out.append("'")
+            i += 2
+        elif c == q:
+            return "".join(out), rest[i + 1:]
+        else:
+            out.append(c)
+            i += 1
+    return None
+
+
 def parse_entry(line):
     """(key, company, comment) of a one-line `key: company  # comment` entry, or None for any other layout. A comment needs
     whitespace before the `#`, as in YAML; `NVIDIA# x` is a company, not a comment."""
@@ -55,10 +75,10 @@ def parse_entry(line):
         return None
     rest = m["rest"]
     if rest[0] in "\"'":
-        end = rest.find(rest[0], 1)
-        if end < 0:
+        quoted = _quoted(rest)
+        if quoted is None:
             return None
-        value, tail = rest[1:end], rest[end + 1:]
+        value, tail = quoted
         if tail.strip() and not re.match(r"^\s+#", tail):
             return None
         comment = tail.strip()[1:].strip() if tail.strip() else ""

@@ -961,9 +961,9 @@ fetch("data.json").then(r => r.json()).then(d => {
     const build = () => { line.textContent = DevStats.affiliationLine(p.login, co.value, nm.value); copy.disabled = !co.value.trim(); copy.textContent = "Copy"; };
     co.addEventListener("input", build); nm.addEventListener("input", build); build();
     copy.addEventListener("click", () => {
-      const done = () => { copy.textContent = "Copied"; };
-      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(line.textContent).then(done, () => {});
-      else { const r = document.createRange(); r.selectNodeContents(line); const s = getSelection(); s.removeAllRanges(); s.addRange(r); done(); }  // no clipboard API: select it so Ctrl+C works
+      const select = () => { const r = document.createRange(); r.selectNodeContents(line); const s = getSelection(); s.removeAllRanges(); s.addRange(r); copy.textContent = "Selected: press Ctrl+C or \u2318C"; };  // nothing was copied: the line is selected for the person to copy
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(line.textContent).then(() => { copy.textContent = "Copied"; }, select);
+      else select();
     });
   };
   const lk = document.getElementById("lk"), lkOut = document.getElementById("lkresult");
