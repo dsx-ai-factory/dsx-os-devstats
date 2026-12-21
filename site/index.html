@@ -953,8 +953,8 @@ fetch("data.json").then(r => r.json()).then(d => {
       <li>show a verified company email as the public email on the GitHub profile;</li>
       <li>make membership of the company's GitHub org public;</li>
       <li>declare it with a pull request from their own account (build the line below).</li></ul>
-      <div id="lkdecl"><p><b>Build the line to add</b></p>
-        <div class="controls"><input id="lkco" list="lkcos" placeholder="Company" aria-label="Company" autocomplete="off" spellcheck="false"><datalist id="lkcos">${[...CURATED].sort().map(c => `<option value="${esc(c)}">`).join("")}</datalist>
+      <div id="lkdecl"><p><b>Build the line to add</b> <span class="sub">Employer: pick it from the list if it is there; if not, type its name as the company writes it, without Inc or Ltd.</span></p>
+        <div class="controls"><input id="lkco" list="lkcos" placeholder="Employer, for example Red Hat" aria-label="Employer" title="Pick your employer from the list if it is there, so the spelling matches" autocomplete="off" spellcheck="false"><datalist id="lkcos">${[...CURATED].sort().map(c => `<option value="${esc(c)}">`).join("")}</datalist>
           <input id="lkname" placeholder="Your name" aria-label="Your name" value="${esc(p.name || "")}" autocomplete="off"></div>
         <p><code id="lkline"></code> <button type="button" id="lkcopy" disabled>Copy</button> ${affLink("Open the file in GitHub's editor")}</p>
         <p class="sub">Paste it under <code>login_overrides</code>, sign off the commit, and tick the consent box in the pull request. A check rejects a line whose login is not the pull request author's, so only the person themselves can add it.</p></div>`;
