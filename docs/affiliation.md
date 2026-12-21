@@ -1,7 +1,7 @@
 # Company affiliation
 
 DevStats names a company only when the evidence is firm. Each contributor gets a company from the first signal that applies, strongest first
-(configured in `config/affiliations.yml`). The signal is kept in `data.json` as `source`. The dashboard shows it only in the **Check a GitHub login** box at the bottom, not in its tables:
+(configured in `config/affiliations.yml`). The signal is kept in `data.json` as `source`. The dashboard shows it only in the **Check or fix your affiliation** box at the bottom, not in its tables:
 
 ```mermaid
 flowchart LR
@@ -65,7 +65,7 @@ The people it covers show under the company from the next nightly run, unless a 
 
 ## Checking a login
 
-Anyone can check why a login shows the company it does. Open the **Check a GitHub login** box at the bottom of the dashboard (or a link ending in `?login=octocat`): it shows the company, the signal that decided it, and, for someone with no company, the ways to get one. The dates and filters do not apply, and the tables do not show the signal.
+Anyone can check why a login shows the company it does. Open the **Check or fix your affiliation** box at the bottom of the dashboard (or a link ending in `?login=octocat`): it shows the company, the signal that decided it, and, for someone with no company, the ways to get one. The dates and filters do not apply, and the tables do not show the signal.
 
 To check several logins at once, or offline, save the dashboard's `/data.json` and run:
 
