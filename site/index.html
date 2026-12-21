@@ -954,7 +954,8 @@ fetch("data.json").then(r => r.json()).then(d => {
         <div class="controls"><input id="lkco" list="lkcos" placeholder="Employer, for example Red Hat" aria-label="Employer" title="Pick your employer from the list if it is there, so the spelling matches" autocomplete="off" spellcheck="false"><datalist id="lkcos">${[...CURATED].sort().map(c => `<option value="${esc(c)}">`).join("")}</datalist>
           <input id="lkname" placeholder="Your name" aria-label="Your name" value="${esc(p.name || "")}" autocomplete="off"></div>
         <p><code id="lkline"></code> <button type="button" id="lkcopy" disabled>Copy</button></p>
-        <p>2. ${affLink("Open config/affiliations.yml")}, paste it under <code>login_overrides</code>, propose the change, and tick the consent box on the pull request. It has to be your own pull request.</p></div>
+        <p>2. ${affLink("Open config/affiliations.yml")}, paste it under <code>login_overrides</code>, then choose <b>Commit changes</b> and <b>Propose changes</b>.</p>
+        <p>3. On the pull request page, tick the consent box and choose <b>Create pull request</b>. <span class="sub">It has to be your own pull request.</span></p></div>
       <p class="sub">Or use a company email on your commits or as the public email on your GitHub profile (${affLink("map its domain")} if it is new), or make your membership of the company's GitHub org public.</p>`;
     const co = el.querySelector("#lkco"), nm = el.querySelector("#lkname"), line = el.querySelector("#lkline"), copy = el.querySelector("#lkcopy");
     const build = () => { line.textContent = DevStats.affiliationLine(p.login, co.value, nm.value); copy.disabled = !co.value.trim(); copy.textContent = "Copy"; };
