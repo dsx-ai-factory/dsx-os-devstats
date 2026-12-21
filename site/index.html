@@ -236,7 +236,7 @@
 
   <div class="card" id="lookup">
     <h2>Check or fix your affiliation</h2>
-    <p class="lede">Enter a GitHub login to see which company it shows under and, if there is none or it is wrong, how to change it. The dates, repositories and filters above do not apply. A link with <code>?login=octocat</code> opens on a result.</p>
+    <p class="lede">Enter a GitHub login to see its company and how to change it.</p>
     <div class="controls"><input type="search" id="lk" placeholder="Your GitHub login, for example octocat" aria-label="GitHub login" autocomplete="off" spellcheck="false"></div>
     <div id="lkresult" aria-live="polite"></div>
   </div>
@@ -940,26 +940,22 @@ fetch("data.json").then(r => r.json()).then(d => {
         : `<p><b>${esc(raw.trim())}</b> is not in the data: no activity in the tracked repositories yet, or the person asked to be left out.</p>`;
       return;
     }
-    const cm = p.pr_comments + p.issue_comments, last = (p.last || "").slice(0, 10);
+    const last = (p.last || "").slice(0, 10);
     const head = `<p><a href="https://github.com/${esc(p.login)}">${esc(p.name || p.login)}</a> <span class="sub">@${esc(p.login)}</span> · <span class="tag ${kind(p.company)}">${esc(label(p.company))}</span></p>`
-      + `<p class="sub">${p.contributions.toLocaleString()} ${p.contributions === 1 ? "contribution" : "contributions"} (${p.commits} commits, ${p.prs} PRs, ${p.issues} issues, ${cm} ${cm === 1 ? "comment" : "comments"})${last ? `, last active ${esc(last)}` : ""}.</p>`;
+      + `<p class="sub">${p.contributions.toLocaleString()} ${p.contributions === 1 ? "contribution" : "contributions"}${last ? `, last active ${esc(last)}` : ""}.</p>`;
     if (p.company !== UNKNOWN) { el.innerHTML = head + `<p>Decided by ${esc(SIGNALS[p.source] || p.source)}.</p>`; return; }
     if (p.source === "dated") {  // "Independent" today, declared in a dated affiliation: it overrides emails, profile and org
       el.innerHTML = head + `<p>They declared no employer for today (<code>Independent</code>) in <code>dated_affiliations</code>, and that overrides every email and org signal. To change it, they open a pull request from their own account that edits their entry in ${affLink("config/affiliations.yml")}, then ticks the consent box.</p>`;
       return;
     }
-    el.innerHTML = head + `<p>No signal names a company. Any one of these changes that:</p><ul>
-      <li>commit or sign off with a company email (a maintainer may need to map the domain: ${affLink("add it under email_domains")});</li>
-      <li>show a verified company email as the public email on the GitHub profile;</li>
-      <li>make membership of the company's GitHub org public;</li>
-      <li>declare it with a pull request from their own account (the three steps below).</li></ul>
-      <div id="lkdecl"><p><b>Declare it in three steps</b></p>
-        <p>1. Build the line. <span class="sub">Employer: pick it from the list if it is there; if not, type its name as the company writes it, without Inc or Ltd.</span></p>
+    el.innerHTML = head + `<p>No company yet. To be shown under yours:</p>
+      <div id="lkdecl">
+        <p>1. Write the line. <span class="sub">Employer: pick it from the list if it is there, otherwise its name as the company writes it.</span></p>
         <div class="controls"><input id="lkco" list="lkcos" placeholder="Employer, for example Red Hat" aria-label="Employer" title="Pick your employer from the list if it is there, so the spelling matches" autocomplete="off" spellcheck="false"><datalist id="lkcos">${[...CURATED].sort().map(c => `<option value="${esc(c)}">`).join("")}</datalist>
           <input id="lkname" placeholder="Your name" aria-label="Your name" value="${esc(p.name || "")}" autocomplete="off"></div>
         <p><code id="lkline"></code> <button type="button" id="lkcopy" disabled>Copy</button></p>
-        <p>2. ${affLink("Open config/affiliations.yml in GitHub")}, paste the line under <code>login_overrides</code>, then choose <b>Commit changes</b> and <b>Propose changes</b>. GitHub forks the repository for you if you cannot push to it.</p>
-        <p>3. On the pull request page, tick the consent box and choose <b>Create pull request</b>. <span class="sub">Only the person themselves can do this: a check rejects a line whose login is not the pull request author's.</span></p></div>`;
+        <p>2. ${affLink("Open config/affiliations.yml")}, paste it under <code>login_overrides</code>, propose the change, and tick the consent box on the pull request. It has to be your own pull request.</p></div>
+      <p class="sub">Or use a company email on your commits or as the public email on your GitHub profile (${affLink("map its domain")} if it is new), or make your membership of the company's GitHub org public.</p>`;
     const co = el.querySelector("#lkco"), nm = el.querySelector("#lkname"), line = el.querySelector("#lkline"), copy = el.querySelector("#lkcopy");
     const build = () => { line.textContent = DevStats.affiliationLine(p.login, co.value, nm.value); copy.disabled = !co.value.trim(); copy.textContent = "Copy"; };
     co.addEventListener("input", build); nm.addEventListener("input", build); build();
