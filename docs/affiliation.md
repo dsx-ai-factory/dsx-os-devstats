@@ -58,7 +58,7 @@ A company's email domain is mapped under `email_domains` (`example.com: Example 
 Anyone can propose a domain, for example someone who works with a partner. It is a pull request that adds one line, reviewed like any other, and it does not need the people it covers to do anything:
 
 1. Open [`config/affiliations.yml`](https://github.com/dsx-ai-factory/dsx-os-devstats/edit/main/config/affiliations.yml) in GitHub's editor.
-2. Under `email_domains`, add `partner.com: Partner` with the company's own domain. Use the company's spelling already in the file (`Fireworks AI`, not `Fireworks AI Inc.`). Map only a domain that tells an employee from anyone else: not a personal, university-alumni or shared domain, not a free mail service, and not one the company also gives to customers or partners (`bloomberg.net` goes to Terminal customers too).
+2. Under `email_domains`, add `partner.com: Partner` with the company's own domain. Use the company's spelling already in the file (`Fireworks AI`, not `Fireworks AI Inc.`). Map only a domain that tells an employee from anyone else: not a personal, university-alumni or shared domain, not a free mail service, and not one the company also gives to customers, partners or AI coding tools (`bloomberg.net` goes to Terminal customers, and agents commit and sign off as `cursoragent@cursor.com` or `noreply@openai.com`).
 3. Sign off your commit (see [CONTRIBUTING.md](../CONTRIBUTING.md)) and fill in the **Company email domain** section of the pull request form.
 
 The people it covers show under the company from the next nightly run, unless a stronger signal decides otherwise, for example their own declaration for another company.
